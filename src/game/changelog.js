@@ -1,0 +1,155 @@
+/**
+ * Concise, scannable Patch Notes (newest first).
+ * Types: 'new' | 'balance' | 'fix'
+ */
+export const CHANGELOG = [
+  {
+    version: '1.0.16',
+    date: '18/12/2026',
+    title: 'Thêm chỉ số Hút Máu (Huyết Ấn)',
+    latest: true,
+    items: [
+      { type: 'new', text: 'Thêm thẻ nâng cấp "Huyết Ấn Hút Máu" (🩸, 5 cấp: 4% → 7% → 10% → 13% → 16%) hồi máu theo sát thương thực gây lên quái & Boss, có hiển thị chip 🩸 trên HUD và số hồi máu bay lên.' },
+    ],
+  },
+  {
+    version: '1.0.15',
+    date: '18/12/2026',
+    title: 'Bộ chiêu thức riêng cho 6 Boss & Màn Hồi Sinh Huyền Thoại',
+    items: [
+      { type: 'new', text: 'Mỗi Boss bậc I → Ω có bộ chiêu thức & vòng báo màu riêng: Dậm Địa Chấn (choáng), Lao Đâm Húc, Quạt Đạn Lốc, Tốc Biến / Dịch Chuyển Sét sau lưng, Mưa Sét, Bộc Phá Nham Thạch & Ám Sát Dịch Chuyển.' },
+      { type: 'new', text: 'Cơ chế Choáng (💫) có chống choáng liên tục (2.2s miễn nhiễm) — bấm Space (Dash) khi đang bị choáng để giải choáng tức thì!' },
+      { type: 'new', text: 'Màn đặc biệt 07:30 (+6 phút) — HỒI SINH 5 BOSS HUYỀN THOẠI (M★): cả 5 Boss (I → V+) xuất hiện cùng lúc trong vòng ngũ giác, thanh máu tổng hợp, hạ sạch thưởng 2 súng & 3 phụ kiện Thần Thoại!' },
+      { type: 'balance', text: 'Tăng mạnh độ trâu & sát thương Boss (máu gốc 620 → 1.400, Boss cuối & Siêu Boss Ω ×32–×110, cộng thêm theo cấp độ & bậc cường hóa súng +N của bạn).' },
+      { type: 'new', text: 'Hồ sơ Boss trong Kho súng hiển thị đầy đủ thẻ kỹ năng độc quyền của từng Boss.' },
+    ],
+  },
+  {
+    version: '1.0.14',
+    date: '18/12/2026',
+    title: 'Sửa mất âm thanh & nâng cấp tiếng đếm ngược',
+    items: [
+      { type: 'fix', text: 'Sửa lỗi mất âm thanh sau khi tự tải lại cập nhật hoặc chuyển tab (tự mở khóa AudioContext ngay khi chạm màn hình / bấm phím bất kỳ, bỏ lỗi kẹt nút loa khi nhấn Space/Enter).' },
+      { type: 'new', text: 'Nâng cấp âm thanh đếm ngược 5 → 1 to, rõ và dồn dập hơn (kèm trống trận riêng cho Siêu Boss Ω).' },
+    ],
+  },
+  {
+    version: '1.0.13',
+    date: '18/12/2026',
+    title: 'Siêu Boss Ω, Đếm ngược qua màn & Camera chờ êm dịu',
+    items: [
+      { type: 'new', text: 'Siêu Boss Bậc Ω "Hủy Diệt Thái Cổ" (xuất hiện phút 06:00, lặp lại mỗi 3 phút): 3 giai đoạn, Nhật Thực Đỏ, Thiên Thạch báo trước, mưa đạn cầu & khiên hộ vệ — rớt 100% đồ Thần Thoại!' },
+      { type: 'new', text: 'Đếm ngược 5, 4, 3, 2, 1 kèm âm thanh & nhãn màn (M1, M2, ..., MΩ) trước mỗi Boss, cùng thông báo Qua Màn khi hạ gục.' },
+      { type: 'balance', text: 'Vật phẩm rơi trên đất sau 60 giây không nhặt sẽ tự biến mất (nhấp nháy cảnh báo trong 8 giây cuối).' },
+      { type: 'fix', text: 'Bỏ xoay tròn 360° ở màn hình chờ — đổi sang góc camera đung đưa nhẹ nhàng theo nhịp thở, hết chóng mặt.' },
+    ],
+  },
+  {
+    version: '1.0.12',
+    date: '18/12/2026',
+    title: 'Cân bằng quái thường theo màn Boss',
+    items: [
+      { type: 'balance', text: 'Qua mỗi màn Boss & khi lên cấp cao, quái thường tăng nhẹ máu (+22%/màn Boss), sát thương (+14%/màn Boss) và XP thưởng (+15%).' },
+    ],
+  },
+  {
+    version: '1.0.11',
+    date: '18/12/2026',
+    title: 'Hướng dẫn chơi minh họa 3D',
+    items: [
+      { type: 'new', text: 'Thêm mục "Hướng dẫn" 4 bước ngay tại menu chính & menu tạm dừng.' },
+      { type: 'new', text: 'Minh họa từng vật phẩm, máy bay thả thính, quái vật & Boss bằng ảnh render 3D thật.' },
+    ],
+  },
+  {
+    version: '1.0.10',
+    date: '18/12/2026',
+    title: 'Giữ linh kiện khi đổi súng & lưu bảng chọn',
+    items: [
+      { type: 'fix', text: 'Đổi súng giữ nguyên toàn bộ 5 phụ kiện, nâng cấp và cả bậc Cường hóa (+N).' },
+      { type: 'fix', text: 'Bấm cập nhật lúc đang mở bảng Lên cấp hoặc Thùng Thính sẽ khôi phục đúng 3 thẻ để chọn tiếp.' },
+    ],
+  },
+  {
+    version: '1.0.9',
+    date: '18/12/2026',
+    title: 'Làm mới UI Kho súng & Bảng Boss 3D',
+    items: [
+      { type: 'new', text: 'Render trực tiếp ảnh mô hình 3D thật cho cả 8 khẩu súng & 5 bậc Boss.' },
+      { type: 'new', text: 'Giao diện 2 cột chọn-xem chi tiết kèm nút chuyển độ hiếm để xem thử DMG/DPS.' },
+      { type: 'new', text: 'Hồ sơ Boss hiện đầy đủ % từng độ hiếm & % rớt từng khẩu súng cụ thể.' },
+    ],
+  },
+  {
+    version: '1.0.8',
+    date: '18/12/2026',
+    title: 'Làm đẹp giao diện & sửa nút Chơi ngay',
+    items: [
+      { type: 'fix', text: 'Sửa lỗi CSS làm nút "Chơi ngay" bị dẹt & mất con trỏ chuột.' },
+      { type: 'new', text: 'Thiết kế lại bảng Nhật ký cập nhật 2 cột gọn gàng, dễ đọc hơn.' },
+    ],
+  },
+  {
+    version: '1.0.7',
+    date: '18/12/2026',
+    title: 'Tự cập nhật & Lưu ván chơi',
+    items: [
+      { type: 'new', text: 'Popup báo bản mới: tải lại là tự lưu & chơi tiếp đúng ván cũ.' },
+      { type: 'new', text: 'Tự lưu tiến trình khi đóng tab, thêm nút "Tiếp tục" ở menu chính.' },
+      { type: 'new', text: 'Thêm bảng Nhật ký cập nhật (bấm nút hoặc nhãn version góc trái).' },
+    ],
+  },
+  {
+    version: '1.0.6',
+    date: '18/12/2026',
+    title: 'Kho 8 súng · Boss tiến hóa',
+    items: [
+      { type: 'new', text: 'Thêm 4 súng 3D: AKM, UMP45, DP-28 (băng đĩa) và Kar98k.' },
+      { type: 'new', text: '5 bậc Boss tiến hóa mỗi phút & độ hiếm mới: Thần Thoại (đỏ).' },
+      { type: 'new', text: 'Mục "Kho súng & Tỉ lệ" tại menu chính xem chỉ số & % rớt đồ.' },
+      { type: 'new', text: 'Nhặt trùng súng sẽ Cường hóa +1 (+12% DMG, +5% tốc bắn).' },
+      { type: 'balance', text: 'Tinh Thể Xoay tăng đều 2 → 8 viên, hiện số viên & trúng Boss chuẩn.' },
+    ],
+  },
+  {
+    version: '1.0.5',
+    date: '18/12/2026',
+    title: 'Chữ bay +Chỉ số & Âm thanh máy bay',
+    items: [
+      { type: 'new', text: 'Chữ bay +XP (tự gộp), +HP và +chỉ số khi nhặt đồ hoặc chọn thẻ.' },
+      { type: 'new', text: 'Âm thanh máy bay thả thính chạy liên tục theo khoảng cách.' },
+      { type: 'fix', text: 'Sửa lỗi vật phẩm tự biến mất (tăng 72 ô, không tự ăn Medkit khi đầy máu).' },
+    ],
+  },
+  {
+    version: '1.0.4',
+    date: '18/12/2026',
+    title: 'Lên cấp kiểu Liên Minh & Đẩy lùi',
+    items: [
+      { type: 'new', text: 'Thanh Level + Máu chia vạch + XP gộp 1 draw call trên đầu.' },
+      { type: 'new', text: 'Trụ sáng vàng lên cấp, vòng hào quang bay lên & âm thanh fanfare.' },
+      { type: 'balance', text: 'Lên cấp tự cộng +4% DMG, +8 HP; thanh đồ hiển thị tổng % cộng dồn.' },
+      { type: 'fix', text: 'Sửa lực đẩy lùi rõ rệt hơn & Nhịp Gió giảm hồi chiêu -14%/cấp.' },
+    ],
+  },
+  {
+    version: '1.0.2',
+    date: '18/12/2026',
+    title: 'Nhân vật 3D · Bản đồ giữa · Báo động máu',
+    items: [
+      { type: 'new', text: 'Nhân vật có mặt, mắt chớp, tay cầm súng thật & ba lô PUBG.' },
+      { type: 'new', text: 'Vũ khí & phụ kiện hiển thị mô hình 3D thật trên mặt đất.' },
+      { type: 'new', text: 'Đưa minimap ra chính giữa (bấm M phóng to), thêm máy bay C-130.' },
+      { type: 'new', text: 'Cảnh báo máu thấp: viền đỏ, nhịp tim & làm nổi Medkit trên map.' },
+      { type: 'fix', text: 'Sửa chớp màn hình lúc mới vào & tối ưu GPU sâu hơn.' },
+    ],
+  },
+  {
+    version: '1.0.0',
+    date: '18/12/2026',
+    title: 'Ra mắt Meadowfall',
+    items: [
+      { type: 'new', text: 'Game bắn quái sinh tồn 3D low-poly bằng Three.js, siêu nhẹ mượt.' },
+    ],
+  },
+];

@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%233ed16b'/%3E%3Ccircle cx='11' cy='14' r='2.4' fill='%2316241b'/%3E%3Ccircle cx='21' cy='14' r='2.4' fill='%2316241b'/%3E%3C/svg%3E" />
+    <title>Meadowfall — Sinh Tồn 3D Siêu Nhẹ</title>
+    <meta
+      name="description"
+      content="Meadowfall — Game bắn quái sinh tồn 3D low-poly siêu nhẹ trên web bằng Three.js. Lút súng M416, S12K, Vector, AWM, săn Thùng Thính từ máy bay và sống sót trước đàn quái!"
+    />
+    <meta name="theme-color" content="#0f172a" />
+
+    <!-- Open Graph / Facebook / Zalo / Discord -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Meadowfall" />
+    <meta property="og:locale" content="vi_VN" />
+    <meta property="og:url" content="https://meadow.tanloc.online/" />
+    <meta property="og:title" content="Meadowfall — Game Bắn Quái Sinh Tồn 3D Siêu Nhẹ" />
+    <meta
+      property="og:description"
+      content="Chơi ngay trên trình duyệt, tối ưu GPU cực mượt! Né đàn quái thảo nguyên, lút súng M416/Vector/S12K/AWM, săn Thùng Thính từ máy bay và hạ Boss cổ đại."
+    />
+    <meta property="og:image" content="https://meadow.tanloc.online/og-thumb.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Meadowfall — Game sinh tồn 3D low-poly thảo nguyên với nhân vật cầm súng, vũ khí 3D và thùng thính" />
+
+    <!-- Twitter / X Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Meadowfall — Game Bắn Quái Sinh Tồn 3D Siêu Nhẹ" />
+    <meta
+      name="twitter:description"
+      content="Sinh tồn 3D low-poly siêu nhẹ trên web: lút súng PUBG, săn Thùng Thính, nâng cấp kỹ năng và hạ Boss!"
+    />
+    <meta name="twitter:image" content="https://meadow.tanloc.online/og-thumb.png" />
+    <style>
+      html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #1e293b; }
+      .hidden { display: none !important; }
+      #game-canvas { opacity: 0; transition: opacity 0.22s ease-out; }
+    </style>
+  </head>
+  <body>
+    <canvas id="game-canvas"></canvas>
+    <div id="low-hp-vignette" aria-hidden="true"></div>
+    <div id="damage-flash" aria-hidden="true"></div>
+
+    <!-- Top XP Bar -->
+    <div id="xp-track" class="hidden">
+      <div id="xp-fill"></div>
+    </div>
+
+    <!-- Active Gameplay HUD -->
+    <div id="hud" class="hidden">
+      <div class="hud-left">
+        <div class="stat-bar hp-bar">
+          <div class="stat-bar-fill" id="hp-fill"></div>
+          <span class="stat-bar-label">❤️ <strong id="hp-text">100 / 100</strong></span>
+        </div>
+        <div class="stat-bar dash-bar">
+          <div class="stat-bar-fill" id="dash-fill"></div>
+          <span class="stat-bar-label">💨 Dash <small id="dash-key">[Space]</small></span>
+        </div>
+        <div class="weapon-row" id="weapon-row"></div>
+      </div>
+
+      <div class="hud-center">
+        <div class="pill timer-pill">
+          <span class="stage-badge" id="stage-badge">M1</span>
+          <span class="lv-badge" id="level-badge">Lv.1</span>
+          <span class="timer-val" id="timer-val">00:00</span>
+          <span class="kills-val">💀 <strong id="kills-val">0</strong></span>
+        </div>
+        <!-- Centered PUBG-Style Minimap (click or press M to expand) -->
+        <button id="minimap-wrap" class="minimap-wrap" type="button" title="Mở rộng bản đồ (M)">
+          <canvas id="minimap" width="128" height="128"></canvas>
+          <span class="minimap-n">N</span>
+          <span class="minimap-key">M</span>
+        </button>
+        <div class="airdrop-pill hidden" id="airdrop-pill">
+          <span id="airdrop-icon">🪂</span>
+          <span id="airdrop-text">Thính · 0m</span>
+          <span class="airdrop-arrow" id="airdrop-arrow">➤</span>
+        </div>
+        <div class="boss-wrap hidden" id="boss-wrap">
+          <div class="boss-name" id="boss-name">Vệ Thần Cổ Đại</div>
+          <div class="boss-track">
+            <div class="boss-fill" id="boss-fill"></div>
+          </div>
+        </div>
+        <div id="low-hp-alert" class="low-hp-alert hidden">
+          ⚠️ MÁU NGUY HIỂM! Tìm Medkit (chấm trắng đỏ trên map)
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <div class="hud-actions">
+          <button class="icon-btn" id="btn-perf" title="Hiện/ẩn thông số GPU">FPS</button>
+          <button class="icon-btn" id="btn-mute" title="Bật/tắt âm thanh">🔊</button>
+          <button class="icon-btn" id="btn-pause" title="Tạm dừng (P)">⏸</button>
+        </div>
+        <div class="perf-pill" id="perf-pill">60 FPS · 0 calls · 0 quái</div>
+      </div>
+    </div>
+
+    <!-- Pre-allocated Floating "+XP / +HP / +Stat" Popups -->
+    <div id="float-layer" class="float-layer" aria-hidden="true"></div>
+
+    <!-- Contextual Dash Escape Hint when surrounded -->
+    <div id="dash-alert" class="dash-alert hidden">
+      💨 Bị bao vây! Nhấn <kbd>Space</kbd> / <kbd>Shift</kbd> để chạy nhanh
+    </div>
+
+    <!-- Stun Status Alert (Dash cleanses stun!) -->
+    <div id="stun-alert" class="stun-alert hidden">
+      💫 BỊ CHOÁNG! Nhấn <kbd>Space</kbd> để giải choáng
+    </div>
+
+    <!-- Floating Gun Pickup Prompt -->
+    <button id="pickup-prompt" class="pickup-prompt hidden" type="button">
+      <span class="pickup-key">F</span>
+      <span id="pickup-icon">💥</span>
+      <span class="pickup-info">
+        <strong id="pickup-name">S12K</strong>
+        <small id="pickup-sub">Đổi súng</small>
+      </span>
+    </button>
+
+    <!-- Centered Expanded Tactical Map Overlay -->
+    <div id="map-overlay" class="map-overlay hidden">
+      <div class="map-modal">
+        <canvas id="big-map" width="440" height="440"></canvas>
+        <span class="big-map-n">N</span>
+      </div>
+      <div class="map-legend">
+        <span>⬜ Bạn</span>
+        <span>📦 Thính</span>
+        <span>✈️ Máy bay</span>
+        <span>🔴 Boss</span>
+        <span>🟦🟪🟨 Đồ hiếm</span>
+        <span><kbd>M</kbd> / <kbd>Esc</kbd> Đóng</span>
+      </div>
+    </div>
+
+    <!-- Subtle App Version Badge (clickable if an update is pending) -->
+    <button id="version-tag" class="version-tag" type="button">v1.0.0</button>
+
+    <!-- New Version Available Popup -->
+    <div id="update-toast" class="update-toast hidden" role="dialog" aria-live="polite">
+      <div class="ut-title">🚀 Có phiên bản mới <strong id="ut-ver">v1.0.0</strong>!</div>
+      <div class="ut-desc">Tải lại để cập nhật — tiến trình ván chơi sẽ được tự động lưu và tiếp tục ngay.</div>
+      <div class="ut-actions">
+        <button id="btn-update-now" class="ut-btn-primary" type="button">Cập nhật &amp; chơi tiếp</button>
+        <button id="btn-update-later" class="ut-btn-later" type="button">Để sau</button>
+      </div>
+    </div>
+
+    <!-- Bottom PUBG-Style Loadout Bar -->
+    <div id="loadout-bar" class="loadout-bar hidden">
+      <div class="gun-slot" id="gun-slot">
+        <span class="gun-slot-icon" id="gun-icon">🔫</span>
+        <div class="gun-slot-meta">
+          <strong id="gun-name">M416</strong>
+          <small id="gun-tier">Lv.1</small>
+        </div>
+      </div>
+      <div class="gear-slots" id="gear-slots"></div>
+    </div>
+
+    <!-- Notification Banner -->
+    <div id="banner" class="banner hidden"></div>
+
+    <!-- 5-Second Stage / Boss Countdown -->
+    <div id="stage-countdown" class="stage-countdown hidden" aria-live="polite">
+      <div class="sc-label" id="sc-label">⚔️ MÀN 1</div>
+      <div class="sc-num" id="sc-num">5</div>
+    </div>
+
+    <!-- Touch Controls (shown only on coarse pointers) -->
+    <div id="touch-controls" class="touch-controls hidden">
+      <div id="joy-zone" class="joy-zone">
+        <div id="joy-base" class="joy-base">
+          <div id="joy-knob" class="joy-knob"></div>
+        </div>
+      </div>
+      <button id="touch-dash" class="touch-dash">DASH</button>
+    </div>
+
+    <!-- Start Menu Overlay -->
+    <div id="overlay-menu" class="overlay">
+      <div class="panel menu-panel">
+        <div class="eyebrow" id="menu-eyebrow">THREE.JS · INSTANCED 3D</div>
+        <h1 class="title">MEADOWFALL</h1>
+        <p class="subtitle">Né đàn quái thảo nguyên, thu thập ngọc và nâng cấp kỹ năng. Tối ưu GPU siêu nhẹ.</p>
+
+        <div id="menu-record" class="record-chip hidden"></div>
+
+        <div class="quality-block">
+          <div class="quality-label">Mức đồ họa</div>
+          <div class="quality-group" data-quality-group>
+            <button class="q-btn" data-quality="low">Siêu nhẹ</button>
+            <button class="q-btn" data-quality="medium">Cân bằng</button>
+            <button class="q-btn" data-quality="high">Đẹp</button>
+          </div>
+        </div>
+
+        <div class="btn-stack">
+          <button id="btn-continue" class="primary-btn continue-btn hidden">▶️ Tiếp tục ván trước</button>
+          <button id="btn-play" class="primary-btn">Chơi ngay</button>
+          <div class="menu-sub-row three">
+            <button id="btn-guide" class="secondary-btn" type="button">📖 Hướng dẫn</button>
+            <button id="btn-armory" class="secondary-btn" type="button">🔫 Kho súng</button>
+            <button id="btn-changelog" class="secondary-btn" type="button">📜 Changelogs</button>
+          </div>
+        </div>
+
+        <div class="controls-hint">
+          <span><kbd>WASD</kbd> / <kbd>↑↓←→</kbd> Di chuyển</span>
+          <span><kbd>Space</kbd> Dash</span>
+          <span><kbd>F</kbd> Đổi súng</span>
+          <span><kbd>M</kbd> Bản đồ</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Illustrated Step-by-Step How-to-Play Guide Modal -->
+    <div id="overlay-guide" class="overlay hidden">
+      <div class="panel guide-panel">
+        <div class="armory-head">
+          <div>
+            <div class="eyebrow">HOW TO PLAY</div>
+            <h2 class="modal-title" style="margin:0">📖 Hướng dẫn chơi</h2>
+          </div>
+          <div id="guide-steps" class="guide-steps"></div>
+          <button id="btn-guide-close" class="icon-btn" type="button" title="Đóng (Esc)">✕</button>
+        </div>
+        <div id="guide-body" class="guide-body"></div>
+        <div class="guide-foot">
+          <button id="btn-guide-prev" class="g-nav-btn" type="button">← Trước</button>
+          <span id="guide-counter" class="g-counter">Bước 1 / 4</span>
+          <button id="btn-guide-next" class="g-nav-btn primary" type="button">Tiếp theo →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Patch Notes / Changelog Modal -->
+    <div id="overlay-changelog" class="overlay hidden">
+      <div class="panel changelog-panel">
+        <div class="armory-head">
+          <div>
+            <div class="eyebrow">PATCH NOTES</div>
+            <h2 class="modal-title" style="margin:0">📜 Changelogs</h2>
+          </div>
+          <button id="btn-changelog-close" class="icon-btn" type="button" title="Đóng (Esc)">✕</button>
+        </div>
+        <div class="cl-layout">
+          <div id="changelog-sidebar" class="cl-sidebar"></div>
+          <div id="changelog-detail" class="cl-detail"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Armory & Boss Drop-Rate Modal (accessible from Start Menu) -->
+    <div id="overlay-armory" class="overlay hidden">
+      <div class="panel armory-panel">
+        <div class="armory-head">
+          <div>
+            <div class="eyebrow">KHO VŨ KHÍ &amp; TỈ LỆ</div>
+            <h2 class="modal-title" style="margin:0">Kho súng &amp; Bảng Boss</h2>
+          </div>
+          <div class="armory-tabs">
+            <button class="a-tab active" data-tab="guns" type="button">Kho súng (8)</button>
+            <button class="a-tab" data-tab="bosses" type="button">Boss &amp; Tỉ lệ</button>
+          </div>
+          <button id="btn-armory-close" class="icon-btn" type="button" title="Đóng (Esc)">✕</button>
+        </div>
+
+        <div id="armory-guns" class="armory-split">
+          <div id="gun-rack" class="armory-rack"></div>
+          <div id="gun-stage" class="armory-stage"></div>
+        </div>
+
+        <div id="armory-bosses" class="armory-split hidden">
+          <div id="boss-rack" class="armory-rack"></div>
+          <div id="boss-stage" class="armory-stage"></div>
+        </div>
+
+        <div class="armory-foot">
+          💡 Lút hoặc mở Thính trúng khẩu đang cầm sẽ <strong>Cường hóa +1</strong> (+12% DMG &amp; +5% tốc bắn, cộng dồn không giới hạn).
+        </div>
+      </div>
+    </div>
+
+    <!-- Level Up Overlay -->
+    <div id="overlay-levelup" class="overlay hidden">
+      <div class="panel levelup-panel">
+        <div class="eyebrow accent" id="levelup-eyebrow">LÊN CẤP!</div>
+        <h2 class="modal-title" id="levelup-title">Chọn 1 nâng cấp</h2>
+        <div class="cards-grid" id="upgrade-cards"></div>
+        <p class="tiny-hint">
+          <kbd>←</kbd> <kbd>→</kbd> hoặc <kbd>A</kbd> <kbd>D</kbd> chuyển thẻ · <kbd>Space</kbd> / <kbd>Enter</kbd> chọn · <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd>
+        </p>
+      </div>
+    </div>
+
+    <!-- Pause Overlay -->
+    <div id="overlay-pause" class="overlay hidden">
+      <div class="panel compact-panel">
+        <h2 class="modal-title">Tạm dừng</h2>
+        <div class="quality-block">
+          <div class="quality-label">Đổi mức đồ họa ngay</div>
+          <div class="quality-group" data-quality-group>
+            <button class="q-btn" data-quality="low">Siêu nhẹ</button>
+            <button class="q-btn" data-quality="medium">Cân bằng</button>
+            <button class="q-btn" data-quality="high">Đẹp</button>
+          </div>
+        </div>
+        <div class="btn-stack">
+          <button id="btn-resume" class="primary-btn">Tiếp tục</button>
+          <button id="btn-guide-pause" class="secondary-btn" type="button">📖 Hướng dẫn chơi</button>
+          <button id="btn-restart-pause" class="secondary-btn">Chơi lại</button>
+        </div>
+        <p class="tiny-hint" id="pause-version"></p>
+      </div>
+    </div>
+
+    <!-- Game Over Overlay -->
+    <div id="overlay-gameover" class="overlay hidden">
+      <div class="panel compact-panel">
+        <div id="go-record" class="eyebrow gold hidden">★ KỶ LỤC MỚI!</div>
+        <h2 class="modal-title">Hết sức rồi!</h2>
+        <div class="summary-grid">
+          <div class="summary-cell">
+            <span>Thời gian</span>
+            <strong id="go-time">00:00</strong>
+          </div>
+          <div class="summary-cell">
+            <span>Tiêu diệt</span>
+            <strong id="go-kills">0</strong>
+          </div>
+          <div class="summary-cell">
+            <span>Cấp độ</span>
+            <strong id="go-level">1</strong>
+          </div>
+        </div>
+        <p class="best-line" id="go-best"></p>
+        <button id="btn-restart" class="primary-btn">Chơi lại</button>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
