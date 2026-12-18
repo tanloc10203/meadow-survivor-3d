@@ -1,6 +1,6 @@
 {
   "name": "meadow-survivor-3d",
-  "version": "1.0.16",
+  "version": "1.0.17",
   "private": true,
   "description": "Meadowfall - Ultra-optimized 3D low-poly survivor game built with Three.js",
   "type": "module",
