@@ -883,6 +883,82 @@ export function createRenderPools(scene, textures, gunModels) {
   hpBarGroup.visible = false;
   scene.add(hpBarGroup);
 
+  // Per-Boss overhead HP bars (tier label + HP text + segmented fill, redrawn only when bucket changes!)
+  const bbGeo = new THREE.PlaneGeometry(3.4, 0.72);
+  const fmtHp = (v) => (v >= 1000 ? `${(v / 1000).toFixed(v >= 10000 ? 0 : 1)}k` : String(Math.max(0, Math.ceil(v))));
+  const bossBars = Array.from({ length: LIMITS.boss }, () => {
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 54;
+    const ctx = c.getContext('2d');
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.minFilter = THREE.LinearFilter;
+    const mat = new THREE.MeshBasicMaterial({
+      map: tex,
+      transparent: true,
+      depthTest: false,
+      depthWrite: false,
+    });
+    const mesh = new THREE.Mesh(bbGeo, mat);
+    mesh.renderOrder = 10;
+    mesh.visible = false;
+    scene.add(mesh);
+    let lastKey = '';
+    return {
+      mesh,
+      tex,
+      mat,
+      update(label, hp, maxHp, cssColor, isLegend, isSuper, armored) {
+        const ratio = Math.max(0, Math.min(1, hp / Math.max(1, maxHp)));
+        const bucket = Math.round(ratio * 80);
+        const hpStr = `${fmtHp(hp)}/${fmtHp(maxHp)}`;
+        const key = `${label}|${bucket}|${hpStr}|${isLegend ? 1 : 0}|${isSuper ? 1 : 0}|${armored ? 1 : 0}`;
+        if (key === lastKey) return;
+        lastKey = key;
+        ctx.clearRect(0, 0, 256, 54);
+        // Dark pill backdrop
+        ctx.fillStyle = isSuper ? 'rgba(30, 6, 18, 0.88)' : isLegend ? 'rgba(34, 20, 4, 0.88)' : 'rgba(15, 23, 42, 0.86)';
+        ctx.fillRect(4, 3, 248, 46);
+        // Outer border
+        ctx.strokeStyle = armored ? '#38bdf8' : isLegend ? '#fbbf24' : isSuper ? '#ff0055' : cssColor;
+        ctx.lineWidth = isLegend || isSuper || armored ? 3 : 2;
+        ctx.strokeRect(5, 4, 246, 44);
+        // Top text: boss tag (left) + numeric HP (right)
+        ctx.font = '800 14px system-ui, -apple-system, sans-serif';
+        ctx.textBaseline = 'top';
+        ctx.fillStyle = isLegend ? '#fde047' : isSuper ? '#ff7aa8' : '#f8fafc';
+        ctx.textAlign = 'left';
+        ctx.fillText(label, 12, 9);
+        ctx.textAlign = 'right';
+        ctx.font = '700 13px system-ui, -apple-system, sans-serif';
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillText(hpStr, 244, 10);
+        // HP track
+        const bx = 12;
+        const by = 29;
+        const bw = 232;
+        const bh = 13;
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+        ctx.fillRect(bx, by, bw, bh);
+        // HP fill
+        const fw = Math.round(bw * ratio);
+        if (fw > 0) {
+          ctx.fillStyle = armored ? '#38bdf8' : isLegend ? '#f59e0b' : cssColor;
+          ctx.fillRect(bx, by, fw, bh);
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+          ctx.fillRect(bx, by, fw, 4);
+        }
+        // Subtle segment ticks
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.45)';
+        for (let t = 1; t < 4; t++) {
+          ctx.fillRect(bx + Math.round((bw * t) / 4), by, 1.5, bh);
+        }
+        tex.needsUpdate = true;
+      },
+    };
+  });
+
   let lastOhKey = '';
   const updateOverheadBar = (level, hp, maxHp, xpRatio) => {
     const hpClamped = Math.max(0, Math.min(1, hp / Math.max(1, maxHp)));
@@ -1087,6 +1163,7 @@ export function createRenderPools(scene, textures, gunModels) {
     planeShadow,
     hpBarGroup,
     updateOverheadBar,
+    bossBars,
     levelUpFx: { group: levelUpGroup, outer: luOuter, inner: luInner, ringA: luRingA, ringB: luRingB },
     enemyOrbs,
     meteorOuters,
@@ -1139,6 +1216,11 @@ export function createRenderPools(scene, textures, gunModels) {
       ohTex.dispose();
       ohGeo.dispose();
       ohMat.dispose();
+      bbGeo.dispose();
+      for (const bb of bossBars) {
+        bb.tex.dispose();
+        bb.mat.dispose();
+      }
       luOuterGeo.dispose();
       luOuterMat.dispose();
       luInnerGeo.dispose();

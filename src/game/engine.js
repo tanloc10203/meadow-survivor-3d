@@ -3082,6 +3082,7 @@ export class GameEngine {
     this._lastCountdownSec = 0;
     this.cb.onCountdown?.(null);
     this.pools.hpBarGroup.visible = false;
+    for (let i = 0; i < this.pools.bossBars.length; i++) this.pools.bossBars[i].mesh.visible = false;
     if (this.pools.levelUpFx) this.pools.levelUpFx.group.visible = false;
     this.sound.gameOver();
     let isRecord = false;
@@ -3705,6 +3706,33 @@ export class GameEngine {
       miMesh.instanceMatrix.needsUpdate = true;
       if (moMesh.instanceColor) moMesh.instanceColor.needsUpdate = true;
       if (miMesh.instanceColor) miMesh.instanceColor.needsUpdate = true;
+    }
+
+    // 13. Per-Boss overhead HP bars
+    const bossBars = this.pools.bossBars;
+    let bbIdx = 0;
+    if (showHpBar && this._kindAlive[ENEMY_KIND.BOSS] > 0) {
+      for (let i = 0; i < this.enemyCount && bbIdx < bossBars.length; i++) {
+        const e = this.enemies[i];
+        if (e.kind !== ENEMY_KIND.BOSS) continue;
+        const bt = BOSS_TIERS[e.bossTier] || BOSS_TIERS[0];
+        const bar = bossBars[bbIdx++];
+        const label = bt.isSuper
+          ? `☠️ Ω · PHA ${e.superPhase}/3`
+          : e.isLegend
+            ? `👑 ${bt.roman} · ${bt.name.replace('Vệ Thần ', '')}`
+            : `BẬC ${bt.roman} · ${bt.name.replace('Vệ Thần ', '')}`;
+        bar.update(label, e.hp, e.maxHp, bt.css, e.isLegend, Boolean(bt.isSuper), e.armorTimer > 0);
+        const barY = 3.15 * e.bossScale + 0.55;
+        const barSc = Math.min(1.55, 0.96 + (e.bossScale - 1) * 0.42);
+        bar.mesh.position.set(e.x, barY, e.z);
+        bar.mesh.quaternion.copy(this.camera.quaternion);
+        bar.mesh.scale.set(barSc, barSc, 1);
+        bar.mesh.visible = true;
+      }
+    }
+    for (let i = bbIdx; i < bossBars.length; i++) {
+      bossBars[i].mesh.visible = false;
     }
   }
 

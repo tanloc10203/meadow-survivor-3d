@@ -4,10 +4,18 @@
  */
 export const CHANGELOG = [
   {
+    version: '1.0.17',
+    date: '18/12/2026',
+    title: 'Thanh máu trên đầu cho từng con Boss',
+    latest: true,
+    items: [
+      { type: 'new', text: 'Mỗi Boss (kể cả cả 5 Boss trong Màn Huyền Thoại M★) đều hiển thị thanh máu riêng ngay trên đầu kèm tên bậc, số HP (VD: 12.4k/28.9k), viền vàng khi Huyền Thoại và viền xanh khi đang bật khiên.' },
+    ],
+  },
+  {
     version: '1.0.16',
     date: '18/12/2026',
     title: 'Thêm chỉ số Hút Máu (Huyết Ấn)',
-    latest: true,
     items: [
       { type: 'new', text: 'Thêm thẻ nâng cấp "Huyết Ấn Hút Máu" (🩸, 5 cấp: 4% → 7% → 10% → 13% → 16%) hồi máu theo sát thương thực gây lên quái & Boss, có hiển thị chip 🩸 trên HUD và số hồi máu bay lên.' },
     ],
