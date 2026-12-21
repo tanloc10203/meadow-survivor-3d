@@ -505,6 +505,7 @@ export function buildWorld(scene, textures) {
     sunColor: new THREE.Color(BIOMES.meadow.sunColor),
     ground: new THREE.Color(BIOMES.meadow.ground),
     groundEmissive: new THREE.Color(BIOMES.meadow.groundEmissive),
+    propEmissive: new THREE.Color(0x000000),
     grass: new THREE.Color(BIOMES.meadow.grass),
     canopy: new THREE.Color(BIOMES.meadow.canopy),
     trunk: new THREE.Color(BIOMES.meadow.trunk),
@@ -561,6 +562,7 @@ export function buildWorld(scene, textures) {
     targetColors.sunColor.setHex(b.sunColor);
     targetColors.ground.setHex(b.ground);
     targetColors.groundEmissive.setHex(b.groundEmissive);
+    targetColors.propEmissive.setHex(b.propEmissive || 0x000000);
     targetColors.grass.setHex(b.grass);
     targetColors.canopy.setHex(b.canopy);
     targetColors.trunk.setHex(b.trunk);
@@ -586,9 +588,12 @@ export function buildWorld(scene, textures) {
       groundMat.emissive.copy(targetColors.groundEmissive);
       grassMat.color.copy(targetColors.grass);
       canopyMat.color.copy(targetColors.canopy);
+      canopyMat.emissive.copy(targetColors.propEmissive);
       trunkMat.color.copy(targetColors.trunk);
       pillarMat.color.copy(targetColors.pillar);
+      pillarMat.emissive.copy(targetColors.propEmissive);
       rockMat.color.copy(targetColors.rock);
+      rockMat.emissive.copy(targetColors.propEmissive);
       borderMat.color.copy(targetColors.border);
       discMat.color.copy(targetColors.disc);
     } else {
@@ -624,9 +629,12 @@ export function buildWorld(scene, textures) {
     groundMat.emissive.lerp(targetColors.groundEmissive, alpha);
     grassMat.color.lerp(targetColors.grass, alpha);
     canopyMat.color.lerp(targetColors.canopy, alpha);
+    canopyMat.emissive.lerp(targetColors.propEmissive, alpha);
     trunkMat.color.lerp(targetColors.trunk, alpha);
     pillarMat.color.lerp(targetColors.pillar, alpha);
+    pillarMat.emissive.lerp(targetColors.propEmissive, alpha);
     rockMat.color.lerp(targetColors.rock, alpha);
+    rockMat.emissive.lerp(targetColors.propEmissive, alpha);
     borderMat.color.lerp(targetColors.border, alpha);
     discMat.color.lerp(targetColors.disc, alpha);
   };

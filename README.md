@@ -3,7 +3,7 @@
 ![Meadowfall](public/og-thumb.png)
 
 > **Chơi ngay:** https://meadow.tanloc.online  
-> **Phiên bản hiện tại:** `v1.0.41` · **Công nghệ:** TypeScript + Rust/WebAssembly (`sim.wasm`) + Vite 8 + Three.js 0.187 (Zero-asset procedural WebGL, Web Audio & Meadowfall Tactical SVG Icons)
+> **Phiên bản hiện tại:** `v1.0.42` · **Công nghệ:** TypeScript + Rust/WebAssembly (`sim.wasm`) + Vite 8 + Three.js 0.187 (Zero-asset procedural WebGL, Web Audio & Meadowfall Tactical SVG Icons)
 
 **Meadowfall** là game bắn quái sinh tồn 3D low-poly trên trình duyệt, kết hợp nhịp độ **Vampire Survivors** với cơ chế **lút súng, phụ kiện & săn Thùng Thính kiểu PUBG** — được tối ưu GPU triệt để để chạy mượt **60 FPS** chỉ với **~19–30 draw calls**.
 

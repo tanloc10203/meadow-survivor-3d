@@ -6,10 +6,18 @@ import type { ChangelogEntry } from '../types/game';
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.42',
+    date: '21/12/2026',
+    title: 'Làm sáng & nổi bật Tháp Núi Lửa, Cột & Đá trên bản đồ Dung Nham và Nhật Thực',
+    latest: true,
+    items: [
+      { type: 'fix', text: 'Tăng độ tương phản và thêm ánh sáng nóng nhẹ (propEmissive) cho toàn bộ Nón Núi Lửa, Cột Obelisk và Đá trên bản đồ Dung Nham & Nhật Thực — nhìn rõ đường đi và chướng ngại vật ngay lập tức, không còn bị chìm màu nâu tối vào nền đất.' },
+    ],
+  },
+  {
     version: '1.0.41',
     date: '21/12/2026',
     title: 'Thống nhất 1 màu duy nhất cho toàn bộ đạn Boss & Quái Tinh Anh (hết rối nhiều màu)',
-    latest: true,
     items: [
       { type: 'fix', text: 'Đồng bộ toàn bộ đạn của mọi bậc Boss & Quái Tinh Anh về duy nhất 1 tông màu Hồng Đỏ Neon (#ff006e) + lõi trắng + cánh đen sắc nét (bỏ nhấp nháy đổi màu theo từng Boss), nổi bật trên cả 6 loại địa hình và nhìn phát nhận ra ngay!' },
     ],
