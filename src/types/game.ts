@@ -1,4 +1,4 @@
-export type QualityId = 'low' | 'medium' | 'high';
+export type QualityId = 'turbo' | 'low' | 'medium' | 'high';
 
 export type DifficultyId = 'normal' | 'hard' | 'nightmare';
 

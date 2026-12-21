@@ -11,7 +11,7 @@ import { initOnlineCounter, initVisitCounter } from './ui/visitCounter';
 import { initTooltips } from './ui/components/tooltip';
 import { bindTouchControls } from './ui/touchInput';
 
-const QUALITY_ORDER: QualityId[] = ['low', 'medium', 'high'];
+const QUALITY_ORDER: QualityId[] = ['turbo', 'low', 'medium', 'high'];
 const isTouchDevice = window.matchMedia('(pointer: coarse)').matches;
 
 const RAW_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '1.0.0';

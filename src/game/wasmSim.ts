@@ -1,5 +1,6 @@
 const MAX_ENEMIES = 540;
 const MAX_COLLIDERS = 128;
+const MAX_PARTICLES = 360;
 
 export interface WasmSimKernel {
   ex: Float32Array;
@@ -10,7 +11,18 @@ export interface WasmSimKernel {
   espd: Float32Array;
   eyaw: Float32Array;
   eflags: Uint8Array;
+  ptx: Float32Array;
+  pty: Float32Array;
+  ptz: Float32Array;
+  ptvx: Float32Array;
+  ptvy: Float32Array;
+  ptvz: Float32Array;
+  ptlife: Float32Array;
+  ptmax: Float32Array;
+  ptsize: Float32Array;
+  ptcol: Uint32Array;
   stepEnemies: (count: number, dt: number, damp: number, px: number, pz: number, arenaRadius: number) => number;
+  stepParticles: (count: number, dt: number) => number;
 }
 
 interface RawWasmExports {
@@ -26,13 +38,24 @@ interface RawWasmExports {
   ptr_cx: () => number;
   ptr_cz: () => number;
   ptr_cr: () => number;
+  ptr_ptx: () => number;
+  ptr_pty: () => number;
+  ptr_ptz: () => number;
+  ptr_ptvx: () => number;
+  ptr_ptvy: () => number;
+  ptr_ptvz: () => number;
+  ptr_ptlife: () => number;
+  ptr_ptmax: () => number;
+  ptr_ptsize: () => number;
+  ptr_ptcol: () => number;
   build_collider_grid: (colCount: number) => void;
   step_enemies: (count: number, dt: number, damp: number, px: number, pz: number, arenaRadius: number) => number;
+  step_particles: (count: number, dt: number) => number;
 }
 
 /**
- * Loads the compiled Rust -> WebAssembly enemy physics & spatial-separation kernel (`/sim.wasm`)
- * with zero-copy Float32Array views over linear memory. Gracefully returns null if unsupported.
+ * Loads the compiled Rust -> WebAssembly physics & VFX kernel (`/sim.wasm`)
+ * with zero-copy TypedArray views over linear memory. Gracefully returns null if unsupported.
  */
 export async function loadWasmSim(colliders: Array<{ x: number; z: number; r: number }>): Promise<WasmSimKernel | null> {
   if (typeof WebAssembly === 'undefined') return null;
@@ -63,7 +86,6 @@ export async function loadWasmSim(colliders: Array<{ x: number; z: number; r: nu
     const exp = instance.exports as unknown as RawWasmExports;
     const buf = exp.memory.buffer;
 
-    // Upload static world colliders ONCE into Rust linear memory and build static obstacle grid
     const nc = Math.min(MAX_COLLIDERS, colliders.length);
     const cx = new Float32Array(buf, exp.ptr_cx(), MAX_COLLIDERS);
     const cz = new Float32Array(buf, exp.ptr_cz(), MAX_COLLIDERS);
@@ -84,7 +106,18 @@ export async function loadWasmSim(colliders: Array<{ x: number; z: number; r: nu
       espd: new Float32Array(buf, exp.ptr_espd(), MAX_ENEMIES),
       eyaw: new Float32Array(buf, exp.ptr_eyaw(), MAX_ENEMIES),
       eflags: new Uint8Array(buf, exp.ptr_eflags(), MAX_ENEMIES),
+      ptx: new Float32Array(buf, exp.ptr_ptx(), MAX_PARTICLES),
+      pty: new Float32Array(buf, exp.ptr_pty(), MAX_PARTICLES),
+      ptz: new Float32Array(buf, exp.ptr_ptz(), MAX_PARTICLES),
+      ptvx: new Float32Array(buf, exp.ptr_ptvx(), MAX_PARTICLES),
+      ptvy: new Float32Array(buf, exp.ptr_ptvy(), MAX_PARTICLES),
+      ptvz: new Float32Array(buf, exp.ptr_ptvz(), MAX_PARTICLES),
+      ptlife: new Float32Array(buf, exp.ptr_ptlife(), MAX_PARTICLES),
+      ptmax: new Float32Array(buf, exp.ptr_ptmax(), MAX_PARTICLES),
+      ptsize: new Float32Array(buf, exp.ptr_ptsize(), MAX_PARTICLES),
+      ptcol: new Uint32Array(buf, exp.ptr_ptcol(), MAX_PARTICLES),
       stepEnemies: exp.step_enemies,
+      stepParticles: exp.step_particles,
     };
   } catch {
     return null;

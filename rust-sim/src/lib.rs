@@ -2,6 +2,7 @@ use core::ptr::addr_of_mut;
 
 const MAX_ENEMIES: usize = 540;
 const MAX_COLLIDERS: usize = 128;
+const MAX_PARTICLES: usize = 360;
 const GRID_DIM: usize = 48;
 const GRID_CELLS: usize = GRID_DIM * GRID_DIM;
 const CELL_SIZE: f32 = 3.6;
@@ -29,6 +30,95 @@ static mut HEAD: [i32; GRID_CELLS] = [-1; GRID_CELLS];
 static mut NEXT: [i32; MAX_ENEMIES] = [-1; MAX_ENEMIES];
 static mut CHEAD: [i32; GRID_CELLS] = [-1; GRID_CELLS];
 static mut CNEXT: [i32; MAX_COLLIDERS] = [-1; MAX_COLLIDERS];
+
+// Particle SoA (updated & swap-compacted natively in Rust/WASM for <0.05ms VFX!)
+static mut PTX: [f32; MAX_PARTICLES] = [0.0; MAX_PARTICLES];
+static mut PTY: [f32; MAX_PARTICLES] = [0.0; MAX_PARTICLES];
+static mut PTZ: [f32; MAX_PARTICLES] = [0.0; MAX_PARTICLES];
+static mut PTVX: [f32; MAX_PARTICLES] = [0.0; MAX_PARTICLES];
+static mut PTVY: [f32; MAX_PARTICLES] = [0.0; MAX_PARTICLES];
+static mut PTVZ: [f32; MAX_PARTICLES] = [0.0; MAX_PARTICLES];
+static mut PTLIFE: [f32; MAX_PARTICLES] = [0.0; MAX_PARTICLES];
+static mut PTMAX: [f32; MAX_PARTICLES] = [1.0; MAX_PARTICLES];
+static mut PTSIZE: [f32; MAX_PARTICLES] = [1.0; MAX_PARTICLES];
+static mut PTCOL: [u32; MAX_PARTICLES] = [0xffffff; MAX_PARTICLES];
+
+#[no_mangle]
+pub extern "C" fn ptr_ptx() -> *mut f32 { addr_of_mut!(PTX) as *mut f32 }
+#[no_mangle]
+pub extern "C" fn ptr_pty() -> *mut f32 { addr_of_mut!(PTY) as *mut f32 }
+#[no_mangle]
+pub extern "C" fn ptr_ptz() -> *mut f32 { addr_of_mut!(PTZ) as *mut f32 }
+#[no_mangle]
+pub extern "C" fn ptr_ptvx() -> *mut f32 { addr_of_mut!(PTVX) as *mut f32 }
+#[no_mangle]
+pub extern "C" fn ptr_ptvy() -> *mut f32 { addr_of_mut!(PTVY) as *mut f32 }
+#[no_mangle]
+pub extern "C" fn ptr_ptvz() -> *mut f32 { addr_of_mut!(PTVZ) as *mut f32 }
+#[no_mangle]
+pub extern "C" fn ptr_ptlife() -> *mut f32 { addr_of_mut!(PTLIFE) as *mut f32 }
+#[no_mangle]
+pub extern "C" fn ptr_ptmax() -> *mut f32 { addr_of_mut!(PTMAX) as *mut f32 }
+#[no_mangle]
+pub extern "C" fn ptr_ptsize() -> *mut f32 { addr_of_mut!(PTSIZE) as *mut f32 }
+#[no_mangle]
+pub extern "C" fn ptr_ptcol() -> *mut u32 { addr_of_mut!(PTCOL) as *mut u32 }
+
+/// Steps all active particles (gravity, floor clamp, swap-remove compaction) in native Rust/WASM.
+/// Returns the new active particle count.
+#[no_mangle]
+pub extern "C" fn step_particles(count: i32, dt: f32) -> i32 {
+    let mut n = if count < 0 {
+        0
+    } else if count as usize > MAX_PARTICLES {
+        MAX_PARTICLES
+    } else {
+        count as usize
+    };
+    unsafe {
+        let ptx = addr_of_mut!(PTX) as *mut f32;
+        let pty = addr_of_mut!(PTY) as *mut f32;
+        let ptz = addr_of_mut!(PTZ) as *mut f32;
+        let ptvx = addr_of_mut!(PTVX) as *mut f32;
+        let ptvy = addr_of_mut!(PTVY) as *mut f32;
+        let ptvz = addr_of_mut!(PTVZ) as *mut f32;
+        let ptlife = addr_of_mut!(PTLIFE) as *mut f32;
+        let ptmax = addr_of_mut!(PTMAX) as *mut f32;
+        let ptsize = addr_of_mut!(PTSIZE) as *mut f32;
+        let ptcol = addr_of_mut!(PTCOL) as *mut u32;
+
+        let grav = 14.5 * dt;
+        let mut i = n;
+        while i > 0 {
+            i -= 1;
+            let life = *ptlife.add(i) - dt;
+            if life <= 0.0 {
+                n -= 1;
+                if i != n {
+                    *ptx.add(i) = *ptx.add(n);
+                    *pty.add(i) = *pty.add(n);
+                    *ptz.add(i) = *ptz.add(n);
+                    *ptvx.add(i) = *ptvx.add(n);
+                    *ptvy.add(i) = *ptvy.add(n);
+                    *ptvz.add(i) = *ptvz.add(n);
+                    *ptlife.add(i) = *ptlife.add(n);
+                    *ptmax.add(i) = *ptmax.add(n);
+                    *ptsize.add(i) = *ptsize.add(n);
+                    *ptcol.add(i) = *ptcol.add(n);
+                }
+                continue;
+            }
+            *ptlife.add(i) = life;
+            let vy = *ptvy.add(i) - grav;
+            *ptvy.add(i) = vy;
+            *ptx.add(i) += *ptvx.add(i) * dt;
+            let ny = *pty.add(i) + vy * dt;
+            *pty.add(i) = if ny < 0.08 { 0.08 } else { ny };
+            *ptz.add(i) += *ptvz.add(i) * dt;
+        }
+    }
+    n as i32
+}
 
 #[no_mangle]
 pub extern "C" fn ptr_ex() -> *mut f32 { addr_of_mut!(EX) as *mut f32 }

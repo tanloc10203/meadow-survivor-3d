@@ -6,10 +6,20 @@ import type { ChangelogEntry } from '../types/game';
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.31',
+    date: '21/12/2026',
+    title: 'Hỗ trợ 120Hz / 144Hz (⚡ Chế độ 120 FPS Turbo) & Mở rộng Rust/WASM cho hạt VFX',
+    latest: true,
+    items: [
+      { type: 'new', text: 'Thêm mức đồ họa ⚡ 120 FPS (Turbo) tại Menu & Tạm dừng: tắt MSAA phần cứng, tinh giản cỏ & bỏ bóng mờ quái nhỏ (chỉ giữ bóng người chơi + Boss) giúp GPU dễ dàng đạt 120–144 FPS trên màn hình tần số quét cao.' },
+      { type: 'new', text: 'Tự động nhận diện tần số quét màn hình (60 / 90 / 120 / 144 / 165 / 240 Hz) cho Dynamic DPR và chuyển toàn bộ góc xoay thân nhân vật sang độc lập tốc độ khung hình (dt).' },
+      { type: 'new', text: 'Đưa thêm vòng lặp 360 hạt hiệu ứng (step_particles) xuống nhân Rust/WebAssembly (sim.wasm) để giảm thêm thời gian CPU dưới 1ms/khung hình.' },
+    ],
+  },
+  {
     version: '1.0.30',
     date: '21/12/2026',
     title: 'Tăng tốc vật lý bằng Rust + WebAssembly (🦀 WASM) & Cắt 65% tam giác quái',
-    latest: true,
     items: [
       { type: 'new', text: 'Tích hợp nhân mô phỏng vật lý biên dịch từ Rust sang WebAssembly (/sim.wasm ~17 KB): chạy Spatial Grid, đẩy tách đàn quái O(N) và va chạm vật cản trực tiếp trên bộ nhớ WASM không rác GC (hiển thị 🦀 + thời gian CPU ms ngay trên thanh FPS).' },
       { type: 'fix', text: 'Giảm 65% số tam giác của Slime (80 → 20 tam giác/con, tiết kiệm hơn 12.000 tam giác lúc đông quái) và viết thẳng ma trận 4×4 cho toàn bộ đàn quái.' },

@@ -139,11 +139,12 @@ export class GameEngine {
     this.difficulty = DIFFICULTIES[this.save.difficulty] || DIFFICULTIES.hard;
     this.sound = new SoundEngine(this.save.muted);
 
-    // Three.js Renderer tuned for rock-solid 60 FPS (disable 4x MSAA on mobile phones for 2x fill-rate!)
+    // Three.js Renderer tuned for 60-144 FPS (disable 4x MSAA on mobile, Low & Turbo 120 FPS modes!)
     const isMobileGpu = window.matchMedia('(pointer: coarse)').matches || window.innerWidth <= 720;
+    const disableMsaa = isMobileGpu || this.preset.id === 'turbo' || this.preset.id === 'low';
     this.renderer = new THREE.WebGLRenderer({
       canvas,
-      antialias: !isMobileGpu,
+      antialias: !disableMsaa,
       powerPreference: 'high-performance',
       stencil: false,
       depth: true,
@@ -169,7 +170,23 @@ export class GameEngine {
     this.world = buildWorld(this.scene, this.textures);
     this.wasmSim = null as WasmSimKernel | null;
     loadWasmSim(this.world.colliders).then((sim) => {
-      if (sim) this.wasmSim = sim;
+      if (sim) {
+        // Migrate any active JS particles cleanly into WASM SoA buffers on activation
+        for (let i = 0; i < this.particleCount; i++) {
+          const pt = this.particles[i];
+          sim.ptx[i] = pt.x;
+          sim.pty[i] = pt.y;
+          sim.ptz[i] = pt.z;
+          sim.ptvx[i] = pt.vx;
+          sim.ptvy[i] = pt.vy;
+          sim.ptvz[i] = pt.vz;
+          sim.ptlife[i] = pt.life;
+          sim.ptmax[i] = pt.maxLife;
+          sim.ptsize[i] = pt.size;
+          sim.ptcol[i] = pt.colorHex;
+        }
+        this.wasmSim = sim;
+      }
     });
     this.playerMesh = buildPlayerMesh();
     this.pools = createRenderPools(this.scene, this.textures, this.playerMesh.userData.gunModels);
@@ -468,6 +485,8 @@ export class GameEngine {
     this.cpuAccum = 0;
     this.cpuMs = 0;
     this.fps = 60;
+    this.targetFps = 60;
+    this._lastDt = 1 / 60;
     this.lowFpsStreak = 0;
     this.highFpsStreak = 0;
     this.hudAccum = 0;
@@ -887,6 +906,7 @@ export class GameEngine {
     this.lastTime = now;
     // Clamp dt to prevent huge tunneling jumps after tab switch or lag spike
     const dt = Math.min(Math.max(rawDt, 0.0001), 0.05);
+    this._lastDt = dt;
 
     if (this.state === 'playing') {
       const cpuT0 = performance.now();
@@ -948,6 +968,10 @@ export class GameEngine {
     this.perfAccum += rawDt;
     if (this.perfAccum >= 0.85) {
       this.fps = Math.round(this.perfFrames / this.perfAccum);
+      // Auto-detect native display refresh rate (60 / 90 / 120 / 144 / 165 / 240 Hz)
+      if (this.fps > this.targetFps + 12) {
+        this.targetFps = this.fps >= 200 ? 240 : this.fps >= 150 ? 165 : this.fps >= 132 ? 144 : this.fps >= 105 ? 120 : 90;
+      }
       this.cpuMs = this.perfFrames > 0 ? +(this.cpuAccum / this.perfFrames).toFixed(2) : 0;
       this.perfFrames = 0;
       this.perfAccum = 0;
@@ -960,7 +984,9 @@ export class GameEngine {
   _adaptResolution() {
     if (!this.preset.dynamicDpr || this.state !== 'playing') return;
     const nativeCap = Math.min(window.devicePixelRatio || 1, this.preset.maxDpr);
-    if (this.fps < 48 && this.currentDpr > this.preset.minDpr + 0.01) {
+    const lowThresh = Math.round(this.targetFps * 0.82);
+    const highThresh = Math.round(this.targetFps * 0.96);
+    if (this.fps < lowThresh && this.currentDpr > this.preset.minDpr + 0.01) {
       this.lowFpsStreak++;
       this.highFpsStreak = 0;
       if (this.lowFpsStreak >= 3) {
@@ -968,7 +994,7 @@ export class GameEngine {
         this.pendingDpr = this.currentDpr;
         this.lowFpsStreak = 0;
       }
-    } else if (this.fps >= 59 && this.currentDpr < nativeCap - 0.01) {
+    } else if (this.fps >= highThresh && this.currentDpr < nativeCap - 0.01) {
       this.highFpsStreak++;
       this.lowFpsStreak = 0;
       if (this.highFpsStreak >= 10) {
@@ -3271,7 +3297,22 @@ export class GameEngine {
 
   _spawnParticle(x, y, z, vx, vy, vz, life, size, colorHex) {
     if (this.particleCount >= LIMITS.particles) return;
-    const pt = this.particles[this.particleCount++];
+    const idx = this.particleCount++;
+    const wasm: WasmSimKernel | null = this.wasmSim;
+    if (wasm) {
+      wasm.ptx[idx] = x;
+      wasm.pty[idx] = y;
+      wasm.ptz[idx] = z;
+      wasm.ptvx[idx] = vx;
+      wasm.ptvy[idx] = vy;
+      wasm.ptvz[idx] = vz;
+      wasm.ptlife[idx] = life;
+      wasm.ptmax[idx] = life;
+      wasm.ptsize[idx] = size;
+      wasm.ptcol[idx] = colorHex;
+      return;
+    }
+    const pt = this.particles[idx];
     pt.x = x;
     pt.y = y;
     pt.z = z;
@@ -3309,22 +3350,29 @@ export class GameEngine {
   }
 
   _updateVfx(dt) {
-    for (let i = this.particleCount - 1; i >= 0; i--) {
-      const pt = this.particles[i];
-      pt.life -= dt;
-      if (pt.life <= 0) {
-        const last = --this.particleCount;
-        if (i !== last) {
-          const tmp = this.particles[i];
-          this.particles[i] = this.particles[last];
-          this.particles[last] = tmp;
-        }
-        continue;
+    const wasm: WasmSimKernel | null = this.wasmSim;
+    if (wasm) {
+      if (this.particleCount > 0) {
+        this.particleCount = wasm.stepParticles(this.particleCount, dt);
       }
-      pt.vy -= 14.5 * dt;
-      pt.x += pt.vx * dt;
-      pt.y = Math.max(0.08, pt.y + pt.vy * dt);
-      pt.z += pt.vz * dt;
+    } else {
+      for (let i = this.particleCount - 1; i >= 0; i--) {
+        const pt = this.particles[i];
+        pt.life -= dt;
+        if (pt.life <= 0) {
+          const last = --this.particleCount;
+          if (i !== last) {
+            const tmp = this.particles[i];
+            this.particles[i] = this.particles[last];
+            this.particles[last] = tmp;
+          }
+          continue;
+        }
+        pt.vy -= 14.5 * dt;
+        pt.x += pt.vx * dt;
+        pt.y = Math.max(0.08, pt.y + pt.vy * dt);
+        pt.z += pt.vz * dt;
+      }
     }
 
     for (let i = this.boltCount - 1; i >= 0; i--) {
@@ -3400,7 +3448,8 @@ export class GameEngine {
       while (diff < -Math.PI) diff += Math.PI * 2;
       upperYaw = diff * 0.85;
     }
-    ud.bodyPivot.rotation.y += (upperYaw - ud.bodyPivot.rotation.y) * 0.35;
+    const bodyTurn = 1 - Math.exp(-22 * this._lastDt);
+    ud.bodyPivot.rotation.y += (upperYaw - ud.bodyPivot.rotation.y) * bodyTurn;
     ud.bodyPivot.position.y = idleBreath;
 
     // Slight upward tilt on head + dizzy wobble when stunned!
@@ -3466,7 +3515,8 @@ export class GameEngine {
     let shadowCount = 0;
     const shadowMesh = this.pools.shadows;
     const shadowArr = shadowMesh.instanceMatrix.array;
-    const maxShadows = this.preset.id === 'low' ? 64 : this.preset.id === 'medium' ? 120 : 180;
+    const isTurbo = this.preset.id === 'turbo';
+    const maxShadows = isTurbo ? 12 : this.preset.id === 'low' ? 64 : this.preset.id === 'medium' ? 120 : 180;
     writeScalePos(shadowArr, shadowCount++, p.x, 0.09, p.z, 1.35, 1, 1.35);
 
     this._kindCounters.fill(0);
@@ -3545,7 +3595,7 @@ export class GameEngine {
         mesh.setColorAt(slot, baseCol);
       }
 
-      if (shadowCount < maxShadows && Math.abs(e.x - p.x) < 30 && Math.abs(e.z - p.z) < 24) {
+      if (shadowCount < maxShadows && (!isTurbo || e.kind === ENEMY_KIND.BOSS) && Math.abs(e.x - p.x) < 30 && Math.abs(e.z - p.z) < 24) {
         const dropFactor = e.dropY > 0 ? Math.max(0.28, 1 - e.dropY / 56) : Math.max(0.45, 1 - (y + e.airY) * 0.08);
         const ss = e.shadowScale * dropFactor;
         writeScalePos(shadowArr, shadowCount++, e.x, 0.09, e.z, ss, 1, ss);
@@ -3625,17 +3675,38 @@ export class GameEngine {
     }
     uploadInstanced(hMesh, this.heartCount, false);
 
-    // 7. Particles (frustum-culled + fast direct flat-matrix writer!)
+    // 7. Particles (frustum-culled + zero-copy Rust/WASM SoA read + direct 4x4 matrix writer!)
     const ptMesh = this.pools.particles;
     const ptArr = ptMesh.instanceMatrix.array;
+    const wasmPt: WasmSimKernel | null = this.wasmSim;
     let ptVis = 0;
-    for (let i = 0; i < this.particleCount; i++) {
-      const pt = this.particles[i];
-      if (Math.abs(pt.x - p.x) > 36 || Math.abs(pt.z - p.z) > 30) continue;
-      const s = pt.size * Math.max(0.05, pt.life / pt.maxLife);
-      writeYRotScale(ptArr, ptVis, pt.x, pt.y, pt.z, pt.life * 6, s, s, s);
-      this._color.setHex(pt.colorHex);
-      ptMesh.setColorAt(ptVis++, this._color);
+    if (wasmPt) {
+      const ptx = wasmPt.ptx;
+      const pty = wasmPt.pty;
+      const ptz = wasmPt.ptz;
+      const ptlife = wasmPt.ptlife;
+      const ptmax = wasmPt.ptmax;
+      const ptsize = wasmPt.ptsize;
+      const ptcol = wasmPt.ptcol;
+      for (let i = 0; i < this.particleCount; i++) {
+        const x = ptx[i];
+        const z = ptz[i];
+        if (Math.abs(x - p.x) > 36 || Math.abs(z - p.z) > 30) continue;
+        const life = ptlife[i];
+        const s = ptsize[i] * Math.max(0.05, life / ptmax[i]);
+        writeYRotScale(ptArr, ptVis, x, pty[i], z, life * 6, s, s, s);
+        this._color.setHex(ptcol[i]);
+        ptMesh.setColorAt(ptVis++, this._color);
+      }
+    } else {
+      for (let i = 0; i < this.particleCount; i++) {
+        const pt = this.particles[i];
+        if (Math.abs(pt.x - p.x) > 36 || Math.abs(pt.z - p.z) > 30) continue;
+        const s = pt.size * Math.max(0.05, pt.life / pt.maxLife);
+        writeYRotScale(ptArr, ptVis, pt.x, pt.y, pt.z, pt.life * 6, s, s, s);
+        this._color.setHex(pt.colorHex);
+        ptMesh.setColorAt(ptVis++, this._color);
+      }
     }
     uploadInstanced(ptMesh, ptVis, true);
 

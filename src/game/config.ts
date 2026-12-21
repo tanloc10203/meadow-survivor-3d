@@ -54,6 +54,17 @@ export const LIMITS = {
 };
 
 export const QUALITY_PRESETS: Record<QualityId, QualityPreset> = {
+  turbo: {
+    id: 'turbo',
+    label: '⚡ 120 FPS',
+    maxDpr: 0.9,
+    minDpr: 0.65,
+    dynamicDpr: true,
+    grassRatio: 0.1,
+    particleScale: 0.3,
+    maxEnemies: 240,
+    fogDensity: 0.013,
+  },
   low: {
     id: 'low',
     label: 'Siêu nhẹ',
