@@ -783,6 +783,21 @@ export class GameEngine {
     writeSave(this.save);
   }
 
+  setMinimapPos(pos: SaveData['minimapPos']) {
+    this.save.minimapPos = pos;
+    writeSave(this.save);
+  }
+
+  setMinimapSize(size: SaveData['minimapSize']) {
+    this.save.minimapSize = size;
+    writeSave(this.save);
+  }
+
+  setBannerPos(pos: SaveData['bannerPos']) {
+    this.save.bannerPos = pos;
+    writeSave(this.save);
+  }
+
   setQuality(id, persist = true) {
     const preset = QUALITY_PRESETS[id] || QUALITY_PRESETS.medium;
     this.preset = preset;

@@ -26,6 +26,7 @@ const btnPlay = $('btn-play');
 const btnGuide = $('btn-guide');
 const btnGuidePause = $('btn-guide-pause');
 const btnSettingsPause = $('btn-settings-pause');
+const btnSettingsHud = $('btn-settings-hud');
 const btnMenuPause = $('btn-menu-pause');
 const btnArmory = $('btn-armory');
 const btnChangelog = $('btn-changelog');
@@ -107,6 +108,7 @@ settingsModal = createSettingsModal({
 
 hud.syncQualityButtons(engine.preset.id);
 hud.updateMuteIcon(engine.sound.muted);
+hud.applyHudLayout(engine.save.minimapPos, engine.save.minimapSize, engine.save.bannerPos);
 syncDifficultyButtons(engine.difficulty.id);
 
 // Live version update detector & reload-with-save service
@@ -191,6 +193,13 @@ btnGuidePause.addEventListener('click', () => {
 btnSettingsPause.addEventListener('click', () => {
   engine.sound.click();
   settingsModal.setOpen(true);
+});
+
+btnSettingsHud.addEventListener('click', () => {
+  engine.sound.click();
+  btnSettingsHud.blur();
+  if (engine.state === 'playing') engine.togglePause();
+  if (engine.state === 'paused') settingsModal.setOpen(true);
 });
 
 btnMenuPause.addEventListener('click', () => {

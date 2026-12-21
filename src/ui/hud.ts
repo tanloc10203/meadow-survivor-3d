@@ -2,12 +2,15 @@ import { ATTACHMENT_IDS, ATTACHMENTS, GUNS, RARITIES } from '../game/lootConfig'
 import { WEAPON_BOLT_COUNTS, WEAPON_ORB_COUNTS } from '../game/combatMath';
 import type { GameEngine } from '../game/engine';
 import type {
+  BannerPos,
   CountdownPayload,
   EngineCallbacks,
   FloatPayload,
   GameOverSummary,
   GameState,
   HudSnapshot,
+  MinimapPos,
+  MinimapSize,
   ModalMeta,
   PerfSnapshot,
   QualityId,
@@ -28,6 +31,7 @@ export interface HudController {
   isPerfVisible: () => boolean;
   setPerfVisible: (visible: boolean) => void;
   togglePerf: () => void;
+  applyHudLayout: (pos: MinimapPos, size: MinimapSize, bannerPos: BannerPos) => void;
 }
 
 export function createHudController(
@@ -170,6 +174,28 @@ export function createHudController(
     btnPerf.blur();
   };
 
+  let minimapPos: MinimapPos = 'bottom-right';
+
+  const applyHudLayout = (pos: MinimapPos, size: MinimapSize, bannerPos: BannerPos) => {
+    minimapPos = pos;
+    document.body.dataset.minimapPos = pos;
+    document.body.dataset.minimapSize = size;
+    document.body.dataset.bannerPos = bannerPos;
+    minimapWrap.dataset.tipPos = pos === 'top-left' ? 'right' : pos === 'top-center' ? 'bottom' : 'left';
+    document.querySelectorAll<HTMLElement>('[data-minimap-pos]').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.minimapPos === pos);
+    });
+    document.querySelectorAll<HTMLElement>('[data-minimap-size]').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.minimapSize === size);
+    });
+    document.querySelectorAll<HTMLElement>('[data-banner-pos]').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.bannerPos === bannerPos);
+    });
+    const eng = getEngine();
+    const inRun = Boolean(eng && (eng.state === 'playing' || eng.state === 'paused' || eng.state === 'levelup'));
+    minimapWrap.classList.toggle('hidden', !inRun || pos === 'off');
+  };
+
   minimapWrap.addEventListener('click', () => {
     const eng = getEngine();
     if (eng && eng.state === 'playing') setMapOpen(!mapOpen);
@@ -183,7 +209,7 @@ export function createHudController(
       hud.classList.toggle('hidden', !inRun);
       xpTrack.classList.toggle('hidden', !inRun);
       loadoutBar.classList.toggle('hidden', !inRun);
-      minimapWrap.classList.toggle('hidden', !inRun);
+      minimapWrap.classList.toggle('hidden', !inRun || minimapPos === 'off');
       if (state !== 'playing') {
         pickupPrompt.classList.add('hidden');
         dashAlert.classList.add('hidden');
@@ -297,7 +323,7 @@ export function createHudController(
       if (eng && eng.state !== 'menu') {
         minimapTick = (minimapTick + 1) & 1;
         if (minimapTick === 0) {
-          eng.drawMinimap(minimapCtx, minimapCanvas.width);
+          if (minimapPos !== 'off') eng.drawMinimap(minimapCtx, minimapCanvas.width);
           if (mapOpen) eng.drawMinimap(bigMapCtx, bigMapCanvas.width);
         }
       }
@@ -564,5 +590,6 @@ export function createHudController(
     isPerfVisible: () => showPerf,
     setPerfVisible,
     togglePerf,
+    applyHudLayout,
   };
 }

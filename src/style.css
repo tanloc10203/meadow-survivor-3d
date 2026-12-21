@@ -290,7 +290,20 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
+  gap: 6px;
+}
+
+.hud-top-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   gap: 8px;
+  flex-wrap: nowrap;
+}
+
+/* When user explicitly chooses classic top-center minimap, push Boss bar gently below it */
+body[data-minimap-pos='top-center'] .hud-center .boss-wrap {
+  margin-top: calc(var(--mm-size, 116px) + 10px);
 }
 
 .pill {
@@ -403,40 +416,44 @@ body {
 
 .stage-countdown {
   position: fixed;
-  top: 67%;
+  top: 106px;
   left: 50%;
-  transform: translate(-50%, -50%);
+  transform: translateX(-50%);
   z-index: 28;
   pointer-events: none;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
   text-align: center;
   user-select: none;
+}
+
+body[data-minimap-pos='top-center'] .stage-countdown {
+  top: calc(116px + var(--mm-size, 116px));
 }
 
 .sc-label {
   background: rgba(15, 23, 42, 0.86);
   border: 1.5px solid var(--sc-color, #f59e0b);
   color: #fef3c7;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 900;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  padding: 5px 14px;
+  padding: 4px 12px;
   border-radius: 999px;
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
 }
 
 .sc-num {
-  font-size: clamp(48px, 7.5vw, 76px);
+  font-size: clamp(36px, 5vw, 56px);
   font-weight: 900;
   line-height: 1;
   color: #ffffff;
   text-shadow:
     0 4px 0 rgba(15, 23, 42, 0.85),
-    0 0 28px var(--sc-color, rgba(245, 158, 11, 0.9));
+    0 0 24px var(--sc-color, rgba(245, 158, 11, 0.9));
   animation: scPop 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.15) forwards;
 }
 
@@ -548,22 +565,61 @@ body {
   white-space: nowrap;
 }
 
-/* Notification Banner */
+/* Notification Banner — edge-docked so it NEVER blocks the hero in the center! */
 .banner {
   position: fixed;
-  top: 286px;
+  top: 84px;
+  right: 16px;
+  left: auto;
+  transform: none;
+  max-width: min(330px, 36vw);
+  background: rgba(15, 23, 42, 0.88);
+  border: 1.5px solid rgba(251, 191, 36, 0.6);
+  border-left: 3.5px solid #fbbf24;
+  color: #fef3c7;
+  padding: 7px 13px;
+  border-radius: 12px;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: left;
+  z-index: 23;
+  pointer-events: none;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.34);
+}
+
+/* Auto-offset banner below minimap if both are top-right */
+body[data-minimap-pos='top-right'][data-banner-pos='top-right'] .banner {
+  top: calc(96px + var(--mm-size, 116px));
+}
+
+body[data-banner-pos='bottom'] .banner {
+  top: auto;
+  right: auto;
+  bottom: 78px;
   left: 50%;
   transform: translateX(-50%);
-  background: var(--surface-strong);
-  border: 1.5px solid rgba(251, 191, 36, 0.65);
-  color: #fef3c7;
-  padding: 8px 18px;
+  max-width: min(460px, 74vw);
+  border-left: 1.5px solid rgba(251, 191, 36, 0.6);
   border-radius: 999px;
-  font-size: 14px;
-  font-weight: 700;
-  z-index: 22;
-  pointer-events: none;
-  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.28);
+  text-align: center;
+  padding: 6px 15px;
+}
+
+body[data-banner-pos='top-center'] .banner {
+  top: 98px;
+  right: auto;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: min(460px, 74vw);
+  border-left: 1.5px solid rgba(251, 191, 36, 0.6);
+  border-radius: 999px;
+  text-align: center;
+  padding: 6px 15px;
+}
+
+body[data-minimap-pos='top-center'][data-banner-pos='top-center'] .banner {
+  top: calc(108px + var(--mm-size, 116px));
 }
 
 /* Overlays & Panels (no backdrop-filter blur to keep low-end GPUs blazing fast) */
@@ -606,21 +662,39 @@ body {
 }
 
 .settings-panel {
-  width: min(460px, 96vw);
+  width: min(500px, 96vw);
+  max-height: calc(100vh - 28px);
   text-align: left;
-  padding: 22px 22px 18px;
+  padding: 20px 20px 16px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
 }
 
 .settings-body {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  max-height: 62vh;
+  gap: 12px;
+  max-height: calc(100vh - 180px);
   overflow-y: auto;
-  padding-right: 2px;
+  padding-right: 6px;
+}
+
+.setting-row-dual {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.quality-group.five {
+  grid-template-columns: repeat(5, 1fr);
+}
+
+.quality-group.five .q-btn,
+.setting-row-dual .q-btn {
+  padding: 7px 4px;
+  font-size: 11.5px;
+  white-space: nowrap;
 }
 
 .setting-block {
@@ -2071,18 +2145,18 @@ kbd {
   }
 }
 
-/* Contextual Dash Escape Hint (compositor-only pulse animation) */
+/* Contextual Dash Escape Hint (sits cleanly above Loadout, clear of center Hero) */
 .dash-alert {
   position: fixed;
   left: 50%;
-  bottom: 148px;
+  bottom: 84px;
   transform: translateX(-50%);
   background: rgba(2, 132, 199, 0.92);
   border: 2px solid #fde047;
   color: #ffffff;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 800;
-  padding: 7px 16px;
+  padding: 6px 14px;
   border-radius: 999px;
   white-space: nowrap;
   pointer-events: none;
@@ -2099,14 +2173,14 @@ kbd {
 .stun-alert {
   position: fixed;
   left: 50%;
-  top: 43%;
-  transform: translate(-50%, -50%);
+  bottom: 118px;
+  transform: translateX(-50%);
   background: rgba(113, 63, 18, 0.94);
   border: 2px solid #fde047;
   color: #fef08a;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 900;
-  padding: 7px 18px;
+  padding: 6px 16px;
   border-radius: 999px;
   white-space: nowrap;
   pointer-events: none;
@@ -2215,30 +2289,81 @@ kbd {
   color: var(--muted);
 }
 
-/* Centered Top-Middle PUBG-Style Circular Minimap (click or press M to expand) */
+/* Configurable LoL/PUBG Circular Minimap — default bottom-right so center arena stays 100% open! */
+body[data-minimap-size='sm'] {
+  --mm-size: 90px;
+}
+
+body[data-minimap-size='md'] {
+  --mm-size: 116px;
+}
+
+body[data-minimap-size='lg'] {
+  --mm-size: 142px;
+}
+
 .minimap-wrap {
-  position: relative;
-  width: 122px;
-  height: 122px;
+  position: fixed;
+  right: 16px;
+  bottom: 14px;
+  top: auto;
+  left: auto;
+  width: var(--mm-size, 116px);
+  height: var(--mm-size, 116px);
   padding: 0;
   border: 0;
   background: transparent;
   border-radius: 50%;
-  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.45);
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.52);
   pointer-events: auto;
   cursor: pointer;
+  z-index: 22;
   transition: transform 0.12s ease;
 }
 
+body[data-minimap-pos='top-right'] .minimap-wrap {
+  top: 84px;
+  right: 16px;
+  bottom: auto;
+  left: auto;
+}
+
+body[data-minimap-pos='top-left'] .minimap-wrap {
+  top: 114px;
+  left: 16px;
+  right: auto;
+  bottom: auto;
+}
+
+body[data-minimap-pos='top-center'] .minimap-wrap {
+  top: 56px;
+  left: 50%;
+  right: auto;
+  bottom: auto;
+  transform: translateX(-50%);
+}
+
+body[data-minimap-pos='top-center'] .minimap-wrap:hover {
+  transform: translateX(-50%) scale(1.04);
+}
+
+body[data-minimap-pos='off'] .minimap-wrap {
+  display: none !important;
+}
+
 .low-hp-alert {
+  align-self: flex-start;
   background: rgba(153, 27, 27, 0.92);
   border: 1.5px solid #fca5a5;
   color: #fef2f2;
   font-size: 11px;
   font-weight: 800;
-  padding: 4px 12px;
+  padding: 3px 10px;
   border-radius: 999px;
   white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   animation: hpBarBeat 0.75s ease-in-out infinite;
 }
 
@@ -3012,13 +3137,38 @@ kbd {
     max-width: calc(100vw - 106px);
   }
 
-  /* Toast Banner sits cleanly below top row, never overlapping Minimap or Hero */
-  .banner {
-    top: calc(134px + env(safe-area-inset-top, 0px));
+  /* Toast Banner sits cleanly at top-left/below top row on mobile, never overlapping Hero */
+  .banner,
+  body[data-banner-pos='top-right'] .banner,
+  body[data-banner-pos='bottom'] .banner,
+  body[data-banner-pos='top-center'] .banner {
+    top: calc(130px + env(safe-area-inset-top, 0px));
+    bottom: auto;
+    right: auto;
+    left: 50%;
+    transform: translateX(-50%);
     max-width: min(86vw, 310px);
     font-size: 12px;
     padding: 6px 12px;
+    border-radius: 999px;
+    border-left: 1.5px solid rgba(251, 191, 36, 0.65);
     text-align: center;
+  }
+  body[data-minimap-pos] .minimap-wrap {
+    position: fixed;
+    top: calc(48px + env(safe-area-inset-top, 0px));
+    right: 10px;
+    bottom: auto;
+    left: auto;
+    transform: none;
+    width: 76px;
+    height: 76px;
+  }
+  .setting-row-dual {
+    grid-template-columns: 1fr;
+  }
+  .quality-group.five {
+    grid-template-columns: repeat(3, 1fr);
   }
   .stage-countdown {
     top: calc(168px + env(safe-area-inset-top, 0px));
@@ -3305,5 +3455,148 @@ kbd {
   }
   .cl-ver-btn {
     flex: 0 0 auto;
+  }
+}
+
+/* Compact Laptop & Short-Height Viewport Polish (e.g., 1366x650 / 1280x600 browser windows) */
+@media (max-height: 760px) and (min-width: 721px) {
+  #hud {
+    top: 10px;
+    left: 12px;
+    right: 12px;
+  }
+  .hud-left {
+    gap: 4px;
+    min-width: 174px;
+    max-width: 224px;
+  }
+  .stat-bar {
+    height: 21px;
+    max-width: 214px;
+  }
+  .stat-bar-label {
+    font-size: 11px;
+  }
+  .pill {
+    padding: 4px 11px;
+    gap: 8px;
+    border-radius: 12px;
+  }
+  .timer-val {
+    font-size: 17px;
+  }
+  .kills-val {
+    font-size: 12.5px;
+  }
+  .airdrop-pill {
+    padding: 4px 10px;
+    font-size: 11.5px;
+  }
+  .boss-wrap {
+    width: min(290px, 44vw);
+    padding: 4px 10px 6px;
+  }
+  .boss-name {
+    font-size: 10.5px;
+    margin-bottom: 3px;
+  }
+  .boss-track {
+    height: 7px;
+  }
+  .icon-btn {
+    height: 32px;
+    min-width: 32px;
+    font-size: 12px;
+  }
+  .perf-pill {
+    font-size: 10.5px;
+    padding: 2px 7px;
+  }
+  .banner {
+    top: 72px;
+    right: 12px;
+    font-size: 12px;
+    padding: 6px 11px;
+  }
+  body[data-minimap-pos='top-right'] .minimap-wrap {
+    top: 72px;
+    right: 12px;
+  }
+  body[data-minimap-pos='bottom-right'] .minimap-wrap {
+    right: 12px;
+    bottom: 10px;
+  }
+  .loadout-bar {
+    bottom: 8px;
+    padding: 5px 8px;
+    gap: 6px;
+    border-radius: 14px;
+  }
+  .gear-slot {
+    min-width: 52px;
+    height: 44px;
+  }
+  .pickup-prompt {
+    bottom: 70px;
+    padding: 6px 12px;
+  }
+  .dash-alert {
+    bottom: 72px;
+  }
+  .stun-alert {
+    bottom: 106px;
+  }
+  .stage-countdown {
+    top: 90px;
+  }
+  .sc-num {
+    font-size: 40px;
+  }
+
+  /* Compact Level-Up & Airdrop Picker so it fits cleanly between top HUD & bottom Loadout */
+  .overlay {
+    padding: 12px 14px;
+  }
+  .levelup-panel {
+    width: min(670px, 94vw);
+    max-height: calc(100vh - 88px);
+    overflow-y: auto;
+    padding: 16px 18px 13px;
+    border-radius: 18px;
+  }
+  .levelup-panel .eyebrow {
+    margin-bottom: 3px;
+  }
+  .levelup-panel .modal-title {
+    font-size: 20px;
+    margin-bottom: 6px;
+  }
+  .cards-grid {
+    margin-top: 10px;
+    gap: 10px;
+  }
+  .upgrade-card {
+    padding: 12px 12px;
+    gap: 6px;
+    border-radius: 14px;
+  }
+  .card-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+  }
+  .card-title {
+    font-size: 14.5px;
+  }
+  .card-level {
+    font-size: 11.5px;
+  }
+  .card-desc {
+    font-size: 12px;
+    line-height: 1.35;
+  }
+  .levelup-panel .tiny-hint {
+    margin-top: 10px;
+    font-size: 11px;
   }
 }

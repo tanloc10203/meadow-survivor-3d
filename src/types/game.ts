@@ -24,6 +24,12 @@ export type WeaponId = 'bow' | 'orbit' | 'lightning' | 'nova';
 
 export type ChangelogItemType = 'new' | 'balance' | 'fix';
 
+export type MinimapPos = 'bottom-right' | 'top-right' | 'top-left' | 'top-center' | 'off';
+
+export type MinimapSize = 'sm' | 'md' | 'lg';
+
+export type BannerPos = 'top-right' | 'bottom' | 'top-center';
+
 export interface SaveData {
   bestTime: number;
   bestKills: number;
@@ -32,6 +38,9 @@ export interface SaveData {
   muted: boolean;
   voiceEnabled: boolean;
   screenShake: boolean;
+  minimapPos: MinimapPos;
+  minimapSize: MinimapSize;
+  bannerPos: BannerPos;
 }
 
 export interface QualityPreset {

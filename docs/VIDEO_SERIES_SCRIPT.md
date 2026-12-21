@@ -1,7 +1,6 @@
-# 🎬 KỊCH BẢN & BÁO CÁO SẢN XUẤT SERIES VIDEO HƯỚNG DẪN VIBE CODE GAME 3D WEB (MEADOWFALL)
+# máy🎬 KỊCH BẢN & BÁO CÁO SẢN XUẤT SERIES VIDEO HƯỚNG DẪN VIBE CODE GAME 3D WEB (MEADOWFALL)
 
-> **Dự án mẫu:** Meadowfall (`v1.0.44`) — https://game.tanloc.online  
-> **Mã nguồn công khai:** https://github.com/tanloc10203/meadow-survivor-3d  
+> **Dự án mẫu:** Meadowfall (`v1.0.36`) — https://meadow.tanloc.online  
 > **Stack tối ưu từ đầu:** TypeScript + Vite + Three.js + Rust/WebAssembly (`sim.wasm`) + Web Audio API + Vercel  
 > **Mục tiêu series:** Chia hành trình xây dựng một con game 3D sinh tồn (Vampire Survivors × PUBG) chạy **60–120 FPS ngay trên trình duyệt & điện thoại** thành **6 video độc lập, dễ xem, dễ làm theo**, mỗi tập có **1 thành quả thị giác rõ ràng** để tối ưu giữ chân (Retention) và tỉ lệ nhấp (CTR).
 
@@ -253,10 +252,9 @@ Thêm hệ thống Loot & Airdrop kiểu PUBG cho game:
    - Phút `06:00`: **Siêu Boss Ω** (3 pha Nhật Thực, bật khiên + gọi hộ vệ).
    - Phút `07:30`: **Màn Huyền Thoại `M★`** hồi sinh cùng lúc 5 Boss (I → V+) tạo vòng ngũ giác quanh bạn!
    - Hạ Boss rớt súng theo bảng **tỉ lệ % độ hiếm thật** (không phải lúc nào cũng rớt đồ mạnh nhất).
-4. **`9:45 – 12:30` | 7 Địa Hình Biến Hình 3D Thật + Đi Trên Mặt Nước Có Dấu Chân (0 Draw Call Tăng Thêm — `biomes.ts`, `world.ts`)**
-   - Không chỉ đổi màu nền: mỗi khi chuyển Boss, **toàn bộ khối 3D trên sân tự trồi lên biến hình thật** (Cây Thông → Đá Biển & **Biển Nông Bão Tố** đi trên nước tạo gợn sóng dấu chân trái/phải + tiếng té nước → Cột Băng 3 Đỉnh → **Tháp Núi Lửa Sa Thạch** nổi bật trên nền dung nham → Kim Tự Tháp Hoàng Kim → Tinh Thể Thạch Anh Hư Không) chỉ bằng cách hoán đổi `geometry` & `CanvasTexture` trên chính `InstancedMesh` có sẵn (**0 draw call tăng thêm!**).
-   - Đồng bộ toàn bộ **đạn Boss & Quái Tinh Anh về 1 màu Đỏ-Hồng Neon (`#ff006e`) + lõi trắng + cánh đen**, vòng cảnh báo có tâm chữ `×` và vật phẩm hồi máu thành dấu `+` xanh ngọc để đọc giao tranh cực rõ.
-   - Cân bằng 6 **Chỉ số Đặc biệt Thính** (`AIRDROP_PERKS`) và giãn nhịp nghỉ `1.35s` chống quái bao vây oan ngay khi vừa chọn thẻ nâng cấp.
+4. **`9:45 – 12:30` | 7 Bản Đồ Biến Hình (0 Draw Call Tăng Thêm — `biomes.ts`)**
+   - Giải thích kỹ thuật cực thông minh: giữ nguyên toàn bộ cây/đá/cỏ `InstancedMesh`, chỉ **lerp mượt màu nền trời, sương mù, ánh sáng, tán cây, màu đất, vòng bo và màu Minimap** trong 2.4 giây!
+   - Nhấn mạnh chi tiết tinh tế: giữ nguyên texture cỏ xanh nắng gốc cho Màn 1 (`createGrassTexture()`), chỉ dùng texture nền trung tính có thể nhuộm màu (`createBiomeGroundTexture()`) cho 6 bản đồ sau!
 
 #### C. Prompt Vibe Code mẫu
 ```text
@@ -344,8 +342,7 @@ Tối ưu hiệu năng game lên chuẩn 120 FPS bằng Rust + WebAssembly và t
    - `changelogModal.ts`: Nhật ký cập nhật 2 cột chuyên nghiệp.
 3. **`5:30 – 7:45` | Tối ưu Mobile chuẩn PUBG Mobile & Tự động cập nhật giữ nguyên ván chơi**
    - Responsive `@media (max-width: 720px)`: đưa Minimap gọn lên góc phải, đẩy Joystick ảo & nút DASH lên trên thanh Loadout, hỗ trợ `env(safe-area-inset-*)` cho điện thoại tai thỏ.
-   - `updateService.ts` + `session.ts`: định kỳ kiểm tra `/version.json`, khi có bản mới hiện popup → bấm cập nhật sẽ hiện màn hình tải `0% → 100%` không chớp về Menu (`boot-updating` placeholder), lưu trọn vẹn ván chơi vào `localStorage` (kể cả khi đang mở thẻ Lên cấp!), tải trước file JS/CSS mới và reload vào lại tức thì!
-   - Tinh chỉnh thanh cuộn tối siêu mảnh `6px` (`color-scheme: dark`, bo tròn, phát sáng vàng khi hover) đồng bộ giao diện game cho Changelogs, Kho súng, Hướng dẫn và Cài đặt.
+   - `updateService.ts` + `session.ts`: định kỳ kiểm tra `/version.json`, khi có bản mới hiện popup → bấm cập nhật sẽ hiện thanh tải `0% → 100%`, lưu trọn vẹn ván chơi vào `localStorage` (kể cả khi đang mở thẻ Lên cấp!), tải trước file JS/CSS mới và reload vào lại tức thì!
 4. **`7:45 – 10:30` | Bộ đếm Truy cập & Online Realtime + Deploy Vercel + Tên miền riêng**
    - Viết 2 Vercel Serverless API siêu nhẹ: `api/visits.js` (tổng lượt truy cập) và `api/online.js` (số người đang online realtime với chấm xanh nhấp nháy).
    - Đẩy code lên GitHub + tạo script `npm run deploy` tự tăng version, ghi `public/version.json`, build và deploy lên Vercel.
@@ -384,7 +381,7 @@ Tối ưu hiệu năng game lên chuẩn 120 FPS bằng Rust + WebAssembly và t
 
 - [ ] **30 giây đầu**: Luôn show **kết quả đẹp nhất của tập đó ngay giây thứ 0–5**, tuyệt đối không chào hỏi dài dòng hay intro logo quá 2 giây.
 - [ ] **Chapters (Mốc thời gian)** trong phần mô tả video khớp chính xác timeline để YouTube lập chỉ mục tìm kiếm Google.
-- [ ] **Ghim bình luận đầu tiên**: Link chơi thử trực tiếp (`https://game.tanloc.online`) + Repo mã nguồn công khai (`https://github.com/tanloc10203/meadow-survivor-3d`) + bộ Prompt của tập đó + link Playlist các tập còn lại.
+- [ ] **Ghim bình luận đầu tiên**: Link chơi thử trực tiếp (`https://meadow.tanloc.online`) + bộ Prompt của tập đó + link Playlist các tập còn lại.
 - [ ] **Tận dụng Shorts (15–35 giây) kéo view về video dài**: Cắt riêng từ mỗi tập 1 clip dọc:
   - *Short 1:* "Cách dựng map cỏ 3D không cần Blender chỉ bằng 50 dòng code"
   - *Short 2:* "Khi bạn thả 5 con Boss cùng lúc vào game web 3D..."

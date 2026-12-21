@@ -101,26 +101,25 @@
           <div class="stat-bar-fill" id="dash-fill"></div>
           <span class="stat-bar-label"><i data-ico="dash" data-size="13"></i> Dash <small id="dash-key">[Space]</small></span>
         </div>
+        <div id="low-hp-alert" class="low-hp-alert hidden">
+          <i data-ico="warn" data-size="13"></i> MÁU THẤP! Tìm Medkit
+        </div>
         <div class="weapon-row" id="weapon-row"></div>
       </div>
 
       <div class="hud-center">
-        <div class="pill timer-pill">
-          <span class="stage-badge" id="stage-badge">M1</span>
-          <span class="lv-badge" id="level-badge">Lv.1</span>
-          <span class="timer-val" id="timer-val">00:00</span>
-          <span class="kills-val"><i data-ico="skull" data-size="14"></i> <strong id="kills-val">0</strong></span>
-        </div>
-        <!-- Centered PUBG-Style Minimap (click or press M to expand) -->
-        <button id="minimap-wrap" class="minimap-wrap" type="button" data-tip-title="🗺️ Bản đồ chiến thuật" data-tip="Bấm hoặc nhấn phím M để mở rộng bản đồ toàn màn hình." data-tip-pos="bottom">
-          <canvas id="minimap" width="128" height="128"></canvas>
-          <span class="minimap-n">N</span>
-          <span class="minimap-key">M</span>
-        </button>
-        <div class="airdrop-pill hidden" id="airdrop-pill">
-          <span id="airdrop-icon"><i data-ico="airdrop" data-size="15"></i></span>
-          <span id="airdrop-text">Thính · 0m</span>
-          <span class="airdrop-arrow" id="airdrop-arrow">➤</span>
+        <div class="hud-top-row">
+          <div class="pill timer-pill">
+            <span class="stage-badge" id="stage-badge">M1</span>
+            <span class="lv-badge" id="level-badge">Lv.1</span>
+            <span class="timer-val" id="timer-val">00:00</span>
+            <span class="kills-val"><i data-ico="skull" data-size="14"></i> <strong id="kills-val">0</strong></span>
+          </div>
+          <div class="airdrop-pill hidden" id="airdrop-pill">
+            <span id="airdrop-icon"><i data-ico="airdrop" data-size="15"></i></span>
+            <span id="airdrop-text">Thính · 0m</span>
+            <span class="airdrop-arrow" id="airdrop-arrow">➤</span>
+          </div>
         </div>
         <div class="boss-wrap hidden" id="boss-wrap">
           <div class="boss-name" id="boss-name">Vệ Thần Cổ Đại</div>
@@ -128,20 +127,25 @@
             <div class="boss-fill" id="boss-fill"></div>
           </div>
         </div>
-        <div id="low-hp-alert" class="low-hp-alert hidden">
-          <i data-ico="warn" data-size="14"></i> MÁU NGUY HIỂM! Tìm Medkit (chấm trắng đỏ trên map)
-        </div>
       </div>
 
       <div class="hud-right">
         <div class="hud-actions">
           <button class="icon-btn" id="btn-perf" data-tip-title="Thông số GPU & WASM" data-tip="Bật/tắt bảng theo dõi FPS, CPU WASM, draw calls và số quái." data-tip-pos="bottom">FPS</button>
+          <button class="icon-btn" id="btn-settings-hud" data-tip-title="Cài đặt nhanh" data-tip="Chỉnh vị trí Minimap, thông báo, đồ họa và độ khó ngay lập tức." data-tip-pos="bottom"><i data-ico="settings" data-size="16"></i></button>
           <button class="icon-btn" id="btn-mute" data-tip-title="Âm thanh" data-tip="Bật/tắt toàn bộ hiệu ứng âm thanh & giọng đếm ngược." data-tip-pos="bottom"><i data-ico="sound-on" data-size="16"></i></button>
           <button class="icon-btn" id="btn-pause" data-tip-title="Tạm dừng [P]" data-tip="Tạm dừng trận đấu hoặc mở Cài đặt." data-tip-pos="bottom"><i data-ico="pause" data-size="16"></i></button>
         </div>
         <div class="perf-pill" id="perf-pill">60 FPS · 0 calls · 0 quái</div>
       </div>
     </div>
+
+    <!-- Configurable Circular Minimap (default bottom-right LoL style; click or press M to expand) -->
+    <button id="minimap-wrap" class="minimap-wrap hidden" type="button" data-tip-title="🗺️ Bản đồ chiến thuật" data-tip="Bấm hoặc nhấn phím M để mở rộng bản đồ toàn màn hình. Đổi vị trí & kích thước trong Cài đặt." data-tip-pos="left">
+      <canvas id="minimap" width="128" height="128"></canvas>
+      <span class="minimap-n">N</span>
+      <span class="minimap-key">M</span>
+    </button>
 
     <!-- Pre-allocated Floating "+XP / +HP / +Stat" Popups -->
     <div id="float-layer" class="float-layer" aria-hidden="true"></div>
@@ -365,7 +369,7 @@
         </div>
 
         <div class="armory-foot">
-          <i data-ico="tip" data-size="15"></i> Lút hoặc mở Thính trúng khẩu đang cầm sẽ <strong>Cường hóa +1</strong> (+12% DMG &amp; +5% tốc bắn, cộng dồn không giới hạn).
+          <i data-ico="tip" data-size="15"></i> Lút hoặc mở Thính trúng khẩu đang cầm sẽ <strong>Cường hóa +1</strong> (+8% DMG &amp; +3% tốc bắn, cộng dồn không giới hạn).
         </div>
       </div>
     </div>
@@ -389,7 +393,7 @@
         <h2 class="modal-title">Tạm dừng</h2>
         <div class="btn-stack">
           <button id="btn-resume" class="primary-btn"><i data-ico="play" data-size="16"></i> Tiếp tục</button>
-          <button id="btn-settings-pause" class="secondary-btn" type="button"><i data-ico="settings" data-size="16"></i> Cài đặt (Đồ họa · Độ khó)</button>
+          <button id="btn-settings-pause" class="secondary-btn" type="button"><i data-ico="settings" data-size="16"></i> Cài đặt (Minimap · Đồ họa · Độ khó)</button>
           <button id="btn-guide-pause" class="secondary-btn" type="button"><i data-ico="guide" data-size="16"></i> Hướng dẫn chơi</button>
           <div class="pause-sub-row">
             <button id="btn-restart-pause" class="secondary-btn" type="button"><i data-ico="restart" data-size="15"></i> Chơi lại</button>
@@ -428,6 +432,37 @@
               <button class="q-btn" data-quality="low" type="button">Siêu nhẹ</button>
               <button class="q-btn" data-quality="medium" type="button">Cân bằng</button>
               <button class="q-btn" data-quality="high" type="button">Đẹp</button>
+            </div>
+          </div>
+
+          <div class="setting-block">
+            <div class="quality-label label-ico"><i data-ico="compass" data-size="14"></i> Vị trí Bản đồ nhỏ (Minimap)</div>
+            <div class="quality-group five" data-minimap-pos-group>
+              <button class="q-btn" data-minimap-pos="bottom-right" type="button" data-tip="Chuẩn Liên Minh Huyền Thoại — thoáng toàn bộ giữa màn hình.">Dưới phải</button>
+              <button class="q-btn" data-minimap-pos="top-right" type="button">Trên phải</button>
+              <button class="q-btn" data-minimap-pos="top-left" type="button">Trên trái</button>
+              <button class="q-btn" data-minimap-pos="top-center" type="button">Trên giữa</button>
+              <button class="q-btn" data-minimap-pos="off" type="button" data-tip="Ẩn bản đồ nhỏ (vẫn bấm M để mở bản đồ lớn).">Ẩn</button>
+            </div>
+          </div>
+
+          <div class="setting-row-dual">
+            <div class="setting-block">
+              <div class="quality-label label-ico"><i data-ico="monitor" data-size="14"></i> Cỡ Minimap</div>
+              <div class="quality-group" data-minimap-size-group>
+                <button class="q-btn" data-minimap-size="sm" type="button">Nhỏ</button>
+                <button class="q-btn" data-minimap-size="md" type="button">Vừa</button>
+                <button class="q-btn" data-minimap-size="lg" type="button">Lớn</button>
+              </div>
+            </div>
+
+            <div class="setting-block">
+              <div class="quality-label label-ico"><i data-ico="tip" data-size="14"></i> Vị trí thông báo</div>
+              <div class="quality-group" data-banner-pos-group>
+                <button class="q-btn" data-banner-pos="top-right" type="button">Góc phải</button>
+                <button class="q-btn" data-banner-pos="bottom" type="button">Dưới</button>
+                <button class="q-btn" data-banner-pos="top-center" type="button">Trên</button>
+              </div>
             </div>
           </div>
 

@@ -1,15 +1,33 @@
 import { DIFFICULTIES, QUALITY_PRESETS, SESSION_KEY, STORAGE_KEY } from './config';
-import type { DifficultyId, QualityId, SaveData } from '../types/game';
+import type { BannerPos, DifficultyId, MinimapPos, MinimapSize, QualityId, SaveData } from '../types/game';
+
+const VALID_MM_POS: MinimapPos[] = ['bottom-right', 'top-right', 'top-left', 'top-center', 'off'];
+const VALID_MM_SIZE: MinimapSize[] = ['sm', 'md', 'lg'];
+const VALID_BANNER_POS: BannerPos[] = ['top-right', 'bottom', 'top-center'];
+
+const DEFAULT_SAVE: SaveData = {
+  bestTime: 0,
+  bestKills: 0,
+  quality: 'medium',
+  difficulty: 'hard',
+  muted: false,
+  voiceEnabled: true,
+  screenShake: true,
+  minimapPos: 'bottom-right',
+  minimapSize: 'md',
+  bannerPos: 'top-right',
+};
 
 export function loadSave(): SaveData {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) {
-      return { bestTime: 0, bestKills: 0, quality: 'medium', difficulty: 'hard', muted: false, voiceEnabled: true, screenShake: true };
-    }
+    if (!raw) return { ...DEFAULT_SAVE };
     const parsed = JSON.parse(raw);
     const q = parsed.quality as QualityId;
     const d = parsed.difficulty as DifficultyId;
+    const mmPos = VALID_MM_POS.includes(parsed.minimapPos) ? (parsed.minimapPos as MinimapPos) : DEFAULT_SAVE.minimapPos;
+    const mmSize = VALID_MM_SIZE.includes(parsed.minimapSize) ? (parsed.minimapSize as MinimapSize) : DEFAULT_SAVE.minimapSize;
+    const banPos = VALID_BANNER_POS.includes(parsed.bannerPos) ? (parsed.bannerPos as BannerPos) : DEFAULT_SAVE.bannerPos;
     return {
       bestTime: Number(parsed.bestTime) || 0,
       bestKills: Number(parsed.bestKills) || 0,
@@ -18,9 +36,12 @@ export function loadSave(): SaveData {
       muted: Boolean(parsed.muted),
       voiceEnabled: parsed.voiceEnabled !== undefined ? Boolean(parsed.voiceEnabled) : true,
       screenShake: parsed.screenShake !== undefined ? Boolean(parsed.screenShake) : true,
+      minimapPos: mmPos,
+      minimapSize: mmSize,
+      bannerPos: banPos,
     };
   } catch {
-    return { bestTime: 0, bestKills: 0, quality: 'medium', difficulty: 'hard', muted: false, voiceEnabled: true, screenShake: true };
+    return { ...DEFAULT_SAVE };
   }
 }
 

@@ -6,10 +6,20 @@ import type { ChangelogEntry } from '../types/game';
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.45',
+    date: '21/12/2026',
+    title: 'HUD chuẩn Liên Minh Huyền Thoại (Minimap góc dưới phải), tùy chỉnh vị trí trong Cài đặt & tối ưu màn nhỏ',
+    latest: true,
+    items: [
+      { type: 'new', text: 'Đưa Minimap về góc Dưới Phải chuẩn LMHT mặc định và thêm tùy chọn Vị trí Minimap (Dưới phải / Trên phải / Trên trái / Trên giữa / Ẩn), Cỡ Minimap (Nhỏ / Vừa / Lớn) và Vị trí Thông báo ngay trong Cài đặt (kèm nút ⚙ mở nhanh trên HUD).' },
+      { type: 'fix', text: 'Xóa sạch tình trạng chữ/thông báo & Minimap đè lên nhân vật giữa màn hình: gộp đồng hồ + chỉ hướng Thính cùng 1 hàng trên đỉnh, đưa cảnh báo Máu thấp về góc trái dưới thanh HP, đẩy thông báo sự kiện về góc phải và đẩy cảnh báo Choáng/Dash/Đếm ngược ra ngoài vùng trung tâm.' },
+      { type: 'fix', text: 'Tối ưu bố cục màn hình nhỏ/laptop (chiều cao ≤ 760px): thu gọn HUD, thanh Boss và hộp chọn thẻ Lên cấp / Mở Thính thoáng đẹp, không còn bị chật hay đè lên thanh trang bị.' },
+    ],
+  },
+  {
     version: '1.0.44',
     date: '21/12/2026',
     title: 'Thiết kế lại thanh cuộn tối siêu mảnh đồng bộ giao diện game',
-    latest: true,
     items: [
       { type: 'fix', text: 'Thay thanh cuộn trắng mặc định của Windows bằng thanh cuộn tối bán trong suốt siêu mảnh (6px, bo tròn, phát sáng vàng hổ phách khi di chuột, bỏ hẳn 2 nút mũi tên thô) trên toàn bộ cửa sổ Changelogs, Kho súng, Hướng dẫn và Cài đặt.' },
     ],
