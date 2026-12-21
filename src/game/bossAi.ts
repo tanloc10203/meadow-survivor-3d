@@ -482,13 +482,6 @@ export function updateBossSkills(engine: any, dt: number): void {
     }
   }
 
-  // Smooth Crimson Eclipse transition while Super Boss is alive
-  const targetEclipse = hasSuper ? 1 : 0;
-  if (Math.abs(targetEclipse - engine.eclipseFactor) > 0.002) {
-    engine.eclipseFactor += (targetEclipse - engine.eclipseFactor) * Math.min(1, dt * 1.8);
-    engine.scene.background.copy(engine._skyDay).lerp(engine._skyEclipse, engine.eclipseFactor);
-    engine.scene.fog.color.copy(engine._fogDay).lerp(engine._fogEclipse, engine.eclipseFactor);
-    engine.world.hemi.intensity = 1.25 - engine.eclipseFactor * 0.42;
-    engine.world.sun.intensity = 1.35 - engine.eclipseFactor * 0.25;
-  }
+  // Update active map biome transition (handled uniformly by world.updateBiome for all 7 Boss biomes!)
+  engine.world.updateBiome(dt);
 }

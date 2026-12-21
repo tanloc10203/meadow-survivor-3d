@@ -6,10 +6,19 @@ import type { ChangelogEntry } from '../types/game';
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.28',
+    date: '21/12/2026',
+    title: '7 Bản Đồ Biến Đổi Theo Từng Boss (Thảo Nguyên → Dung Nham → Nhật Thực) & Cân Bằng Tốc Độ Quái',
+    latest: true,
+    items: [
+      { type: 'new', text: 'Mỗi Boss xuất hiện sẽ biến đổi mượt toàn bộ bản đồ 3D (trời, sương mù, mặt đất, rừng thông, đá tảng, vòng bo & cả Minimap — 0 draw call tăng thêm): 🌿 Thảo Nguyên (Boss I) → 🌪️ Thung Lũng Bão Tố (Boss II) → ⚡ Cao Nguyên Băng Lôi (Boss III) → 🌋 Vùng Đất Dung Nham phát sáng (Boss IV) → 🏛️ Thánh Địa Hoàng Kim (Boss V+) → 🌑 Nhật Thực Hư Không (Siêu Boss Ω) → 👑 Đấu Trường Thần Thoại (5 Boss).' },
+      { type: 'balance', text: 'Giảm tốc độ chạy của lính về mức hợp lý hơn (Slime 2.65, Dơi Tím 4.35, Golem 1.95, Boss 2.65), tăng dần mượt theo Độ khó & từng Màn Boss (+5%/màn) và khóa trần ≤ 88% tốc chạy người chơi để luôn có thể thả diều.' },
+    ],
+  },
+  {
     version: '1.0.27',
     date: '21/12/2026',
     title: 'Khóa mượt 60 FPS — Triệt tiêu tụt nhịp 60 → 30 FPS trên PC & Mobile',
-    latest: true,
     items: [
       { type: 'fix', text: 'Tối ưu upload GPU buffer từng phần (addUpdateRange) cho toàn bộ InstancedMesh — giảm 60–85% băng thông PCIe mỗi khung hình.' },
       { type: 'fix', text: 'Cache sẵn nền Minimap tĩnh (bỏ ctx.clip() & vẽ lại nền mỗi 200ms) và bỏ animation box-shadow gây repaint CPU khi đánh Boss.' },

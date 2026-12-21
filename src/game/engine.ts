@@ -16,6 +16,7 @@ import {
   createSanctuaryDiscTexture,
 } from './textures';
 import { buildWorld } from './world';
+import { BIOMES, BOSS_TIER_BIOME } from './biomes';
 import { buildPlayerMesh, createRenderPools } from './pools';
 import { SpatialHash } from './spatialHash';
 import { SoundEngine } from './audio';
@@ -598,6 +599,7 @@ export class GameEngine {
     this.pendingModalMeta = null;
 
     this._resetPlayer();
+    this.world.setBiome('meadow', true);
     this.camPos.set(0, 22, 18.5);
     this.state = 'playing';
 
@@ -1288,8 +1290,24 @@ export class GameEngine {
     this.camShake = Math.max(this.camShake, isSuper ? 1.85 : e.isLegend ? 1.35 : 1.3);
   }
 
+  _applyStageBiome(biomeId, announce = true) {
+    const b = BIOMES[biomeId] || BIOMES.meadow;
+    const changed = this.world.biomeId !== b.id;
+    this.world.setBiome(b.id, false);
+    if (announce && changed) {
+      this.cb.onFloat?.({ text: `${b.icon} ${b.name.toUpperCase()}`, color: b.mapBorder, big: true });
+    }
+  }
+
+  _restoreStageBiome() {
+    const idx = Math.min(Math.max(0, this.bossCountSpawned - 1), REGULAR_BOSS_COUNT - 1);
+    const targetBiome = this.bossCountSpawned > 0 ? BOSS_TIER_BIOME[idx] : 'meadow';
+    this.world.setBiome(targetBiome, false);
+  }
+
   _spawnSuperBoss() {
     this.superBossCountSpawned++;
+    this._applyStageBiome('eclipse', true);
     const a = Math.random() * Math.PI * 2;
     const bx = this.player.x + Math.cos(a) * 14.0;
     const bz = this.player.z + Math.sin(a) * 14.0;
@@ -1303,12 +1321,13 @@ export class GameEngine {
       this._initBossSkyDrop(e, BOSS_TIERS[SUPER_BOSS_IDX], 0);
     }
     this.sound.announceBoss(true, false);
-    this.cb.onBanner?.('💣 SIÊU BOSS · HỦY DIỆT THÁI CỔ ĐANG THẢ BOM ĐÁP XUỐNG — TRÁNH VÙNG ĐỎ!');
+    this.cb.onBanner?.('🌑 NHẬT THỰC HƯ KHÔNG! SIÊU BOSS ĐANG THẢ BOM ĐÁP XUỐNG — TRÁNH VÙNG ĐỎ!');
     return e;
   }
 
   _spawnLegendStage() {
     this.legendCountSpawned++;
+    this._applyStageBiome('legend', true);
     const loopMult = Math.pow(1.5, Math.max(0, this.legendCountSpawned - 1));
     const p = this.player;
     const spawned = [];
@@ -1439,11 +1458,15 @@ export class GameEngine {
       this._spawnHordeAmbush();
     }
 
-    // Periodic evolving Boss every 60 seconds (tiers I -> V+)
+    // Periodic evolving Boss every 60 seconds (tiers I -> V+, transforming the 3D arena biome!)
     if (this.elapsed >= this.nextBossTime) {
       this.nextBossTime += 60;
       this.bossCountSpawned++;
-      const bt = BOSS_TIERS[Math.min(this.bossCountSpawned - 1, REGULAR_BOSS_COUNT - 1)];
+      const tierIdx = Math.min(this.bossCountSpawned - 1, REGULAR_BOSS_COUNT - 1);
+      const bt = BOSS_TIERS[tierIdx];
+      const biomeId = BOSS_TIER_BIOME[tierIdx] || 'meadow';
+      const biome = BIOMES[biomeId];
+      this._applyStageBiome(biomeId, true);
       const a = Math.random() * Math.PI * 2;
       const bx = this.player.x + Math.cos(a) * 12.8;
       const bz = this.player.z + Math.sin(a) * 12.8;
@@ -1452,7 +1475,7 @@ export class GameEngine {
       this.sound.announceBoss(false, false);
       this._lastCountdownSec = 0;
       this.cb.onCountdown?.(null);
-      this.cb.onBanner?.(`💣 MÀN ${this.bossCountSpawned} · ${bt.name} ĐANG THẢ BOM ĐÁP XUỐNG — TRÁNH VÙNG ĐỎ!`);
+      this.cb.onBanner?.(`${biome.icon} ${biome.name.toUpperCase()} · ${bt.name} ĐANG THẢ BOM ĐÁP XUỐNG!`);
     }
 
     this.spawnTimer -= dt;
@@ -1539,9 +1562,12 @@ export class GameEngine {
     e.maxHp = Math.round(base.hp * hpScale);
     e.hp = e.maxHp;
     e.radius = effRadius;
+    // Balanced mob speed: scales smoothly by Difficulty & Boss Stage (+5%/stage, capped <= 88% player speed)
+    const stageSpeedMult = 1 + Math.min(0.28, bossWave * 0.05);
+    const maxMobSpeed = (this.player?.stats?.moveSpeed || 7.4) * 0.88;
     e.speed = isBoss
-      ? base.speed * bt.speedMult * (0.95 + ds.spdMult * 0.08)
-      : base.speed * (1 + Math.min(0.42, minutes * 0.045 + bossWave * 0.04)) * ds.spdMult * (isElite ? 1.16 : 1);
+      ? base.speed * bt.speedMult * (0.94 + ds.spdMult * 0.06)
+      : Math.min(maxMobSpeed, base.speed * stageSpeedMult * ds.spdMult * (isElite ? 1.1 : 1));
     e.damage = isBoss
       ? Math.round(base.damage * bt.dmgMult * (1 + extraBossWaves * 0.35) * ds.dmgMult)
       : Math.round(base.damage * (1 + minutes * 0.22 + bossWave * 0.22 + lvBonus * 0.03) * ds.dmgMult * (isElite ? 1.45 : 1));
@@ -1992,6 +2018,7 @@ export class GameEngine {
         this._spawnLoot('gun', gunId, 4, e.x, e.z - 2.6);
         this.sound.levelUp();
         this.camShake = 1.4;
+        this._restoreStageBiome();
         this.cb.onBanner?.(`🏆 HUYỀN THOẠI! ĐÃ HẠ SIÊU BOSS! Rớt ${GUNS[gunId].name} (Thần Thoại)!`);
         this.cb.onFloat?.({ text: '🏆 HẠ SIÊU BOSS Ω!', color: '#fde047', big: true });
       } else if (e.isLegend) {
@@ -2028,6 +2055,7 @@ export class GameEngine {
           this.sound.levelUp();
           this.sound.crateOpen();
           this.camShake = 1.6;
+          this._restoreStageBiome();
           this.cb.onBanner?.('🏆 CHINH PHỤC MÀN HUYỀN THOẠI! Rớt 2 súng & 3 phụ kiện THẦN THOẠI!');
           this.cb.onFloat?.({ text: '🏆 HẠ 5 BOSS HUYỀN THOẠI!', color: '#fbbf24', big: true });
         } else {

@@ -1,5 +1,6 @@
 import { ENEMY_KIND, LIMITS, UPGRADES } from './config';
 import { GUNS, RARITIES } from './lootConfig';
+import { BOSS_TIER_BIOME } from './biomes';
 import { calcXpToNext } from './combatMath';
 import { clearSessionRaw, readSessionRaw, writeSessionRaw } from './storage';
 import type { GunId } from '../types/game';
@@ -119,10 +120,10 @@ export function restoreEngineSession(engine: any, data: any, bannerText = 'â–¶ï¸
   engine.eclipseFactor = 0;
   engine._lastCountdownSec = 0;
   engine.cb.onCountdown?.(null);
-  engine.scene.background.copy(engine._skyDay);
-  engine.scene.fog.color.copy(engine._fogDay);
-  engine.world.hemi.intensity = 1.25;
-  engine.world.sun.intensity = 1.35;
+  const restoredBossCount = Number(data.bossCountSpawned) || 0;
+  const restoredBiome =
+    restoredBossCount > 0 ? BOSS_TIER_BIOME[Math.min(restoredBossCount - 1, 4)] : 'meadow';
+  engine.world.setBiome(restoredBiome, true);
   engine.pendingChoices = [];
   engine.pendingModalMeta = null;
   engine.pendingModalTimer = 0;

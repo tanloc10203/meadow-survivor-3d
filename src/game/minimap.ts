@@ -1,11 +1,15 @@
 import { ARENA_RADIUS, ENEMY_KIND } from './config';
 import { RARITIES } from './lootConfig';
+import { BIOMES, type BiomeId } from './biomes';
 
-const bgCache = new Map<number, HTMLCanvasElement>();
+const bgCache = new Map<string, HTMLCanvasElement>();
 
 function getStaticMinimapBg(engine: any, size: number): HTMLCanvasElement {
-  const cached = bgCache.get(size);
+  const biomeId: BiomeId = engine.world?.biomeId || 'meadow';
+  const cacheKey = `${size}_${biomeId}`;
+  const cached = bgCache.get(cacheKey);
   if (cached) return cached;
+  const biome = BIOMES[biomeId] || BIOMES.meadow;
 
   const c = document.createElement('canvas');
   c.width = size;
@@ -25,10 +29,10 @@ function getStaticMinimapBg(engine: any, size: number): HTMLCanvasElement {
   ctx.arc(half, half, half - 2 * k, 0, Math.PI * 2);
   ctx.clip();
 
-  ctx.fillStyle = isLarge ? 'rgba(15, 32, 24, 0.92)' : 'rgba(20, 42, 30, 0.86)';
+  ctx.fillStyle = biome.mapBg;
   ctx.fillRect(0, 0, size, size);
 
-  ctx.fillStyle = 'rgba(72, 134, 62, 0.65)';
+  ctx.fillStyle = biome.mapArena;
   ctx.beginPath();
   ctx.arc(half, half, ARENA_RADIUS * scale, 0, Math.PI * 2);
   ctx.fill();
@@ -69,7 +73,7 @@ function getStaticMinimapBg(engine: any, size: number): HTMLCanvasElement {
     }
   }
 
-  ctx.strokeStyle = '#38bdf8';
+  ctx.strokeStyle = biome.mapBorder;
   ctx.lineWidth = Math.max(2, 2 * k * 0.7);
   ctx.beginPath();
   ctx.arc(half, half, ARENA_RADIUS * scale, 0, Math.PI * 2);
@@ -83,7 +87,7 @@ function getStaticMinimapBg(engine: any, size: number): HTMLCanvasElement {
   ctx.arc(half, half, half - 2 * k, 0, Math.PI * 2);
   ctx.stroke();
 
-  bgCache.set(size, c);
+  bgCache.set(cacheKey, c);
   return c;
 }
 

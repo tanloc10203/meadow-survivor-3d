@@ -19,10 +19,11 @@ export function createGrassTexture(): THREE.CanvasTexture {
   const ctx = canvas.getContext('2d')!;
   const rand = mulberry32(42);
 
-  ctx.fillStyle = '#79c455';
+  // Neutral high-luminance textured ground so material.color tints vividly into ANY Boss Biome!
+  ctx.fillStyle = '#e4e7e2';
   ctx.fillRect(0, 0, size, size);
 
-  const patchColors = ['rgba(146, 214, 96, 0.28)', 'rgba(92, 166, 63, 0.24)', 'rgba(116, 194, 78, 0.22)'];
+  const patchColors = ['rgba(255, 255, 255, 0.28)', 'rgba(166, 174, 168, 0.24)', 'rgba(220, 224, 218, 0.22)'];
   for (let i = 0; i < 65; i++) {
     const x = rand() * size;
     const y = rand() * size;
@@ -42,7 +43,7 @@ export function createGrassTexture(): THREE.CanvasTexture {
     const x = rand() * size;
     const y = rand() * size;
     const h = 4 + rand() * 6;
-    ctx.fillStyle = rand() > 0.48 ? 'rgba(164, 226, 112, 0.45)' : 'rgba(67, 138, 49, 0.35)';
+    ctx.fillStyle = rand() > 0.48 ? 'rgba(255, 255, 255, 0.44)' : 'rgba(130, 138, 132, 0.34)';
     ctx.fillRect(x, y, 2, h);
     if (rand() > 0.72) {
       ctx.fillRect(x + 2, y + 1, 2, h - 1);

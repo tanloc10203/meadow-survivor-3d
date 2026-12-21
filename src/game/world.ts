@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ARENA_RADIUS, PALETTE } from './config';
+import { BIOMES, type BiomeId } from './biomes';
 
 function mulberry32(seed) {
   let a = seed >>> 0;
@@ -73,10 +74,10 @@ export function buildWorld(scene, textures) {
   sun.position.set(28, 46, 22);
   scene.add(sun);
 
-  // 2. Ground plane (slightly larger than arena so fog fades edges cleanly)
+  // 2. Ground plane (neutral textured canvas tinted live by active Boss biome!)
   const groundGeo = new THREE.CircleGeometry(ARENA_RADIUS + 46, 48);
   groundGeo.rotateX(-Math.PI / 2);
-  const groundMat = new THREE.MeshLambertMaterial({ map: textures.grass });
+  const groundMat = new THREE.MeshLambertMaterial({ map: textures.grass, color: BIOMES.meadow.ground });
   const ground = new THREE.Mesh(groundGeo, groundMat);
   ground.receiveShadow = false;
   ground.matrixAutoUpdate = false;
@@ -230,11 +231,10 @@ export function buildWorld(scene, textures) {
   const dummy = new THREE.Object3D();
   const color = new THREE.Color();
 
-  // Instanced Pillars
+  // Instanced Pillars (neutral per-instance shade * biome pillarMat.color)
   const pillarGeo = buildPillarGeometry();
-  const pillarMat = new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true });
+  const pillarMat = new THREE.MeshLambertMaterial({ color: BIOMES.meadow.pillar, flatShading: true });
   const pillarMesh = new THREE.InstancedMesh(pillarGeo, pillarMat, pillars.length);
-  const baseStone = new THREE.Color(PALETTE.stone);
   for (let i = 0; i < pillars.length; i++) {
     const p = pillars[i];
     dummy.position.set(p.x, 0, p.z);
@@ -242,7 +242,7 @@ export function buildWorld(scene, textures) {
     dummy.scale.set(p.sx, p.sy, p.sx);
     dummy.updateMatrix();
     pillarMesh.setMatrixAt(i, dummy.matrix);
-    color.copy(baseStone).multiplyScalar(p.tint);
+    color.setScalar(p.tint);
     pillarMesh.setColorAt(i, color);
   }
   pillarMesh.instanceMatrix.needsUpdate = true;
@@ -251,17 +251,15 @@ export function buildWorld(scene, textures) {
   pillarMesh.frustumCulled = false;
   scene.add(pillarMesh);
 
-  // Instanced Trees (trunk + merged canopy = 2 draw calls)
+  // Instanced Trees (trunk + merged canopy = 2 draw calls, tinted cleanly by active biome!)
   const trunkGeo = new THREE.CylinderGeometry(0.28, 0.42, 1.5, 5);
   trunkGeo.translate(0, 0.75, 0);
-  const trunkMat = new THREE.MeshLambertMaterial({ color: PALETTE.trunk, flatShading: true });
+  const trunkMat = new THREE.MeshLambertMaterial({ color: BIOMES.meadow.trunk, flatShading: true });
   const trunkMesh = new THREE.InstancedMesh(trunkGeo, trunkMat, trees.length);
 
   const canopyGeo = buildPineCanopyGeometry();
-  const canopyMat = new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true });
+  const canopyMat = new THREE.MeshLambertMaterial({ color: BIOMES.meadow.canopy, flatShading: true });
   const canopyMesh = new THREE.InstancedMesh(canopyGeo, canopyMat, trees.length);
-  const colA = new THREE.Color(PALETTE.foliageA);
-  const colB = new THREE.Color(PALETTE.foliageB);
 
   for (let i = 0; i < trees.length; i++) {
     const t = trees[i];
@@ -274,7 +272,7 @@ export function buildWorld(scene, textures) {
     dummy.position.set(t.x, t.s * 1.15, t.z);
     dummy.updateMatrix();
     canopyMesh.setMatrixAt(i, dummy.matrix);
-    color.copy(colA).lerp(colB, t.shade);
+    color.setScalar(0.82 + t.shade * 0.26);
     canopyMesh.setColorAt(i, color);
   }
   trunkMesh.instanceMatrix.needsUpdate = true;
@@ -286,11 +284,10 @@ export function buildWorld(scene, textures) {
   canopyMesh.frustumCulled = false;
   scene.add(trunkMesh, canopyMesh);
 
-  // Instanced Rocks
+  // Instanced Rocks (neutral shade * biome rockMat.color)
   const rockGeo = new THREE.DodecahedronGeometry(1, 0);
-  const rockMat = new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true });
+  const rockMat = new THREE.MeshLambertMaterial({ color: BIOMES.meadow.rock, flatShading: true });
   const rockMesh = new THREE.InstancedMesh(rockGeo, rockMat, rocks.length);
-  const rockBase = new THREE.Color(PALETTE.stoneDark);
   for (let i = 0; i < rocks.length; i++) {
     const r = rocks[i];
     dummy.position.set(r.x, r.sy * 0.42, r.z);
@@ -298,7 +295,7 @@ export function buildWorld(scene, textures) {
     dummy.scale.set(r.sx, r.sy, r.sz);
     dummy.updateMatrix();
     rockMesh.setMatrixAt(i, dummy.matrix);
-    color.copy(rockBase).multiplyScalar(r.tint);
+    color.setScalar(r.tint);
     rockMesh.setColorAt(i, color);
   }
   rockMesh.instanceMatrix.needsUpdate = true;
@@ -307,13 +304,11 @@ export function buildWorld(scene, textures) {
   rockMesh.frustumCulled = false;
   scene.add(rockMesh);
 
-  // Instanced Grass Tufts (density scaled via .count in quality preset)
+  // Instanced Grass Tufts (neutral shade * biome grassMat.color)
   const maxGrass = 560;
   const grassGeo = buildGrassTuftGeometry();
-  const grassMat = new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true });
+  const grassMat = new THREE.MeshLambertMaterial({ color: BIOMES.meadow.grass, flatShading: true });
   const grassMesh = new THREE.InstancedMesh(grassGeo, grassMat, maxGrass);
-  const gA = new THREE.Color(PALETTE.grassBladeA);
-  const gB = new THREE.Color(PALETTE.grassBladeB);
   for (let i = 0; i < maxGrass; i++) {
     const a = rand() * Math.PI * 2;
     const dist = 9.5 + Math.sqrt(rand()) * (ARENA_RADIUS - 11);
@@ -325,7 +320,7 @@ export function buildWorld(scene, textures) {
     dummy.scale.set(s, s * (0.8 + rand() * 0.5), s);
     dummy.updateMatrix();
     grassMesh.setMatrixAt(i, dummy.matrix);
-    color.copy(gA).lerp(gB, rand());
+    color.setScalar(0.84 + rand() * 0.28);
     grassMesh.setColorAt(i, color);
   }
   grassMesh.instanceMatrix.needsUpdate = true;
@@ -383,10 +378,103 @@ export function buildWorld(scene, textures) {
   staticShadowMesh.frustumCulled = false;
   scene.add(staticShadowMesh);
 
+  // Smooth real-time Biome controller (lerps all world colors & lights with 0 extra draw calls!)
+  let currentBiomeId: BiomeId = 'meadow';
+  let biomeProgress = 1;
+  const targetColors = {
+    sky: new THREE.Color(BIOMES.meadow.sky),
+    fog: new THREE.Color(BIOMES.meadow.fog),
+    hemiSky: new THREE.Color(BIOMES.meadow.hemiSky),
+    hemiGround: new THREE.Color(BIOMES.meadow.hemiGround),
+    sunColor: new THREE.Color(BIOMES.meadow.sunColor),
+    ground: new THREE.Color(BIOMES.meadow.ground),
+    groundEmissive: new THREE.Color(BIOMES.meadow.groundEmissive),
+    grass: new THREE.Color(BIOMES.meadow.grass),
+    canopy: new THREE.Color(BIOMES.meadow.canopy),
+    trunk: new THREE.Color(BIOMES.meadow.trunk),
+    pillar: new THREE.Color(BIOMES.meadow.pillar),
+    rock: new THREE.Color(BIOMES.meadow.rock),
+    border: new THREE.Color(BIOMES.meadow.border),
+    disc: new THREE.Color(BIOMES.meadow.disc),
+  };
+  let targetHemiI = BIOMES.meadow.hemiIntensity;
+  let targetSunI = BIOMES.meadow.sunIntensity;
+
+  const setBiome = (id: BiomeId, instant = false) => {
+    const b = BIOMES[id] || BIOMES.meadow;
+    if (id === currentBiomeId && !instant) return;
+    currentBiomeId = b.id;
+    targetColors.sky.setHex(b.sky);
+    targetColors.fog.setHex(b.fog);
+    targetColors.hemiSky.setHex(b.hemiSky);
+    targetColors.hemiGround.setHex(b.hemiGround);
+    targetColors.sunColor.setHex(b.sunColor);
+    targetColors.ground.setHex(b.ground);
+    targetColors.groundEmissive.setHex(b.groundEmissive);
+    targetColors.grass.setHex(b.grass);
+    targetColors.canopy.setHex(b.canopy);
+    targetColors.trunk.setHex(b.trunk);
+    targetColors.pillar.setHex(b.pillar);
+    targetColors.rock.setHex(b.rock);
+    targetColors.border.setHex(b.border);
+    targetColors.disc.setHex(b.disc);
+    targetHemiI = b.hemiIntensity;
+    targetSunI = b.sunIntensity;
+
+    if (instant) {
+      biomeProgress = 1;
+      scene.background.copy(targetColors.sky);
+      scene.fog.color.copy(targetColors.fog);
+      hemi.color.copy(targetColors.hemiSky);
+      hemi.groundColor.copy(targetColors.hemiGround);
+      hemi.intensity = targetHemiI;
+      sun.color.copy(targetColors.sunColor);
+      sun.intensity = targetSunI;
+      groundMat.color.copy(targetColors.ground);
+      groundMat.emissive.copy(targetColors.groundEmissive);
+      grassMat.color.copy(targetColors.grass);
+      canopyMat.color.copy(targetColors.canopy);
+      trunkMat.color.copy(targetColors.trunk);
+      pillarMat.color.copy(targetColors.pillar);
+      rockMat.color.copy(targetColors.rock);
+      borderMat.color.copy(targetColors.border);
+      discMat.color.copy(targetColors.disc);
+    } else {
+      biomeProgress = 0;
+    }
+  };
+
+  const updateBiome = (dt: number) => {
+    if (biomeProgress >= 1) return;
+    biomeProgress = Math.min(1, biomeProgress + dt * 0.65);
+    const alpha = biomeProgress >= 1 ? 1 : Math.min(1, dt * 2.4);
+    scene.background.lerp(targetColors.sky, alpha);
+    scene.fog.color.lerp(targetColors.fog, alpha);
+    hemi.color.lerp(targetColors.hemiSky, alpha);
+    hemi.groundColor.lerp(targetColors.hemiGround, alpha);
+    hemi.intensity += (targetHemiI - hemi.intensity) * alpha;
+    sun.color.lerp(targetColors.sunColor, alpha);
+    sun.intensity += (targetSunI - sun.intensity) * alpha;
+    groundMat.color.lerp(targetColors.ground, alpha);
+    groundMat.emissive.lerp(targetColors.groundEmissive, alpha);
+    grassMat.color.lerp(targetColors.grass, alpha);
+    canopyMat.color.lerp(targetColors.canopy, alpha);
+    trunkMat.color.lerp(targetColors.trunk, alpha);
+    pillarMat.color.lerp(targetColors.pillar, alpha);
+    rockMat.color.lerp(targetColors.rock, alpha);
+    borderMat.color.lerp(targetColors.border, alpha);
+    discMat.color.lerp(targetColors.disc, alpha);
+  };
+
   return {
     colliders,
     hemi,
     sun,
+    get biomeId() {
+      return currentBiomeId;
+    },
+    setBiome,
+    updateBiome,
     setQuality(preset) {
       scene.fog.density = preset.fogDensity;
       grassMesh.count = Math.floor(maxGrass * preset.grassRatio);
