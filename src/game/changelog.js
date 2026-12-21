@@ -4,10 +4,20 @@
  */
 export const CHANGELOG = [
   {
+    version: '1.0.20',
+    date: '21/12/2026',
+    title: 'Tách biệt Ngọc XP khỏi hoa cỏ & tinh gọn giao diện HUD',
+    latest: true,
+    items: [
+      { type: 'new', text: 'Thiết kế lại Ngọc XP thành tinh thể phát sáng kèm vòng năng lượng xoay (Xanh neon / Vàng rực / Tím neon) — nổi bật tức thì, không còn lẫn với hoa trang trí trên cỏ.' },
+      { type: 'fix', text: 'Chuyển hoa trang trí trên thảm cỏ sang cánh hoa phẳng sát đất với tông màu dịu nhẹ (bỏ màu xanh/tím gây nhầm lẫn và giảm số lượng cho thoáng sân).' },
+      { type: 'balance', text: 'Tinh gọn UI trong trận: thu gọn thanh HP/Dash góc trái, bo góc HUD sắc nét hơn để mở rộng tầm nhìn chiến đấu.' },
+    ],
+  },
+  {
     version: '1.0.19',
     date: '21/12/2026',
     title: 'Font game mới (Chakra Petch + Be Vietnam Pro) & Đếm lượt truy cập',
-    latest: true,
     items: [
       { type: 'new', text: 'Nâng cấp cặp font game hỗ trợ tiếng Việt chuẩn đẹp: Chakra Petch (tiêu đề, HUD, đồng hồ, đếm ngược, tên Boss) kết hợp Be Vietnam Pro (mô tả gọn sắc nét).' },
       { type: 'new', text: 'Thêm bộ đếm tổng lượt truy cập website công khai (/api/visits) hiển thị ngay tại Menu chính và cạnh nhãn version góc dưới trái (chống đếm trùng khi F5 cùng phiên).' },

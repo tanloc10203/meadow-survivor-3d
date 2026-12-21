@@ -3441,14 +3441,15 @@ export class GameEngine {
       oRing.visible = false;
     }
 
-    // 5. XP Gems
+    // 5. XP Gems (luminous spinning energy crystals with halo ring)
     const gMesh = this.pools.gems;
     for (let i = 0; i < this.gemCount; i++) {
       const g = this.gems[i];
       const tier = g.value >= 35 ? 2 : g.value >= 18 ? 1 : 0;
-      const sc = tier === 2 ? 1.35 : tier === 1 ? 1.12 : 0.92;
-      d.position.set(g.x, 0.42 + Math.sin(g.phase) * 0.12, g.z);
-      d.rotation.set(0, g.phase * 0.85, 0);
+      const baseSc = tier === 2 ? 1.34 : tier === 1 ? 1.12 : 0.94;
+      const sc = baseSc * (1 + Math.sin(g.phase * 1.7) * 0.07);
+      d.position.set(g.x, 0.68 + Math.sin(g.phase) * 0.16, g.z);
+      d.rotation.set(0, g.phase * 2.1, 0);
       d.scale.set(sc, sc, sc);
       d.updateMatrix();
       gMesh.setMatrixAt(i, d.matrix);

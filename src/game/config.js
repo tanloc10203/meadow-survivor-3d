@@ -16,7 +16,7 @@ export const PALETTE = {
   foliageB: 0x2f8144,
   grassBladeA: 0x5eb243,
   grassBladeB: 0x8ad45f,
-  flowerColors: [0xfff275, 0xffffff, 0xff8fab, 0x90e0ef],
+  flowerColors: [0xe6ebd0, 0xe8dc96, 0xdfc4b0],
   playerBody: 0x3b82f6,
   playerCloak: 0xf97316,
   playerSkin: 0xffe0bd,
@@ -25,9 +25,9 @@ export const PALETTE = {
   orb: 0x0ea5e9,
   bolt: 0x67e8f9,
   nova: 0xf59e0b,
-  gemSmall: 0x22d3ee,
-  gemMed: 0x34d399,
-  gemLarge: 0xc084fc,
+  gemSmall: 0x00e5ff,
+  gemMed: 0xffcf00,
+  gemLarge: 0xf048ff,
   heart: 0xf43f5e,
 };
 

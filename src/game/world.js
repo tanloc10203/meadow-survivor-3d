@@ -334,20 +334,21 @@ export function buildWorld(scene, textures) {
   grassMesh.frustumCulled = false;
   scene.add(grassMesh);
 
-  // Instanced Wildflowers (tiny bright pops of color, unlit for readability)
-  const maxFlowers = 140;
-  const flowerGeo = new THREE.OctahedronGeometry(0.16, 0);
-  const flowerMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  // Instanced Wildflowers (flat muted meadow petals so they NEVER look like floating XP gems!)
+  const maxFlowers = 65;
+  const flowerGeo = new THREE.CircleGeometry(0.11, 5);
+  flowerGeo.rotateX(-Math.PI / 2);
+  const flowerMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
   const flowerMesh = new THREE.InstancedMesh(flowerGeo, flowerMat, maxFlowers);
   for (let i = 0; i < maxFlowers; i++) {
     const a = rand() * Math.PI * 2;
-    const dist = 10 + Math.sqrt(rand()) * (ARENA_RADIUS - 12);
+    const dist = 12 + Math.sqrt(rand()) * (ARENA_RADIUS - 14);
     const x = Math.cos(a) * dist;
     const z = Math.sin(a) * dist;
-    const s = 0.75 + rand() * 0.65;
-    dummy.position.set(x, 0.22 * s, z);
+    const s = 0.75 + rand() * 0.5;
+    dummy.position.set(x, 0.045, z);
     dummy.rotation.set(0, rand() * Math.PI * 2, 0);
-    dummy.scale.set(s, s * 0.6, s);
+    dummy.scale.set(s, 1, s);
     dummy.updateMatrix();
     flowerMesh.setMatrixAt(i, dummy.matrix);
     color.setHex(PALETTE.flowerColors[i % PALETTE.flowerColors.length]);

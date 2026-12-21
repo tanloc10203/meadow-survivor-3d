@@ -590,13 +590,17 @@ export function createRenderPools(scene, textures, gunModels) {
   orbitRing.renderOrder = 2;
   orbitRing.visible = false;
 
-  // XP Gems (shiny faceted diamonds colored via setColorAt)
-  const gemGeo = new THREE.OctahedronGeometry(0.24, 0);
-  gemGeo.scale(0.8, 1.35, 0.8);
-  const gemMat = new THREE.MeshLambertMaterial({
+  // XP Gems: glowing faceted crystal + tilted energy halo ring (1 draw call, unmistakable vs grass/flowers!)
+  const gemCore = new THREE.OctahedronGeometry(0.28, 0);
+  gemCore.scale(0.84, 1.5, 0.84);
+  const gemHalo = new THREE.TorusGeometry(0.35, 0.046, 4, 10);
+  gemHalo.rotateX(Math.PI / 2 + 0.34);
+  const gemParts = [tintedPart(gemCore, 0xffffff), tintedPart(gemHalo, 0xb8d8e8)];
+  const gemGeo = mergeGeometries(gemParts, false);
+  for (const part of gemParts) part.dispose();
+  const gemMat = new THREE.MeshBasicMaterial({
     color: 0xffffff,
-    emissive: 0x1e293b,
-    flatShading: true,
+    vertexColors: true,
   });
   const gems = makeDynamicInstanced(gemGeo, gemMat, LIMITS.gems, true);
 
