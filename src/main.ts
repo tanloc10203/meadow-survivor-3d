@@ -6,6 +6,7 @@ import { createHudController } from './ui/hud';
 import { createArmoryModal } from './ui/armoryModal';
 import { createChangelogModal } from './ui/changelogModal';
 import { createGuideModal } from './ui/guideModal';
+import { createSettingsModal } from './ui/settingsModal';
 import { createUpdateService } from './ui/updateService';
 import { initOnlineCounter, initVisitCounter } from './ui/visitCounter';
 import { initTooltips } from './ui/components/tooltip';
@@ -23,6 +24,8 @@ const btnContinue = $('btn-continue');
 const btnPlay = $('btn-play');
 const btnGuide = $('btn-guide');
 const btnGuidePause = $('btn-guide-pause');
+const btnSettingsPause = $('btn-settings-pause');
+const btnMenuPause = $('btn-menu-pause');
 const btnArmory = $('btn-armory');
 const btnChangelog = $('btn-changelog');
 const btnResume = $('btn-resume');
@@ -46,11 +49,20 @@ let engine!: GameEngine;
 let armoryModal: ReturnType<typeof createArmoryModal>;
 let changelogModal: ReturnType<typeof createChangelogModal>;
 let guideModal: ReturnType<typeof createGuideModal>;
+let settingsModal: ReturnType<typeof createSettingsModal>;
 
-const syncMenuVisibility = () => {
-  if (engine && engine.state === 'menu') {
-    const anyModalOpen = Boolean(armoryModal?.isOpen() || changelogModal?.isOpen() || guideModal?.isOpen());
-    overlayMenu.classList.toggle('hidden', anyModalOpen);
+const overlayPause = $('overlay-pause');
+
+const syncModalVisibility = () => {
+  if (!engine) return;
+  const anySubModal = Boolean(
+    armoryModal?.isOpen() || changelogModal?.isOpen() || guideModal?.isOpen() || settingsModal?.isOpen()
+  );
+  engine.subModalOpen = anySubModal;
+  if (engine.state === 'menu') {
+    overlayMenu.classList.toggle('hidden', anySubModal);
+  } else if (engine.state === 'paused') {
+    overlayPause.classList.toggle('hidden', Boolean(guideModal?.isOpen() || settingsModal?.isOpen()));
   }
 };
 
@@ -61,23 +73,38 @@ const hud = createHudController(
     if (state !== 'menu' && armoryModal?.isOpen()) armoryModal.setOpen(false);
     if (state !== 'menu' && changelogModal?.isOpen()) changelogModal.setOpen(false);
     if (state !== 'menu' && state !== 'paused' && guideModal?.isOpen()) guideModal.setOpen(false);
+    if (state !== 'paused' && settingsModal?.isOpen()) settingsModal.setOpen(false);
+    if (state === 'menu') {
+      const saved = engine?.getSavedSessionMeta();
+      if (saved) {
+        btnContinue.classList.remove('hidden');
+        btnContinue.textContent = `▶️ Tiếp tục (Lv.${saved.level} · ${formatTime(saved.elapsed)})`;
+      }
+    }
+    syncModalVisibility();
   }
 );
 
 engine = new GameEngine(canvas, hud.callbacks);
-
-armoryModal = createArmoryModal(engine, syncMenuVisibility);
-changelogModal = createChangelogModal(engine, syncMenuVisibility);
-guideModal = createGuideModal(engine, syncMenuVisibility);
-
-hud.syncQualityButtons(engine.preset.id);
-hud.updateMuteIcon(engine.sound.muted);
 
 const syncDifficultyButtons = (activeId: DifficultyId) => {
   document.querySelectorAll<HTMLElement>('[data-difficulty]').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.difficulty === activeId);
   });
 };
+
+armoryModal = createArmoryModal(engine, syncModalVisibility);
+changelogModal = createChangelogModal(engine, syncModalVisibility);
+guideModal = createGuideModal(engine, syncModalVisibility);
+settingsModal = createSettingsModal({
+  engine,
+  hud,
+  syncDifficultyButtons,
+  onVisibilityChange: syncModalVisibility,
+});
+
+hud.syncQualityButtons(engine.preset.id);
+hud.updateMuteIcon(engine.sound.muted);
 syncDifficultyButtons(engine.difficulty.id);
 
 // Live version update detector & reload-with-save service
@@ -155,6 +182,16 @@ btnGuide.addEventListener('click', () => {
 btnGuidePause.addEventListener('click', () => {
   engine.sound.click();
   guideModal.openAt(0);
+});
+
+btnSettingsPause.addEventListener('click', () => {
+  engine.sound.click();
+  settingsModal.setOpen(true);
+});
+
+btnMenuPause.addEventListener('click', () => {
+  engine.sound.click();
+  engine.returnToMenu();
 });
 
 document.querySelectorAll<HTMLButtonElement>('[data-difficulty]').forEach((btn) => {
@@ -254,6 +291,16 @@ window.addEventListener('keydown', (e) => {
   }
 
   if (st === 'paused') {
+    if (settingsModal.isOpen()) {
+      if (code === 'Escape') { e.preventDefault(); settingsModal.setOpen(false); }
+      return;
+    }
+    if (guideModal.isOpen()) {
+      if (code === 'Escape') { e.preventDefault(); guideModal.setOpen(false); }
+      else if (code === 'ArrowLeft' || code === 'KeyA') { e.preventDefault(); guideModal.prev(); }
+      else if (code === 'ArrowRight' || code === 'KeyD') { e.preventDefault(); guideModal.next(); }
+      return;
+    }
     if (code === 'Enter' || code === 'Space') {
       e.preventDefault();
       engine.resume();

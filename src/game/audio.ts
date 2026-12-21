@@ -15,6 +15,7 @@ interface PlaneLoopNodes {
 export class SoundEngine {
   ctx: AudioContext | null;
   muted: boolean;
+  voiceEnabled: boolean;
   lastPlayed: Record<string, number>;
   gemCombo: number;
   lastGemTime: number;
@@ -23,9 +24,10 @@ export class SoundEngine {
   noiseBuffer: AudioBuffer | null;
   activeVoices: number;
 
-  constructor(initialMuted = false) {
+  constructor(initialMuted = false, initialVoice = true) {
     this.ctx = null;
     this.muted = initialMuted;
+    this.voiceEnabled = initialVoice;
     this.lastPlayed = Object.create(null);
     this.gemCombo = 0;
     this.lastGemTime = 0;
@@ -59,7 +61,7 @@ export class SoundEngine {
   }
 
   private _speak(text: string, pitch = 0.72, rate = 1.12): void {
-    if (this.muted || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    if (this.muted || !this.voiceEnabled || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
     // Defer outside requestAnimationFrame so Windows Chrome TTS never causes a 60->30 FPS VSync hitch!
     window.setTimeout(() => {
       if (this.muted) return;
@@ -98,6 +100,17 @@ export class SoundEngine {
 
   isRunning() {
     return !this.muted && Boolean(this.ctx) && this.ctx.state === 'running';
+  }
+
+  setVoiceEnabled(enabled: boolean) {
+    this.voiceEnabled = enabled;
+    if (!enabled) {
+      try {
+        if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+      } catch {
+        // Ignore
+      }
+    }
   }
 
   setMuted(muted) {

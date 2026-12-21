@@ -6,10 +6,19 @@ import type { ChangelogEntry } from '../types/game';
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.32',
+    date: '21/12/2026',
+    title: 'Thêm mục ⚙️ Cài đặt (Settings) trong Tạm dừng — chỉnh Đồ họa, Độ khó & Âm thanh ngay trong trận',
+    latest: true,
+    items: [
+      { type: 'new', text: 'Làm gọn hộp Tạm dừng và bổ sung mục ⚙️ Cài đặt chuyên biệt: đổi trực tiếp Độ khó (Thường / Khó / Ác Mộng 💀), Đồ họa (⚡ 120 FPS / Siêu nhẹ / Cân bằng / Đẹp), bật/tắt Âm thanh SFX, Giọng đếm ngược Đột Kích, thanh FPS/GPU và Rung màn hình.' },
+      { type: 'new', text: 'Thêm nút 🏠 Menu trong Tạm dừng để quay về màn hình chính (tự động lưu ván chơi hiện tại để Tiếp tục bất cứ lúc nào).' },
+    ],
+  },
+  {
     version: '1.0.31',
     date: '21/12/2026',
     title: 'Hỗ trợ 120Hz / 144Hz (⚡ Chế độ 120 FPS Turbo) & Mở rộng Rust/WASM cho hạt VFX',
-    latest: true,
     items: [
       { type: 'new', text: 'Thêm mức đồ họa ⚡ 120 FPS (Turbo) tại Menu & Tạm dừng: tắt MSAA phần cứng, tinh giản cỏ & bỏ bóng mờ quái nhỏ (chỉ giữ bóng người chơi + Boss) giúp GPU dễ dàng đạt 120–144 FPS trên màn hình tần số quét cao.' },
       { type: 'new', text: 'Tự động nhận diện tần số quét màn hình (60 / 90 / 120 / 144 / 165 / 240 Hz) cho Dynamic DPR và chuyển toàn bộ góc xoay thân nhân vật sang độc lập tốc độ khung hình (dt).' },

@@ -137,7 +137,9 @@ export class GameEngine {
     this.save = loadSave();
     this.preset = QUALITY_PRESETS[this.save.quality] || QUALITY_PRESETS.medium;
     this.difficulty = DIFFICULTIES[this.save.difficulty] || DIFFICULTIES.hard;
-    this.sound = new SoundEngine(this.save.muted);
+    this.sound = new SoundEngine(this.save.muted, this.save.voiceEnabled);
+    this.screenShakeEnabled = this.save.screenShake;
+    this.subModalOpen = false;
 
     // Three.js Renderer tuned for 60-144 FPS (disable 4x MSAA on mobile, Low & Turbo 120 FPS modes!)
     const isMobileGpu = window.matchMedia('(pointer: coarse)').matches || window.innerWidth <= 720;
@@ -725,8 +727,37 @@ export class GameEngine {
   }
 
   togglePause() {
+    if (this.subModalOpen) return;
     if (this.state === 'playing') this.pause();
     else if (this.state === 'paused') this.resume();
+  }
+
+  returnToMenu() {
+    if (this.state === 'playing' || this.state === 'paused' || this.state === 'levelup') {
+      this.saveSession(false);
+    }
+    this.sound.stopPlaneLoop();
+    this.keys = Object.create(null);
+    this.touchX = 0;
+    this.touchY = 0;
+    this.state = 'menu';
+    this.world.setBiome('meadow', true);
+    this.cb.onCountdown?.(null);
+    this.cb.onStateChange?.('menu');
+    this._emitHud(true);
+  }
+
+  setVoiceEnabled(enabled: boolean) {
+    this.sound.setVoiceEnabled(enabled);
+    this.save.voiceEnabled = enabled;
+    writeSave(this.save);
+  }
+
+  setScreenShake(enabled: boolean) {
+    this.screenShakeEnabled = enabled;
+    if (!enabled) this.camShake = 0;
+    this.save.screenShake = enabled;
+    writeSave(this.save);
   }
 
   setQuality(id, persist = true) {
@@ -1181,7 +1212,7 @@ export class GameEngine {
 
     let shakeX = 0;
     let shakeZ = 0;
-    if (this.camShake > 0.001) {
+    if (this.screenShakeEnabled && this.camShake > 0.001) {
       shakeX = (Math.random() - 0.5) * this.camShake;
       shakeZ = (Math.random() - 0.5) * this.camShake;
       this.camShake *= Math.exp(-14 * dt);

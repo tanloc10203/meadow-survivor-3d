@@ -4,7 +4,9 @@ import type { DifficultyId, QualityId, SaveData } from '../types/game';
 export function loadSave(): SaveData {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return { bestTime: 0, bestKills: 0, quality: 'medium', difficulty: 'hard', muted: false };
+    if (!raw) {
+      return { bestTime: 0, bestKills: 0, quality: 'medium', difficulty: 'hard', muted: false, voiceEnabled: true, screenShake: true };
+    }
     const parsed = JSON.parse(raw);
     const q = parsed.quality as QualityId;
     const d = parsed.difficulty as DifficultyId;
@@ -14,9 +16,11 @@ export function loadSave(): SaveData {
       quality: QUALITY_PRESETS[q] ? q : 'medium',
       difficulty: DIFFICULTIES[d] ? d : 'hard',
       muted: Boolean(parsed.muted),
+      voiceEnabled: parsed.voiceEnabled !== undefined ? Boolean(parsed.voiceEnabled) : true,
+      screenShake: parsed.screenShake !== undefined ? Boolean(parsed.screenShake) : true,
     };
   } catch {
-    return { bestTime: 0, bestKills: 0, quality: 'medium', difficulty: 'hard', muted: false };
+    return { bestTime: 0, bestKills: 0, quality: 'medium', difficulty: 'hard', muted: false, voiceEnabled: true, screenShake: true };
   }
 }
 

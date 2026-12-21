@@ -352,22 +352,94 @@
     <!-- Pause Overlay -->
     <div id="overlay-pause" class="overlay hidden">
       <div class="panel compact-panel">
+        <div class="eyebrow">PAUSED</div>
         <h2 class="modal-title">Tạm dừng</h2>
-        <div class="quality-block">
-          <div class="quality-label">Đổi mức đồ họa ngay</div>
-          <div class="quality-group" data-quality-group>
-            <button class="q-btn" data-quality="turbo">⚡ 120 FPS</button>
-            <button class="q-btn" data-quality="low">Siêu nhẹ</button>
-            <button class="q-btn" data-quality="medium">Cân bằng</button>
-            <button class="q-btn" data-quality="high">Đẹp</button>
+        <div class="btn-stack">
+          <button id="btn-resume" class="primary-btn">▶️ Tiếp tục</button>
+          <button id="btn-settings-pause" class="secondary-btn" type="button">⚙️ Cài đặt (Đồ họa · Độ khó)</button>
+          <button id="btn-guide-pause" class="secondary-btn" type="button">📖 Hướng dẫn chơi</button>
+          <div class="pause-sub-row">
+            <button id="btn-restart-pause" class="secondary-btn" type="button">🔄 Chơi lại</button>
+            <button id="btn-menu-pause" class="secondary-btn" type="button">🏠 Menu</button>
           </div>
         </div>
-        <div class="btn-stack">
-          <button id="btn-resume" class="primary-btn">Tiếp tục</button>
-          <button id="btn-guide-pause" class="secondary-btn" type="button">📖 Hướng dẫn chơi</button>
-          <button id="btn-restart-pause" class="secondary-btn">Chơi lại</button>
-        </div>
         <p class="tiny-hint" id="pause-version"></p>
+      </div>
+    </div>
+
+    <!-- Settings Modal (accessible from Pause anytime without losing progress) -->
+    <div id="overlay-settings" class="overlay hidden">
+      <div class="panel settings-panel">
+        <div class="armory-head">
+          <div>
+            <div class="eyebrow">SETTINGS</div>
+            <h2 class="modal-title" style="margin:0">⚙️ Cài đặt</h2>
+          </div>
+          <button id="btn-settings-close" class="icon-btn" type="button" data-tip="Đóng [Esc]" data-tip-pos="left">✕</button>
+        </div>
+
+        <div class="settings-body">
+          <div class="setting-block">
+            <div class="quality-label">🎮 Độ khó (áp dụng ngay cho đợt quái &amp; Boss kế tiếp)</div>
+            <div class="quality-group" data-difficulty-group>
+              <button class="q-btn" data-difficulty="normal" type="button">Thường</button>
+              <button class="q-btn" data-difficulty="hard" type="button">Khó</button>
+              <button class="q-btn danger" data-difficulty="nightmare" type="button">Ác Mộng 💀</button>
+            </div>
+          </div>
+
+          <div class="setting-block">
+            <div class="quality-label">🖥️ Mức đồ họa &amp; FPS</div>
+            <div class="quality-group" data-quality-group>
+              <button class="q-btn" data-quality="turbo" type="button">⚡ 120 FPS</button>
+              <button class="q-btn" data-quality="low" type="button">Siêu nhẹ</button>
+              <button class="q-btn" data-quality="medium" type="button">Cân bằng</button>
+              <button class="q-btn" data-quality="high" type="button">Đẹp</button>
+            </div>
+          </div>
+
+          <div class="setting-toggles">
+            <label class="setting-row">
+              <div>
+                <strong>🔊 Âm thanh hiệu ứng (SFX)</strong>
+                <small>Tiếng súng, nổ bom Boss, máy bay thả thính &amp; nhặt đồ</small>
+              </div>
+              <input id="set-sfx" class="toggle-input" type="checkbox" checked />
+              <span class="toggle-pill"></span>
+            </label>
+
+            <label class="setting-row">
+              <div>
+                <strong>🎙️ Giọng đọc đếm ngược</strong>
+                <small>Giọng thông báo "Five, Four, Three..." kiểu Đột Kích</small>
+              </div>
+              <input id="set-voice" class="toggle-input" type="checkbox" checked />
+              <span class="toggle-pill"></span>
+            </label>
+
+            <label class="setting-row">
+              <div>
+                <strong>📊 Hiện thông số FPS / GPU</strong>
+                <small>Theo dõi FPS, CPU 🦀 WASM, số draw calls &amp; số quái</small>
+              </div>
+              <input id="set-perf" class="toggle-input" type="checkbox" checked />
+              <span class="toggle-pill"></span>
+            </label>
+
+            <label class="setting-row">
+              <div>
+                <strong>📳 Rung màn hình (Screen Shake)</strong>
+                <small>Hiệu ứng rung chấn khi Boss thả bom đáp đất &amp; nổ chiêu</small>
+              </div>
+              <input id="set-shake" class="toggle-input" type="checkbox" checked />
+              <span class="toggle-pill"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="settings-foot">
+          <button id="btn-settings-back" class="primary-btn" type="button">✓ Xong · Quay lại</button>
+        </div>
       </div>
     </div>
 

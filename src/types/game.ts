@@ -30,6 +30,8 @@ export interface SaveData {
   quality: QualityId;
   difficulty: DifficultyId;
   muted: boolean;
+  voiceEnabled: boolean;
+  screenShake: boolean;
 }
 
 export interface QualityPreset {

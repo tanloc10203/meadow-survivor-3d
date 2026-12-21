@@ -30,6 +30,8 @@ export interface HudController {
   getSelectedCard: () => number;
   syncQualityButtons: (activeId: QualityId) => void;
   updateMuteIcon: (muted: boolean) => void;
+  isPerfVisible: () => boolean;
+  setPerfVisible: (visible: boolean) => void;
   togglePerf: () => void;
 }
 
@@ -158,10 +160,14 @@ export function createHudController(
     btnMute.classList.toggle('off', muted);
   };
 
-  const togglePerf = () => {
-    showPerf = !showPerf;
+  const setPerfVisible = (visible: boolean) => {
+    showPerf = visible;
     perfPill.classList.toggle('hidden', !showPerf);
     btnPerf.classList.toggle('off', !showPerf);
+  };
+
+  const togglePerf = () => {
+    setPerfVisible(!showPerf);
     btnPerf.blur();
   };
 
@@ -517,6 +523,8 @@ export function createHudController(
     getSelectedCard: () => selectedCardIdx,
     syncQualityButtons,
     updateMuteIcon,
+    isPerfVisible: () => showPerf,
+    setPerfVisible,
     togglePerf,
   };
 }
