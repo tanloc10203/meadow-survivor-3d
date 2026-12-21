@@ -183,6 +183,12 @@ export function restoreEngineSession(engine: any, data: any, bannerText = 'â–¶ï¸
   if (sp.stats) Object.assign(p.stats, sp.stats);
   p.stats.lifesteal = Math.max(0, Math.min(0.03, Number(p.stats.lifesteal) || 0));
   p.stats.cooldownMult = Math.max(0.3, Math.min(1, Number(p.stats.cooldownMult) || 1));
+  p.stats.bossDamageMult = Math.max(1, Number(p.stats.bossDamageMult) || 1);
+  p.stats.critDmgBonus = Math.max(0, Number(p.stats.critDmgBonus) || 0);
+  p.stats.critChanceBonus = Math.max(0, Number(p.stats.critChanceBonus) || 0);
+  p.stats.extraPellets = Math.max(0, Number(p.stats.extraPellets) || 0);
+  p.stats.extraPierce = Math.max(0, Number(p.stats.extraPierce) || 0);
+  p.stats.fireRateMult = Math.max(1, Number(p.stats.fireRateMult) || 1);
   p.dashMaxCd = computeDashCooldown(p, engine.level).dashMaxCd;
 
   if (Array.isArray(data.loot)) {

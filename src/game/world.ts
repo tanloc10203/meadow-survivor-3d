@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ARENA_RADIUS, PALETTE } from './config';
 import { BIOMES, type BiomeId } from './biomes';
+import { createTerrainTexture, type TerrainTexKind } from './textures';
 
 function mulberry32(seed) {
   let a = seed >>> 0;
@@ -14,16 +15,78 @@ function mulberry32(seed) {
   };
 }
 
+function mergeFlatParts(parts: THREE.BufferGeometry[]) {
+  const nonIndexed = parts.map((p) => (p.index ? p.toNonIndexed() : p));
+  const merged = mergeGeometries(nonIndexed, false);
+  for (let i = 0; i < parts.length; i++) {
+    if (nonIndexed[i] !== parts[i]) nonIndexed[i].dispose();
+    parts[i].dispose();
+  }
+  merged.computeVertexNormals();
+  return merged;
+}
+
 function buildPineCanopyGeometry() {
   const bottom = new THREE.ConeGeometry(1.75, 2.5, 6);
   bottom.translate(0, 1.25, 0);
   const top = new THREE.ConeGeometry(1.22, 2.1, 6);
   top.translate(0, 2.75, 0);
-  const merged = mergeGeometries([bottom.toNonIndexed(), top.toNonIndexed()], false);
-  bottom.dispose();
-  top.dispose();
-  merged.computeVertexNormals();
-  return merged;
+  return mergeFlatParts([bottom, top]);
+}
+
+// Anchored at local y = -1.15 so canopyMesh instances (pos.y = s * 1.15) sit flush on Y = 0!
+function buildStormSpireGeometry() {
+  const main = new THREE.ConeGeometry(1.35, 4.4, 5);
+  main.rotateZ(0.14);
+  main.translate(0, 1.05, 0);
+  const shard = new THREE.ConeGeometry(0.85, 2.6, 4);
+  shard.rotateZ(-0.28);
+  shard.translate(0.75, 0.15, 0.35);
+  return mergeFlatParts([main, shard]);
+}
+
+function buildIceSpireGeometry() {
+  const tall = new THREE.ConeGeometry(1.05, 4.8, 5);
+  tall.translate(0, 1.25, 0);
+  const left = new THREE.ConeGeometry(0.72, 3.0, 5);
+  left.rotateZ(0.24);
+  left.translate(-0.78, 0.35, 0.25);
+  const right = new THREE.ConeGeometry(0.68, 2.5, 5);
+  right.rotateZ(-0.26);
+  right.translate(0.76, 0.1, -0.2);
+  return mergeFlatParts([tall, left, right]);
+}
+
+function buildVolcanoSpireGeometry() {
+  const cone = new THREE.CylinderGeometry(0.62, 1.95, 3.3, 7);
+  cone.translate(0, 0.5, 0);
+  const rim = new THREE.CylinderGeometry(0.76, 0.62, 0.45, 7);
+  rim.translate(0, 2.25, 0);
+  const side = new THREE.ConeGeometry(0.82, 2.1, 5);
+  side.translate(1.05, -0.1, 0.45);
+  return mergeFlatParts([cone, rim, side]);
+}
+
+function buildPyramidGeometry() {
+  const b1 = new THREE.CylinderGeometry(1.45, 1.95, 1.1, 4);
+  b1.rotateY(Math.PI / 4);
+  b1.translate(0, -0.6, 0);
+  const b2 = new THREE.CylinderGeometry(0.95, 1.38, 1.05, 4);
+  b2.rotateY(Math.PI / 4);
+  b2.translate(0, 0.48, 0);
+  const cap = new THREE.ConeGeometry(0.9, 1.35, 4);
+  cap.rotateY(Math.PI / 4);
+  cap.translate(0, 1.68, 0);
+  return mergeFlatParts([b1, b2, cap]);
+}
+
+function buildVoidCrystalGeometry() {
+  const main = new THREE.OctahedronGeometry(1.18, 0);
+  main.scale(0.85, 2.25, 0.85);
+  main.translate(0, 1.55, 0);
+  const base = new THREE.CylinderGeometry(0.95, 1.28, 0.65, 6);
+  base.translate(0, -0.82, 0);
+  return mergeFlatParts([main, base]);
 }
 
 function buildPillarGeometry() {
@@ -31,11 +94,30 @@ function buildPillarGeometry() {
   shaft.translate(0, 2.1, 0);
   const base = new THREE.CylinderGeometry(0.92, 1.0, 0.5, 7);
   base.translate(0, 0.25, 0);
-  const merged = mergeGeometries([shaft.toNonIndexed(), base.toNonIndexed()], false);
-  shaft.dispose();
-  base.dispose();
-  merged.computeVertexNormals();
-  return merged;
+  return mergeFlatParts([shaft, base]);
+}
+
+function buildObeliskGeometry() {
+  const shaft = new THREE.CylinderGeometry(0.38, 0.78, 3.9, 4);
+  shaft.rotateY(Math.PI / 4);
+  shaft.translate(0, 1.95, 0);
+  const tip = new THREE.ConeGeometry(0.38, 1.15, 4);
+  tip.rotateY(Math.PI / 4);
+  tip.translate(0, 4.48, 0);
+  const plinth = new THREE.BoxGeometry(1.55, 0.55, 1.55);
+  plinth.translate(0, 0.27, 0);
+  return mergeFlatParts([shaft, tip, plinth]);
+}
+
+function buildCrystalPillarGeometry() {
+  const shaft = new THREE.CylinderGeometry(0.42, 0.66, 3.6, 6);
+  shaft.translate(0, 1.8, 0);
+  const tip = new THREE.ConeGeometry(0.42, 1.3, 6);
+  tip.translate(0, 4.25, 0);
+  const shard = new THREE.ConeGeometry(0.34, 1.7, 5);
+  shard.rotateZ(0.28);
+  shard.translate(-0.55, 0.85, 0.1);
+  return mergeFlatParts([shaft, tip, shard]);
 }
 
 function buildGrassTuftGeometry() {
@@ -46,12 +128,21 @@ function buildGrassTuftGeometry() {
     blade.rotateZ(0.24);
     blade.rotateY(angle);
     blade.translate(Math.cos(angle) * 0.1, 0.24, Math.sin(angle) * 0.1);
-    parts.push(blade.toNonIndexed());
+    parts.push(blade);
   }
-  const merged = mergeGeometries(parts, false);
-  for (const p of parts) p.dispose();
-  merged.computeVertexNormals();
-  return merged;
+  return mergeFlatParts(parts);
+}
+
+function buildCrystalTuftGeometry() {
+  const a = new THREE.ConeGeometry(0.18, 0.72, 4);
+  a.translate(0, 0.36, 0);
+  const b = new THREE.ConeGeometry(0.13, 0.48, 4);
+  b.rotateZ(0.38);
+  b.translate(-0.18, 0.22, 0.08);
+  const c = new THREE.ConeGeometry(0.12, 0.42, 4);
+  c.rotateZ(-0.34);
+  c.translate(0.17, 0.19, -0.06);
+  return mergeFlatParts([a, b, c]);
 }
 
 /**
@@ -378,9 +469,34 @@ export function buildWorld(scene, textures) {
   staticShadowMesh.frustumCulled = false;
   scene.add(staticShadowMesh);
 
-  // Smooth real-time Biome controller (lerps all world colors & lights with 0 extra draw calls!)
+  // Pre-built alternative 3D terrain geometries (swapped instantaneously per biome -> 0 extra draw calls!)
+  const landmarkGeos = {
+    meadow: canopyGeo,
+    storm: buildStormSpireGeometry(),
+    thunder: buildIceSpireGeometry(),
+    magma: buildVolcanoSpireGeometry(),
+    golden: buildPyramidGeometry(),
+    eclipse: buildVoidCrystalGeometry(),
+    legend: buildVoidCrystalGeometry(),
+  };
+  const obeliskGeo = buildObeliskGeometry();
+  const crystalPillarGeo = buildCrystalPillarGeometry();
+  const crystalTuftGeo = buildCrystalTuftGeometry();
+  const shardRockGeo = new THREE.OctahedronGeometry(1.05, 0);
+  const terrainTexCache: Partial<Record<TerrainTexKind, THREE.CanvasTexture>> = {};
+
+  const getBiomeGroundTex = (id: BiomeId): THREE.CanvasTexture => {
+    if (id === 'meadow') return textures.grass;
+    const kind: TerrainTexKind =
+      id === 'magma' ? 'magma' : id === 'thunder' ? 'ice' : id === 'golden' ? 'desert' : id === 'storm' ? 'storm' : 'void';
+    if (!terrainTexCache[kind]) terrainTexCache[kind] = createTerrainTexture(kind);
+    return terrainTexCache[kind]!;
+  };
+
+  // Smooth real-time Biome & 3D Terrain Transformation controller (0 extra draw calls!)
   let currentBiomeId: BiomeId = 'meadow';
   let biomeProgress = 1;
+  let terrainRise = 1;
   const targetColors = {
     sky: new THREE.Color(BIOMES.meadow.sky),
     fog: new THREE.Color(BIOMES.meadow.fog),
@@ -400,16 +516,41 @@ export function buildWorld(scene, textures) {
   let targetHemiI = BIOMES.meadow.hemiIntensity;
   let targetSunI = BIOMES.meadow.sunIntensity;
 
+  const applyTerrainRise = (scaleY: number) => {
+    canopyMesh.scale.set(1, scaleY, 1);
+    canopyMesh.updateMatrix();
+    pillarMesh.scale.set(1, scaleY, 1);
+    pillarMesh.updateMatrix();
+    rockMesh.scale.set(1, scaleY, 1);
+    rockMesh.updateMatrix();
+    grassMesh.scale.set(1, scaleY, 1);
+    grassMesh.updateMatrix();
+    trunkMesh.scale.set(1, scaleY, 1);
+    trunkMesh.updateMatrix();
+  };
+
   const setBiome = (id: BiomeId, instant = false) => {
     const b = BIOMES[id] || BIOMES.meadow;
     if (id === currentBiomeId && !instant) return;
     currentBiomeId = b.id;
-    // Use exact classic green grass texture in Meadow, neutral tintable texture in Boss biomes!
-    const nextMap = b.id === 'meadow' ? textures.grass : textures.biomeGround || textures.grass;
+
+    // 1. Swap ground surface texture to true biome terrain (Grass / Slate / Glacier Ice / Magma Basalt / Desert Dunes / Void Runes)
+    const nextMap = getBiomeGroundTex(b.id);
     if (groundMat.map !== nextMap) {
       groundMat.map = nextMap;
       groundMat.needsUpdate = true;
     }
+
+    // 2. Swap 3D architecture & landmark meshes so every Boss arena transforms into a brand-new 3D world!
+    const isMeadow = b.id === 'meadow';
+    canopyMesh.geometry = landmarkGeos[b.id];
+    trunkMesh.visible = isMeadow;
+    flowerMesh.visible = isMeadow;
+    pillarMesh.geometry =
+      isMeadow ? pillarGeo : b.id === 'thunder' || b.id === 'eclipse' || b.id === 'legend' ? crystalPillarGeo : obeliskGeo;
+    grassMesh.geometry = isMeadow || b.id === 'golden' ? grassGeo : crystalTuftGeo;
+    rockMesh.geometry = isMeadow || b.id === 'golden' ? rockGeo : shardRockGeo;
+
     targetColors.sky.setHex(b.sky);
     targetColors.fog.setHex(b.fog);
     targetColors.hemiSky.setHex(b.hemiSky);
@@ -429,6 +570,8 @@ export function buildWorld(scene, textures) {
 
     if (instant) {
       biomeProgress = 1;
+      terrainRise = 1;
+      applyTerrainRise(1);
       scene.background.copy(targetColors.sky);
       scene.fog.color.copy(targetColors.fog);
       hemi.color.copy(targetColors.hemiSky);
@@ -447,10 +590,18 @@ export function buildWorld(scene, textures) {
       discMat.color.copy(targetColors.disc);
     } else {
       biomeProgress = 0;
+      terrainRise = 0;
+      applyTerrainRise(0.08);
     }
   };
 
   const updateBiome = (dt: number) => {
+    if (terrainRise < 1) {
+      terrainRise = Math.min(1, terrainRise + dt * 1.65);
+      // Smooth ease-out rise so new glaciers/volcanoes/pyramids erupt dramatically from the arena floor!
+      const eased = 1 - Math.pow(1 - terrainRise, 3);
+      applyTerrainRise(0.08 + eased * 0.92);
+    }
     if (biomeProgress >= 1) return;
     biomeProgress = Math.min(1, biomeProgress + dt * 0.65);
     const alpha = biomeProgress >= 1 ? 1 : Math.min(1, dt * 2.4);
@@ -494,15 +645,25 @@ export function buildWorld(scene, textures) {
       borderGeo.dispose();
       borderMat.dispose();
       pillarGeo.dispose();
+      obeliskGeo.dispose();
+      crystalPillarGeo.dispose();
       pillarMat.dispose();
       trunkGeo.dispose();
       trunkMat.dispose();
       canopyGeo.dispose();
+      landmarkGeos.storm.dispose();
+      landmarkGeos.thunder.dispose();
+      landmarkGeos.magma.dispose();
+      landmarkGeos.golden.dispose();
+      landmarkGeos.eclipse.dispose();
       canopyMat.dispose();
       rockGeo.dispose();
+      shardRockGeo.dispose();
       rockMat.dispose();
       grassGeo.dispose();
+      crystalTuftGeo.dispose();
       grassMat.dispose();
+      Object.values(terrainTexCache).forEach((t) => t?.dispose());
       flowerGeo.dispose();
       flowerMat.dispose();
       shadowGeo.dispose();

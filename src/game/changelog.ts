@@ -6,10 +6,28 @@ import type { ChangelogEntry } from '../types/game';
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.38',
+    date: '21/12/2026',
+    title: 'Đổi Hẳn Địa Hình 3D Mới Theo Từng Màn Boss (Núi Lửa, Băng Tuyết, Kim Tự Tháp, Hư Không)',
+    latest: true,
+    items: [
+      { type: 'new', text: 'Mỗi màn Boss không chỉ đổi màu mà biến đổi hoàn toàn bề mặt địa hình + kiến trúc 3D (0 draw call tăng thêm) kèm hiệu ứng vật thể mới trồi lên từ mặt đất: Thảo Nguyên Cỏ & Rừng Thông → Đá Phiến Bão Tố & Bia Obelisk → Sân Băng Tuyết & Cụm Băng Khổng Lồ → Đá Bazan Nứt Nham Thạch & Nón Núi Lửa → Sa Mạc Cát & Kim Tự Tháp Hoàng Kim → Sàn Cổ Ngữ & Tinh Thể Hư Không!' },
+    ],
+  },
+  {
+    version: '1.0.37',
+    date: '21/12/2026',
+    title: 'Cân bằng lại Máu Boss cuối & Thêm 6 Chỉ Số Đặc Biệt Độc Quyền Hòm Thính',
+    items: [
+      { type: 'balance', text: 'Giảm mạnh máu quá đà của các Boss màn sau để súng bắn hạ được sướng tay hơn: Boss II (×3.4 → ×2.5), Boss III (×7.5 → ×4.5), Boss IV (×16 → ×7.8), Boss V+ (×32 → ×13.5), Siêu Boss Ω (×110 → ×32, khiên pha giảm 50% thay vì 70%) và giảm hệ số phình máu theo cấp độ & Màn 5 Boss Huyền Thoại.' },
+      { type: 'new', text: 'Tăng mạnh tỉ lệ Hòm Thính ra đồ Huyền Thoại / Thần Thoại (tới 68% sau phút 03:00) và đảm bảo mỗi Hòm Thính luôn có 1–2 thẻ Chỉ Số Đặc Biệt cộng dồn vĩnh viễn.' },
+      { type: 'new', text: 'Bổ sung 6 Chỉ Số Đặc Biệt mới độc quyền Hòm Thính: Đạn Diệt Thần (+30% DMG lên Boss & Tinh Anh), Xung Kích Chí Mạng (+45% DMG Crit & +8% Crit), Lõi Quá Tải (+1 tia đạn & +18% tốc bắn), Đạn Xuyên Phá (+2 xuyên & +20% DMG), Huyết Thanh Titan (+55 Max HP, hồi đầy 100% máu & +1.2 hồi/s), Lõi Thời Gian (-15% hồi chiêu & +14% tốc chạy).' },
+    ],
+  },
+  {
     version: '1.0.36',
     date: '21/12/2026',
     title: 'Tối ưu thị giác Nhân vật, 3 loại Quái & Vật phẩm — tách bạch 100%, không còn rối mắt ở màn cao',
-    latest: true,
     items: [
       { type: 'new', text: 'Nâng cấp Nhân vật: thêm Vòng Định Vị Chiến Thuật + mũi tên hướng di chuyển dưới chân (tự đổi màu Cyan → Băng sáng khi Dash → Đỏ khi máu nguy hiểm → Vàng khi bị choáng) cùng cầu vai trắng-xanh nổi bật giữa đàn quái đông.' },
       { type: 'new', text: 'Thiết kế lại toàn bộ 3 loại lính tách hẳn khỏi cỏ, đá và đồ rơi (0 draw call tăng thêm): Slime Gai (đỏ san hô + 2 sừng vàng + mắt trắng sắc nét), Dơi Ma (thân tím đậm + sải cánh đỏ thẫm rộng + mắt vàng chói), Golem Hắc Diện (đá đen + cầu vai giáp cam cháy + khe mắt đỏ rực).' },

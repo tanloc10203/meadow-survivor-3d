@@ -150,6 +150,12 @@ export interface PlayerStats {
   xpMult: number;
   regen: number;
   lifesteal: number;
+  bossDamageMult: number;
+  critDmgBonus: number;
+  critChanceBonus: number;
+  extraPellets: number;
+  extraPierce: number;
+  fireRateMult: number;
 }
 
 export interface PlayerState {
@@ -211,9 +217,10 @@ export interface UpgradeChoice {
   tag: string;
   icon: string;
   accent: string;
-  levelLabel: string;
+  levelLabel?: string;
+  levelText?: string;
   desc: string;
-  crateKind?: 'gun' | 'att';
+  crateKind?: 'gun' | 'att' | 'perk';
   itemId?: string;
   tier?: number;
   def?: UpgradeDef;
@@ -234,6 +241,8 @@ export interface CombatSummary {
   armorPct: number;
   cdrPct: number;
   lifestealPct: number;
+  bossDmgPct: number;
+  critDmgPct: number;
 }
 
 export interface BossHudState {

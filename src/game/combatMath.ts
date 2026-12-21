@@ -41,15 +41,21 @@ export function computeCombatSummary(p: PlayerState, level: number): CombatSumma
 
   const plusDmg = 1 + (p.gun.plus || 0) * 0.12;
   const plusRate = 1 + (p.gun.plus || 0) * 0.05;
+  const perkRate = p.stats.fireRateMult || 1;
+  const perkPellets = p.stats.extraPellets || 0;
+  const perkCrit = p.stats.critChanceBonus || 0;
+  const perkPierce = p.stats.extraPierce || 0;
   const gunDmg = Math.round(gun.damage * rar.dmgMult * lvDmg * muzDmg * plusDmg * p.stats.damageMult);
   const dmgBonusPct = Math.round((lvDmg * muzDmg * plusDmg * p.stats.damageMult - 1) * 100);
-  const rateBonusPct = Math.round(((rar.rateMult * lvRate * magRate * plusRate) / p.stats.cooldownMult - 1) * 100);
-  const extraPellets = lvExtra + magExtra;
-  const critPct = Math.round(Math.min(1, gun.critBonus + levelCrit + scpCrit) * 100);
-  const pierce = gun.pierce + lvPierce + apPierce;
+  const rateBonusPct = Math.round(((rar.rateMult * lvRate * magRate * plusRate * perkRate) / p.stats.cooldownMult - 1) * 100);
+  const extraPellets = lvExtra + magExtra + perkPellets;
+  const critPct = Math.round(Math.min(1, gun.critBonus + levelCrit + scpCrit + perkCrit) * 100);
+  const pierce = gun.pierce + lvPierce + apPierce + perkPierce;
   const armorPct = Math.round(vestRed * 100);
   const cdrPct = Math.round((1 - p.stats.cooldownMult) * 100);
   const lifestealPct = Math.round((p.stats.lifesteal || 0) * 1000) / 10;
+  const bossDmgPct = Math.round(((p.stats.bossDamageMult || 1) - 1) * 100);
+  const critDmgPct = Math.round((p.stats.critDmgBonus || 0) * 100);
 
-  return { gunDmg, dmgBonusPct, rateBonusPct, extraPellets, critPct, pierce, armorPct, cdrPct, lifestealPct };
+  return { gunDmg, dmgBonusPct, rateBonusPct, extraPellets, critPct, pierce, armorPct, cdrPct, lifestealPct, bossDmgPct, critDmgPct };
 }

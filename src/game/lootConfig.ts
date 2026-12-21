@@ -1,4 +1,4 @@
-import type { AttachmentDef, AttachmentId, BossTierDef, GunDef, GunId, RarityDef } from '../types/game';
+import type { AttachmentDef, AttachmentId, BossTierDef, GunDef, GunId, PlayerState, RarityDef } from '../types/game';
 
 /**
  * PUBG-inspired guns (6 rapid/assault/SMG/shotgun/LMG models), 5 rarities, attachments,
@@ -139,7 +139,7 @@ export const BOSS_TIERS: BossTierDef[] = [
     color: 0xe11d48,
     css: '#e11d48',
     scale: 1.0,
-    hpMult: 1.4,
+    hpMult: 1.3,
     speedMult: 1.0,
     dmgMult: 1.25,
     gunDropChance: 0.55,
@@ -160,7 +160,7 @@ export const BOSS_TIERS: BossTierDef[] = [
     color: 0x7c3aed,
     css: '#7c3aed',
     scale: 1.15,
-    hpMult: 3.4,
+    hpMult: 2.5,
     speedMult: 1.08,
     dmgMult: 1.65,
     gunDropChance: 0.65,
@@ -180,7 +180,7 @@ export const BOSS_TIERS: BossTierDef[] = [
     color: 0x0284c7,
     css: '#0284c7',
     scale: 1.3,
-    hpMult: 7.5,
+    hpMult: 4.5,
     speedMult: 1.14,
     dmgMult: 2.15,
     gunDropChance: 0.75,
@@ -200,7 +200,7 @@ export const BOSS_TIERS: BossTierDef[] = [
     color: 0xea580c,
     css: '#ea580c',
     scale: 1.45,
-    hpMult: 16.0,
+    hpMult: 7.8,
     speedMult: 1.2,
     dmgMult: 2.8,
     gunDropChance: 0.84,
@@ -220,7 +220,7 @@ export const BOSS_TIERS: BossTierDef[] = [
     color: 0xf59e0b,
     css: '#f59e0b',
     scale: 1.6,
-    hpMult: 32.0,
+    hpMult: 13.5,
     speedMult: 1.25,
     dmgMult: 3.65,
     gunDropChance: 0.92,
@@ -242,15 +242,15 @@ export const BOSS_TIERS: BossTierDef[] = [
     color: 0xff0055,
     css: '#ff0055',
     scale: 2.35,
-    hpMult: 110.0,
+    hpMult: 32.0,
     speedMult: 1.18,
     dmgMult: 4.5,
     gunDropChance: 1.0,
     rarityWeights: [0, 0, 0, 0, 100],
     gunWeights: { m416: 8, vector: 12, ump45: 10, s12k: 18, akm: 22, dp28: 30 },
-    desc: 'Siêu Boss 3 giai đoạn cực khó! Triệu hồi Nhật Thực Đỏ và chắc chắn rớt súng + 2 phụ kiện Thần Thoại.',
+    desc: 'Siêu Boss 3 giai đoạn cực căng! Triệu hồi Nhật Thực Đỏ và chắc chắn rớt súng + 2 phụ kiện Thần Thoại.',
     skills: [
-      { icon: '🌑', name: 'Nhật Thực & Khiên 3 Pha', desc: 'Ở 66% và 33% máu: bật khiên giảm 70% sát thương, tăng tốc và gọi đàn hộ vệ.' },
+      { icon: '🌑', name: 'Nhật Thực & Khiên 3 Pha', desc: 'Ở 66% và 33% máu: bật khiên giảm 50% sát thương trong 1.6s, tăng tốc và gọi đàn hộ vệ.' },
       { icon: '🌀', name: 'Dịch Chuyển Hư Không', desc: 'Từ Pha 2: dịch chuyển sát người chơi, nổ sóng âm gây choáng 0.9s + sát thương khủng.' },
       { icon: '☄️', name: 'Đại Hồng Thủy Thiên Thạch', desc: 'Thả 4–6 thiên thạch (Pha 3 có choáng nhẹ) kết hợp 11–17 cầu đạn xoắn ốc.' },
     ],
@@ -315,6 +315,109 @@ export const ATTACHMENTS: Record<AttachmentId, AttachmentDef> = {
 };
 
 export const ATTACHMENT_IDS: AttachmentId[] = ['muzzle', 'mag', 'scope', 'ap', 'vest'];
+
+export interface AirdropPerkDef {
+  id: 'boss_slayer' | 'crit_dmg' | 'overclock' | 'armor_break' | 'titan_blood' | 'chrono_core';
+  name: string;
+  tag: string;
+  icon: string;
+  accent: string;
+  levelText: string;
+  desc: string;
+  floatText: string;
+  apply: (p: PlayerState) => void;
+}
+
+/**
+ * 6 Exclusive Airdrop Special Perks — stackable permanent late-game power spikes
+ * designed to make every C-130 crate exciting and give real Boss-melting power!
+ */
+export const AIRDROP_PERKS: AirdropPerkDef[] = [
+  {
+    id: 'boss_slayer',
+    name: 'Đạn Diệt Thần',
+    tag: 'Đặc biệt Thính',
+    icon: '☠️',
+    accent: '#ef4444',
+    levelText: 'CỘNG DỒN VĨNH VIỄN',
+    desc: '+30% sát thương trực tiếp lên mọi Boss & Quái Tinh Anh (khắc tinh Siêu Boss Ω).',
+    floatText: '+30% Sát thương Boss!',
+    apply: (p) => {
+      p.stats.bossDamageMult = Math.round(((p.stats.bossDamageMult || 1) + 0.3) * 100) / 100;
+    },
+  },
+  {
+    id: 'crit_dmg',
+    name: 'Xung Kích Chí Mạng',
+    tag: 'Đặc biệt Thính',
+    icon: '🎯',
+    accent: '#f59e0b',
+    levelText: 'CỘNG DỒN VĨNH VIỄN',
+    desc: '+45% sát thương Chí mạng & +8% tỉ lệ chí mạng cho toàn bộ phát bắn.',
+    floatText: '+45% DMG Chí mạng · +8% Crit!',
+    apply: (p) => {
+      p.stats.critDmgBonus = Math.round(((p.stats.critDmgBonus || 0) + 0.45) * 100) / 100;
+      p.stats.critChanceBonus = Math.round(((p.stats.critChanceBonus || 0) + 0.08) * 100) / 100;
+    },
+  },
+  {
+    id: 'overclock',
+    name: 'Lõi Quá Tải',
+    tag: 'Đặc biệt Thính',
+    icon: '⚡',
+    accent: '#fde047',
+    levelText: 'CỘNG DỒN VĨNH VIỄN',
+    desc: '+1 tia đạn mỗi loạt bắn & +18% tốc độ bắn vĩnh viễn cho mọi khẩu súng.',
+    floatText: '+1 Tia đạn · +18% Tốc bắn!',
+    apply: (p) => {
+      p.stats.extraPellets = (p.stats.extraPellets || 0) + 1;
+      p.stats.fireRateMult = Math.round(((p.stats.fireRateMult || 1) + 0.18) * 100) / 100;
+    },
+  },
+  {
+    id: 'armor_break',
+    name: 'Đạn Xuyên Phá',
+    tag: 'Đặc biệt Thính',
+    icon: '🔩',
+    accent: '#a855f7',
+    levelText: 'CỘNG DỒN VĨNH VIỄN',
+    desc: '+2 xuyên mục tiêu & +20% sát thương toàn bộ vũ khí (xuyên qua đàn hộ vệ tới thẳng Boss).',
+    floatText: '+2 Xuyên · +20% Sát thương!',
+    apply: (p) => {
+      p.stats.extraPierce = (p.stats.extraPierce || 0) + 2;
+      p.stats.damageMult = Math.round((p.stats.damageMult + 0.2) * 100) / 100;
+    },
+  },
+  {
+    id: 'titan_blood',
+    name: 'Huyết Thanh Titan',
+    tag: 'Đặc biệt Thính',
+    icon: '❤️',
+    accent: '#f43f5e',
+    levelText: 'HỒI ĐẦY 100% MÁU',
+    desc: '+55 máu tối đa, hồi đầy 100% máu tức thì và +1.2 máu/giây suốt trận.',
+    floatText: '+55 Max HP · Hồi Đầy Máu!',
+    apply: (p) => {
+      p.maxHp += 55;
+      p.hp = p.maxHp;
+      p.stats.regen = Math.round((p.stats.regen + 1.2) * 100) / 100;
+    },
+  },
+  {
+    id: 'chrono_core',
+    name: 'Lõi Thời Gian',
+    tag: 'Đặc biệt Thính',
+    icon: '⏱️',
+    accent: '#38bdf8',
+    levelText: 'CỘNG DỒN VĨNH VIỄN',
+    desc: '-15% hồi chiêu vũ khí & Dash [Space] + +14% tốc chạy thả diều Boss.',
+    floatText: '-15% Hồi chiêu · +14% Tốc chạy!',
+    apply: (p) => {
+      p.stats.cooldownMult = Math.max(0.3, Math.round((p.stats.cooldownMult - 0.15) * 1000) / 1000);
+      p.stats.moveSpeed = Math.round(p.stats.moveSpeed * 1.14 * 100) / 100;
+    },
+  },
+];
 
 export function rollWeightedIndex(weights: number[]): number {
   let total = 0;

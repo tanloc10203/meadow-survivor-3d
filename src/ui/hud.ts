@@ -319,12 +319,12 @@ export function createHudController(
       const g = data.gun;
       const gr = data.gear;
       const s = data.summary;
-      const lKey = `${g.id}:${g.tier}:${g.plus || 0}|${gr.muzzle},${gr.mag},${gr.scope},${gr.ap},${gr.vest}|${s.gunDmg},${s.dmgBonusPct},${s.rateBonusPct},${s.extraPellets},${s.critPct},${s.pierce},${s.armorPct}`;
+      const lKey = `${g.id}:${g.tier}:${g.plus || 0}|${gr.muzzle},${gr.mag},${gr.scope},${gr.ap},${gr.vest}|${s.gunDmg},${s.dmgBonusPct},${s.rateBonusPct},${s.extraPellets},${s.critPct},${s.critDmgPct},${s.pierce},${s.armorPct}`;
       if (lKey !== lastLoadoutKey) {
         lastLoadoutKey = lKey;
         const gunDef = GUNS[g.id] || GUNS.m416;
         const gunRar = RARITIES[g.tier] || RARITIES[0];
-        const totalPellets = Math.min(10, gunDef.pellets + s.extraPellets);
+        const totalPellets = Math.min(12, gunDef.pellets + s.extraPellets);
         const plusTag = g.plus > 0 ? ` +${g.plus}` : '';
         gunSlot.style.setProperty('--slot-color', gunRar.css);
         gunIcon.innerHTML = iconHtml(getGameIconName(g.id), 24);
@@ -346,7 +346,7 @@ export function createHudController(
           scope: {
             val: `${s.critPct}%`,
             active: s.critPct > 5 || gr.scope >= 0,
-            tip: `Tỉ lệ chí mạng hiện tại: ${s.critPct}%`,
+            tip: `Tỉ lệ chí mạng hiện tại: ${s.critPct}%${s.critDmgPct > 0 ? ` · +${s.critDmgPct}% DMG Chí mạng` : ''}`,
           },
           ap: {
             val: s.pierce > 0 ? `+${s.pierce}` : 'Xuyên',
@@ -396,7 +396,7 @@ export function createHudController(
         bossWrap.classList.remove('super', 'legend');
       }
 
-      const wKey = `${data.weapons.bow}-${data.weapons.orbit}-${data.weapons.lightning}-${data.weapons.nova}-${s.lifestealPct || 0}-${s.cdrPct || 0}-${data.dashCdrPct || 0}`;
+      const wKey = `${data.weapons.bow}-${data.weapons.orbit}-${data.weapons.lightning}-${data.weapons.nova}-${s.lifestealPct || 0}-${s.cdrPct || 0}-${data.dashCdrPct || 0}-${s.bossDmgPct || 0}`;
       if (wKey !== lastWeaponKey) {
         lastWeaponKey = wKey;
         weaponRow.innerHTML = '';
@@ -420,6 +420,16 @@ export function createHudController(
           cdrChip.dataset.tipAccent = '#a855f7';
           cdrChip.dataset.tipPos = 'bottom';
           weaponRow.appendChild(cdrChip);
+        }
+        if (s.bossDmgPct > 0) {
+          const bossChip = document.createElement('span');
+          bossChip.className = 'weapon-chip boss-perk';
+          bossChip.innerHTML = `${iconHtml('boss', 13)} +${s.bossDmgPct}%`;
+          bossChip.dataset.tipTitle = 'Đạn Diệt Thần (Thính)';
+          bossChip.dataset.tip = `Gây thêm +${s.bossDmgPct}% sát thương lên mọi Boss & Quái Tinh Anh!`;
+          bossChip.dataset.tipAccent = '#fbbf24';
+          bossChip.dataset.tipPos = 'bottom';
+          weaponRow.appendChild(bossChip);
         }
         if (s.lifestealPct > 0) {
           const lsChip = document.createElement('span');
@@ -473,7 +483,8 @@ export function createHudController(
       choices.forEach((c: any, idx) => {
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'upgrade-card' + (idx === 0 ? ' selected' : '');
+        const isPerk = c.crateKind === 'perk';
+        btn.className = 'upgrade-card' + (idx === 0 ? ' selected' : '') + (isPerk ? ' perk-card' : '');
         btn.style.setProperty('--card-accent', c.accent || '#f59e0b');
         const lvLabel =
           c.levelText ||
@@ -486,7 +497,7 @@ export function createHudController(
         btn.innerHTML = `
           <div class="card-top">
             <span class="card-icon">${iconHtml(getGameIconName(cardIcoKey), 26, 'card-svg-ico')}</span>
-            <span class="card-tag">${c.tag}</span>
+            <span class="card-tag${isPerk ? ' perk' : ''}">${c.tag}</span>
           </div>
           <div class="card-title">${c.name}</div>
           <div class="card-level">${lvLabel}</div>

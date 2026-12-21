@@ -241,6 +241,13 @@ body {
   pointer-events: auto;
 }
 
+.weapon-chip.boss-perk {
+  background: rgba(120, 53, 15, 0.8);
+  border-color: rgba(251, 191, 36, 0.82);
+  color: #fef3c7;
+  pointer-events: auto;
+}
+
 .hud-center {
   display: flex;
   flex-direction: column;
@@ -1472,6 +1479,16 @@ kbd {
   border-radius: 999px;
   background: #e2e8f0;
   color: #334155;
+}
+
+.card-tag.perk {
+  background: linear-gradient(135deg, #f59e0b, #ef4444);
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(245, 158, 11, 0.35);
+}
+
+.upgrade-card.perk-card {
+  background: linear-gradient(180deg, #fffbeb 0%, #ffffff 55%);
 }
 
 .card-title {

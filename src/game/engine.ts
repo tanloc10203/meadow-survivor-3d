@@ -22,6 +22,7 @@ import { buildPlayerMesh, createRenderPools } from './pools';
 import { SpatialHash } from './spatialHash';
 import { SoundEngine } from './audio';
 import {
+  AIRDROP_PERKS,
   ATTACHMENT_IDS,
   ATTACHMENTS,
   BOSS_TIERS,
@@ -603,6 +604,12 @@ export class GameEngine {
         xpMult: 1.0,
         regen: 0.12,
         lifesteal: 0,
+        bossDamageMult: 1.0,
+        critDmgBonus: 0,
+        critChanceBonus: 0,
+        extraPellets: 0,
+        extraPierce: 0,
+        fireRateMult: 1.0,
       },
     };
     this.player.upgradeLevels.bow = 1;
@@ -869,6 +876,17 @@ export class GameEngine {
         this.cb.onFloat?.({ xp: bonusXp });
       }
       this.sound.loot(choice.tier);
+    } else if (choice.crateKind === 'perk') {
+      const perk = AIRDROP_PERKS.find((pk) => pk.id === choice.itemId);
+      if (perk) {
+        perk.apply(p);
+        const dashInfo = computeDashCooldown(p, this.level);
+        p.dashMaxCd = dashInfo.dashMaxCd;
+        p.dashCd = Math.min(p.dashCd, p.dashMaxCd);
+        this.cb.onFloat?.({ text: perk.floatText, color: perk.accent, big: true });
+        this.cb.onBanner?.(`✨ ĐẶC BIỆT THÍNH: ${perk.name} (${perk.floatText})`);
+      }
+      this.sound.loot(4);
     } else {
       choice.def.apply(p);
       const nextLv = (p.upgradeLevels[choice.id] || 0) + 1;
@@ -1451,7 +1469,7 @@ export class GameEngine {
   _spawnLegendStage() {
     this.legendCountSpawned++;
     this._applyStageBiome('legend', true);
-    const loopMult = Math.pow(1.5, Math.max(0, this.legendCountSpawned - 1));
+    const loopMult = Math.pow(1.25, Math.max(0, this.legendCountSpawned - 1));
     const p = this.player;
     const spawned = [];
     for (let i = 0; i < REGULAR_BOSS_COUNT; i++) {
@@ -1461,7 +1479,7 @@ export class GameEngine {
       const e = this._spawnEnemy(ENEMY_KIND.BOSS, bx, bz, i);
       if (e) {
         e.isLegend = true;
-        e.maxHp = Math.round(e.maxHp * 1.45 * loopMult);
+        e.maxHp = Math.round(e.maxHp * 0.85 * loopMult);
         e.hp = e.maxHp;
         e.damage = Math.round(e.damage * 1.22 * (1 + (this.legendCountSpawned - 1) * 0.25));
         e.speed *= 1.08;
@@ -1651,14 +1669,14 @@ export class GameEngine {
     const ds = this._getDifficultyScaling();
     const bossWave = this.bossCountSpawned;
     const lvBonus = Math.max(0, this.level - 1);
-    const powerScale = 1 + Math.max(0, this.level - 6) * 0.08 + (this.player?.gun?.plus || 0) * 0.14;
+    const powerScale = 1 + Math.max(0, this.level - 6) * 0.04 + (this.player?.gun?.plus || 0) * 0.07;
     const isElite =
       !isBoss &&
       this.elapsed >= 65 &&
       (kind === ENEMY_KIND.BAT || kind === ENEMY_KIND.GOLEM) &&
       Math.random() < ds.eliteChance;
     const hpScale = isBoss
-      ? bt.hpMult * Math.pow(1.75, extraBossWaves) * powerScale * ds.hpMult
+      ? bt.hpMult * Math.pow(1.38, extraBossWaves) * powerScale * ds.hpMult
       : ((1 + minutes * 0.45 + minutes * minutes * 0.085) * (1 + bossWave * 0.28) + lvBonus * 0.07) *
         ds.hpMult *
         (isElite ? 3.0 : 1);
@@ -1780,16 +1798,18 @@ export class GameEngine {
         const magRate = magT >= 0 ? 1 + ATTACHMENTS.mag.rateBonus[magT] : 1;
         const magExtra = magT >= 0 ? ATTACHMENTS.mag.extraPellets[magT] : 0;
         const levelCritBonus = Math.min(0.25, Math.floor((this.level - 1) / 2) * 0.01);
-        const critChance = gun.critBonus + levelCritBonus + (scpT >= 0 ? ATTACHMENTS.scope.critChance[scpT] : 0);
-        const critMult = scpT >= 0 ? ATTACHMENTS.scope.critMult[scpT] : 1.65;
+        const critChance =
+          gun.critBonus + levelCritBonus + (scpT >= 0 ? ATTACHMENTS.scope.critChance[scpT] : 0) + (p.stats.critChanceBonus || 0);
+        const critMult = (scpT >= 0 ? ATTACHMENTS.scope.critMult[scpT] : 1.65) + (p.stats.critDmgBonus || 0);
         const range = gun.range + (scpT >= 0 ? ATTACHMENTS.scope.rangeBonus[scpT] : 0);
         const apPierce = apT >= 0 ? ATTACHMENTS.ap.pierceBonus[apT] : 0;
         const apSpeed = apT >= 0 ? 1 + ATTACHMENTS.ap.speedBonus[apT] : 1;
 
         const plusMultDmg = 1 + (p.gun.plus || 0) * 0.12;
         const plusMultRate = 1 + (p.gun.plus || 0) * 0.05;
-        const totalRate = rar.rateMult * lvRate * magRate * plusMultRate;
-        p.timers.bow = Math.max(0.065, (gun.cooldown * cdMult) / totalRate);
+        const perkRate = p.stats.fireRateMult || 1;
+        const totalRate = rar.rateMult * lvRate * magRate * plusMultRate * perkRate;
+        p.timers.bow = Math.max(0.055, (gun.cooldown * cdMult) / totalRate);
 
         let aimAngle = p.yaw;
         const nearest = this._findNearestEnemy(p.x, p.z, range);
@@ -1798,11 +1818,11 @@ export class GameEngine {
           aimAngle = Math.atan2(t.x - p.x, t.z - p.z);
         }
 
-        const n = Math.min(10, gun.pellets + lvExtra + magExtra);
+        const n = Math.min(12, gun.pellets + lvExtra + magExtra + (p.stats.extraPellets || 0));
         const spread = n === 1 ? 0 : gun.spread;
         const baseDmg = gun.damage * rar.dmgMult * lvDmg * muzDmg * plusMultDmg * dmgMult;
         const speed = gun.speed * lvSpeed * apSpeed;
-        const pierce = gun.pierce + lvPierce + apPierce;
+        const pierce = gun.pierce + lvPierce + apPierce + (p.stats.extraPierce || 0);
         const life = Math.max(0.5, range / speed);
 
         for (let i = 0; i < n; i++) {
@@ -2081,11 +2101,13 @@ export class GameEngine {
   _damageEnemy(idx, amount, kbX, kbZ) {
     const e = this.enemies[idx];
     if (e.dead || e.dropY > 0.5 || e.dropDelay > 0) return false;
-    const finalDmg = e.armorTimer > 0 ? amount * 0.3 : amount;
+    const p = this.player;
+    const bossBonus = e.kind === ENEMY_KIND.BOSS || e.isElite ? p.stats.bossDamageMult || 1 : 1;
+    const boosted = amount * bossBonus;
+    const finalDmg = e.armorTimer > 0 ? boosted * 0.5 : boosted;
     const dealt = Math.min(Math.max(0, e.hp), finalDmg);
     e.hp -= finalDmg;
     // Lifesteal heals based on actual damage dealt (strictly capped per sec + briefly suppressed after taking damage)
-    const p = this.player;
     const ls = p.stats.lifesteal || 0;
     if (ls > 0 && dealt > 0 && p.hp > 0 && p.hp < p.maxHp && p.lsBudget > 0 && p.lsBlockTimer <= 0) {
       const heal = Math.min(dealt * ls, p.lsBudget, p.maxHp - p.hp);
@@ -2915,52 +2937,73 @@ export class GameEngine {
     // Drop a bonus medkit right on the ground
     this._spawnLoot('medkit', 'medkit', 0, ad.x + 1.4, ad.z);
 
-    // Build 3 guaranteed Epic/Legendary crate choices navigated with ← → / A D / Enter / 1 2 3
+    // Build 3 high-value Airdrop choices: guaranteed 1-2 Exclusive Special Perks + high-tier Gun/Attachment!
     const choices = [];
-    const used = new Set();
+    const crateWeights = this.elapsed >= 180 ? [0, 6, 26, 44, 24] : [0, 14, 42, 34, 10];
+    const crateGunWeights: Record<GunId, number> = { m416: 14, akm: 20, vector: 14, ump45: 13, s12k: 16, dp28: 23 };
 
-    // Slot 1: Gun rolled from probabilistic airdrop table (scales slightly with time)
-    const crateWeights = this.elapsed >= 180 ? [0, 14, 34, 40, 12] : [0, 26, 42, 28, 4];
-    const crateGunWeights: Record<GunId, number> = { m416: 15, akm: 20, vector: 14, ump45: 14, s12k: 16, dp28: 21 };
-    const gunId = rollWeightedKey(crateGunWeights);
-    const gunTier = rollWeightedIndex(crateWeights);
-    const gun = GUNS[gunId];
-    const gunRar = RARITIES[gunTier];
-    const sameGun = this.player.gun.id === gunId;
-    const gunLevelText = sameGun
-      ? gunTier > this.player.gun.tier
-        ? `NÂNG ${gunRar.name.toUpperCase()} + CƯỜNG HÓA +${(this.player.gun.plus || 0) + 1}!`
-        : `CƯỜNG HÓA +${(this.player.gun.plus || 0) + 1}! (+12% DMG · +5% Tốc)`
-      : `${gunRar.badge} · Sát thương ×${gunRar.dmgMult}`;
-    choices.push({
-      id: `crate_gun_${gunId}`,
-      crateKind: 'gun',
-      itemId: gunId,
-      tier: gunTier,
-      name: gun.name,
-      tag: sameGun ? 'Cường hóa' : gunRar.name,
-      icon: gun.icon,
-      accent: gunRar.css,
-      levelText: gunLevelText,
-      desc: sameGun ? 'Đã có khẩu này! Cộng dồn +12% sát thương & +5% tốc độ bắn vĩnh viễn.' : gun.desc,
-    });
-
-    // Slots 2 & 3: distinct attachments rolled from probabilistic airdrop table
-    const attPool = [...ATTACHMENT_IDS];
-    for (let i = attPool.length - 1; i > 0; i--) {
+    const shuffledPerks = [...AIRDROP_PERKS];
+    for (let i = shuffledPerks.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
-      const tmp = attPool[i];
-      attPool[i] = attPool[j];
-      attPool[j] = tmp;
+      const tmp = shuffledPerks[i];
+      shuffledPerks[i] = shuffledPerks[j];
+      shuffledPerks[j] = tmp;
     }
-    for (const attId of attPool) {
-      if (choices.length >= 3) break;
-      if (used.has(attId)) continue;
-      used.add(attId);
-      const tier = rollWeightedIndex(crateWeights);
+    let perkCursor = 0;
+    const pushPerkChoice = () => {
+      const pk = shuffledPerks[perkCursor++];
+      if (!pk) return;
+      choices.push({
+        id: `crate_perk_${pk.id}`,
+        crateKind: 'perk',
+        itemId: pk.id,
+        tier: 4,
+        name: pk.name,
+        tag: pk.tag,
+        icon: pk.icon,
+        accent: pk.accent,
+        levelText: pk.levelText,
+        desc: pk.desc,
+      });
+    };
+
+    // Slot 1: High-tier Gun / Gun Upgrade (or 35% Special Perk if player already holds Legendary/Mythic gun!)
+    if (this.player.gun.tier >= 3 && Math.random() < 0.35) {
+      pushPerkChoice();
+    } else {
+      const gunId = rollWeightedKey(crateGunWeights);
+      const gunTier = rollWeightedIndex(crateWeights);
+      const gun = GUNS[gunId];
+      const gunRar = RARITIES[gunTier];
+      const sameGun = this.player.gun.id === gunId;
+      const gunLevelText = sameGun
+        ? gunTier > this.player.gun.tier
+          ? `NÂNG ${gunRar.name.toUpperCase()} + CƯỜNG HÓA +${(this.player.gun.plus || 0) + 1}!`
+          : `CƯỜNG HÓA +${(this.player.gun.plus || 0) + 1}! (+12% DMG · +5% Tốc)`
+        : `${gunRar.badge} · Sát thương ×${gunRar.dmgMult}`;
+      choices.push({
+        id: `crate_gun_${gunId}`,
+        crateKind: 'gun',
+        itemId: gunId,
+        tier: gunTier,
+        name: gun.name,
+        tag: sameGun ? 'Cường hóa' : gunRar.name,
+        icon: gun.icon,
+        accent: gunRar.css,
+        levelText: gunLevelText,
+        desc: sameGun ? 'Đã có khẩu này! Cộng dồn +12% sát thương & +5% tốc độ bắn vĩnh viễn.' : gun.desc,
+      });
+    }
+
+    // Slot 2: Prioritize an unmaxed Attachment; if gear is already high-tier (>= Lv.4), roll a 2nd Special Perk!
+    const upgradeableAtts = ATTACHMENT_IDS.filter((id) => this.player.gear[id] < 4);
+    if (upgradeableAtts.length > 0 && (this.player.gear[upgradeableAtts[0]] < 3 || Math.random() < 0.55)) {
+      const attId = upgradeableAtts[Math.floor(Math.random() * upgradeableAtts.length)];
+      const cur = this.player.gear[attId];
+      const rolledTier = rollWeightedIndex(crateWeights);
+      const tier = Math.min(4, Math.max(rolledTier, cur + 1));
       const att = ATTACHMENTS[attId];
       const rar = RARITIES[tier];
-      const cur = this.player.gear[attId];
       const curText = cur >= 0 ? `Đang có Lv.${cur + 1}` : 'Chưa lắp';
       choices.push({
         id: `crate_att_${attId}`,
@@ -2974,13 +3017,18 @@ export class GameEngine {
         levelText: `${curText} → ${rar.badge}`,
         desc: att.describe(tier),
       });
+    } else {
+      pushPerkChoice();
     }
+
+    // Slot 3: ALWAYS guaranteed Exclusive Special Airdrop Perk!
+    pushPerkChoice();
 
     this.pendingChoices = choices;
     this.pendingModalMeta = {
       mode: 'crate',
-      eyebrow: '🪂 MỞ THÙNG THÍNH!',
-      title: 'Chọn 1 trang bị hiếm',
+      eyebrow: '🪂 MỞ THÙNG THÍNH ĐẶC BIỆT!',
+      title: 'Chọn 1 trang bị hiếm hoặc Chỉ số Đặc biệt',
     };
     this.keys = Object.create(null);
     this.state = 'levelup';

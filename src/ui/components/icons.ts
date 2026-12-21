@@ -162,7 +162,18 @@ export function getGameIconName(id: string): string {
       return 'boots';
     case 'vitality':
     case 'heal_fallback':
+    case 'titan_blood':
       return 'heart';
+    case 'boss_slayer':
+      return 'boss';
+    case 'crit_dmg':
+      return 'scope';
+    case 'overclock':
+      return 'bolt';
+    case 'armor_break':
+      return 'ap';
+    case 'chrono_core':
+      return 'haste';
     default:
       return 'bolt';
   }
