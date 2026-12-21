@@ -6,10 +6,20 @@ import type { ChangelogEntry } from '../types/game';
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.26',
+    date: '21/12/2026',
+    title: 'Độ khó tăng dần từ thấp đến cao & Hiệu ứng tải bản cập nhật tức thì',
+    latest: true,
+    items: [
+      { type: 'balance', text: 'Làm mượt đường cong độ khó trên chế độ Khó & Ác Mộng: phút đầu nhẹ nhàng dễ farm (tăng dần mượt từ 00:00 đến 100% ở phút 02:30), dời Đợt Tập Kích đầu sang 00:55 và Quái Tinh Anh sang 01:05.' },
+      { type: 'new', text: 'Thêm màn hình hiệu ứng Download bản cập nhật (0% → 100%) khi bấm cập nhật: tự tải trước sẵn toàn bộ tệp JS/CSS mới vào cache và dọn cache cũ để tải lại là vào thẳng phiên bản mới tức thì!' },
+      { type: 'fix', text: 'Chuyển nốt nhãn phiên bản sang Tooltip UI game (triệt tiêu 100% tooltip mặc định của trình duyệt).' },
+    ],
+  },
+  {
     version: '1.0.25',
     date: '21/12/2026',
     title: 'Tối ưu toàn diện giao diện Mobile (chuẩn bố cục dọc không chồng chéo)',
-    latest: true,
     items: [
       { type: 'new', text: 'Thiết kế lại HUD di động gọn thoáng kiểu PUBG Mobile: thanh Máu/Dash/Vũ khí gọn bên trái, nút chức năng & Minimap thu gọn ở góc trên phải — mở rộng tối đa tầm nhìn chính giữa sân đấu.' },
       { type: 'fix', text: 'Ẩn nhãn version/online/truy cập khi đang vào trận trên điện thoại (hiển thị căn giữa đẹp tại Menu), không còn đè lên biểu tượng vũ khí.' },

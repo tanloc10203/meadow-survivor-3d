@@ -556,8 +556,8 @@ export class GameEngine {
     this.levelUpFxTimer = 0;
     this.pendingModalTimer = 0;
     if (this.pools.levelUpFx) this.pools.levelUpFx.group.visible = false;
-    this.spawnTimer = 0.2;
-    this.nextHordeTime = 35;
+    this.spawnTimer = 0.35;
+    this.nextHordeTime = 55;
     this.nextBossTime = 60;
     this.bossCountSpawned = 0;
     this.nextSuperBossTime = 360;
@@ -1318,16 +1318,39 @@ export class GameEngine {
     return spawned;
   }
 
+  _getDifficultyScaling() {
+    const diff = this.difficulty;
+    // Smooth ramp 0 -> 1 over the first 2.5 minutes (150s) so Hard/Nightmare start fair & ramp steadily!
+    const ramp = Math.min(1, this.elapsed / 150);
+    const eased = ramp * ramp * (3 - 2 * ramp); // smoothstep
+    const earlyFloor = 0.14;
+    const t = earlyFloor + (1 - earlyFloor) * eased;
+    const eliteRamp = Math.max(0, Math.min(1, (this.elapsed - 65) / 85));
+    return {
+      ramp: eased,
+      hpMult: 1 + (diff.hpMult - 1) * t,
+      dmgMult: 1 + (diff.dmgMult - 1) * t,
+      spdMult: 1 + (diff.spdMult - 1) * (0.1 + 0.9 * eased),
+      spawnMult: 1 + (diff.spawnMult - 1) * t,
+      eliteChance: diff.eliteChance * eliteRamp,
+      xpMult: diff.xpMult,
+    };
+  }
+
   _spawnHordeAmbush() {
     const p = this.player;
     const minutes = this.elapsed / 60;
+    const ds = this._getDifficultyScaling();
     const cap = Math.min(this.preset.maxEnemies, LIMITS.totalEnemies - 6);
-    const count = Math.min(cap - this.enemyCount, Math.round((8 + minutes * 2.5) * this.difficulty.spawnMult));
+    const count = Math.min(
+      cap - this.enemyCount,
+      Math.max(5, Math.round((6 + minutes * 2.6) * ds.spawnMult * (0.62 + 0.38 * ds.ramp)))
+    );
     if (count <= 0) return;
     for (let i = 0; i < count; i++) {
       const a = (i / count) * Math.PI * 2 + Math.random() * 0.2;
-      const dist = 16.5 + Math.random() * 3.5;
-      const kind = i % 5 === 0 && this.elapsed > 40 ? ENEMY_KIND.GOLEM : i % 2 === 0 ? ENEMY_KIND.BAT : ENEMY_KIND.SLIME;
+      const dist = 17.5 + Math.random() * 3.5;
+      const kind = i % 5 === 0 && this.elapsed > 60 ? ENEMY_KIND.GOLEM : i % 2 === 0 ? ENEMY_KIND.BAT : ENEMY_KIND.SLIME;
       this._spawnEnemy(kind, p.x + Math.cos(a) * dist, p.z + Math.sin(a) * dist);
     }
     this.sound.charge();
@@ -1415,20 +1438,20 @@ export class GameEngine {
     this.spawnTimer -= dt;
     if (this.spawnTimer > 0) return;
 
-    const diff = this.difficulty;
-    const interval = Math.max(0.12, (0.86 - minutes * 0.21) / diff.spawnMult);
+    const ds = this._getDifficultyScaling();
+    const interval = Math.max(0.12, (0.94 - minutes * 0.21) / ds.spawnMult);
     this.spawnTimer = interval;
 
     const cap = Math.min(this.preset.maxEnemies, LIMITS.totalEnemies - 4);
     if (this.enemyCount >= cap) return;
 
-    const batch = Math.min(cap - this.enemyCount, Math.max(1, Math.round((1.2 + minutes * 1.65 + Math.random() * 1.4) * diff.spawnMult)));
+    const batch = Math.min(cap - this.enemyCount, Math.max(1, Math.round((1.0 + minutes * 1.65 + Math.random() * 1.2) * ds.spawnMult)));
     for (let i = 0; i < batch; i++) {
       const roll = Math.random();
       let kind = ENEMY_KIND.SLIME;
-      if (this.elapsed > 40 && roll < Math.min(0.24, 0.08 + (minutes - 0.65) * 0.045)) {
+      if (this.elapsed > 50 && roll < Math.min(0.24, 0.08 + (minutes - 0.8) * 0.045)) {
         kind = ENEMY_KIND.GOLEM;
-      } else if (this.elapsed > 15 && roll < Math.min(0.5, 0.22 + minutes * 0.09)) {
+      } else if (this.elapsed > 22 && roll < Math.min(0.5, 0.2 + minutes * 0.09)) {
         kind = ENEMY_KIND.BAT;
       }
 
@@ -1459,19 +1482,19 @@ export class GameEngine {
         ? Math.max(0, this.superBossCountSpawned - 1)
         : Math.max(0, this.bossCountSpawned - REGULAR_BOSS_COUNT)
       : 0;
-    const diff = this.difficulty;
+    const ds = this._getDifficultyScaling();
     const bossWave = this.bossCountSpawned;
     const lvBonus = Math.max(0, this.level - 1);
     const powerScale = 1 + Math.max(0, this.level - 6) * 0.08 + (this.player?.gun?.plus || 0) * 0.14;
     const isElite =
       !isBoss &&
-      this.elapsed >= 40 &&
+      this.elapsed >= 65 &&
       (kind === ENEMY_KIND.BAT || kind === ENEMY_KIND.GOLEM) &&
-      Math.random() < diff.eliteChance;
+      Math.random() < ds.eliteChance;
     const hpScale = isBoss
-      ? bt.hpMult * Math.pow(1.75, extraBossWaves) * powerScale * diff.hpMult
+      ? bt.hpMult * Math.pow(1.75, extraBossWaves) * powerScale * ds.hpMult
       : ((1 + minutes * 0.45 + minutes * minutes * 0.085) * (1 + bossWave * 0.28) + lvBonus * 0.07) *
-        diff.hpMult *
+        ds.hpMult *
         (isElite ? 3.0 : 1);
 
     let x = rawX;
@@ -1497,14 +1520,14 @@ export class GameEngine {
     e.hp = e.maxHp;
     e.radius = effRadius;
     e.speed = isBoss
-      ? base.speed * bt.speedMult * (0.95 + diff.spdMult * 0.08)
-      : base.speed * (1 + Math.min(0.42, minutes * 0.045 + bossWave * 0.04)) * diff.spdMult * (isElite ? 1.16 : 1);
+      ? base.speed * bt.speedMult * (0.95 + ds.spdMult * 0.08)
+      : base.speed * (1 + Math.min(0.42, minutes * 0.045 + bossWave * 0.04)) * ds.spdMult * (isElite ? 1.16 : 1);
     e.damage = isBoss
-      ? Math.round(base.damage * bt.dmgMult * (1 + extraBossWaves * 0.35) * diff.dmgMult)
-      : Math.round(base.damage * (1 + minutes * 0.22 + bossWave * 0.22 + lvBonus * 0.03) * diff.dmgMult * (isElite ? 1.45 : 1));
+      ? Math.round(base.damage * bt.dmgMult * (1 + extraBossWaves * 0.35) * ds.dmgMult)
+      : Math.round(base.damage * (1 + minutes * 0.22 + bossWave * 0.22 + lvBonus * 0.03) * ds.dmgMult * (isElite ? 1.45 : 1));
     e.xp = isBoss
-      ? Math.round(base.xp * (1 + bossIdx * 0.45) * diff.xpMult)
-      : Math.round(base.xp * (1 + bossWave * 0.16) * diff.xpMult * (isElite ? 2.8 : 1));
+      ? Math.round(base.xp * (1 + bossIdx * 0.45) * ds.xpMult)
+      : Math.round(base.xp * (1 + bossWave * 0.16) * ds.xpMult * (isElite ? 2.8 : 1));
     e.mass = isBoss ? base.mass * (1 + bossIdx * 0.25) : base.mass * (isElite ? 1.8 : 1);
     e.shadowScale = isBoss ? base.shadowScale * bt.scale : base.shadowScale * (isElite ? 1.32 : 1);
     e.bossTier = bossIdx;
