@@ -125,6 +125,13 @@ meadow-survivor-3d/
 
 ---
 
+## 🎬 Kịch Bản Series Video Hướng Dẫn Vibe Code (6 Tập)
+
+Toàn bộ báo cáo kiến trúc, phân chia **6 tập video YouTube**, timeline chi tiết, lời thoại mẫu, prompt từng bước và checklist sản xuất được lưu tại:
+- 📄 **[docs/VIDEO_SERIES_SCRIPT.md](docs/VIDEO_SERIES_SCRIPT.md)**
+
+---
+
 ## 🛠️ Chạy local & Deploy
 
 ```bash
