@@ -567,8 +567,8 @@ export class GameEngine {
       const a = (i / nearDrops.length) * Math.PI * 2 + 0.55;
       this._spawnLoot(nearDrops[i].kind, nearDrops[i].itemId, nearDrops[i].tier, Math.cos(a) * 7.8, Math.sin(a) * 7.8);
     }
-    for (let i = 0; i < 10; i++) {
-      const pt = this._findOpenPoint(15, ARENA_RADIUS - 6, 0, 0);
+    for (let i = 0; i < 5; i++) {
+      const pt = this._findOpenPoint(16, ARENA_RADIUS - 6, 0, 0);
       this._spawnRandomLoot(pt.x, pt.z, 0, 1);
     }
 
@@ -713,7 +713,7 @@ export class GameEngine {
         speed: '+12% Tốc chạy',
         vitality: '+25 Max HP · +35 HP',
         magnet: '+40% Hút · +10% XP',
-        lifesteal: `🩸 Hút máu ${Math.round((p.stats.lifesteal || 0) * 100)}% (+15 HP)`,
+        lifesteal: `🩸 Hút máu ${Math.round((p.stats.lifesteal || 0) * 100)}% (+10 HP)`,
       }[choice.id] || `${choice.icon} ${choice.name} Lv.${nextLv}`;
       this.cb.onFloat?.({ text: shortBonus, color: choice.accent || '#fde047', big: true });
     }
@@ -877,8 +877,8 @@ export class GameEngine {
     // Replenish lifesteal per-second cap & flush batched floating heal popup
     const lsRate = p.stats.lifesteal || 0;
     if (lsRate > 0) {
-      const capPerSec = p.maxHp * (0.14 + lsRate * 0.85);
-      p.lsBudget = Math.min(capPerSec * 1.15, p.lsBudget + capPerSec * dt);
+      const capPerSec = p.maxHp * (0.045 + lsRate * 0.7);
+      p.lsBudget = Math.min(capPerSec * 1.1, p.lsBudget + capPerSec * dt);
       if (p.lsFloatCd > 0) p.lsFloatCd -= dt;
       if (p.lsAccum >= 6 && p.lsFloatCd <= 0) {
         const shown = Math.round(p.lsAccum);
@@ -1822,11 +1822,9 @@ export class GameEngine {
           const a = (k / 3) * Math.PI * 2;
           this._spawnGem(e.x + Math.cos(a) * 1.4, e.z + Math.sin(a) * 1.4, 30 + e.bossTier * 14);
         }
-        // Always drop 2 attachments rolled via the Boss tier's rarity table
+        // Drop 1 quality attachment rolled via the Boss tier's rarity table (keeps arena clean)
         const attA = ATTACHMENT_IDS[Math.floor(Math.random() * ATTACHMENT_IDS.length)];
-        const attB = ATTACHMENT_IDS[Math.floor(Math.random() * ATTACHMENT_IDS.length)];
-        this._spawnLoot('att', attA, rollWeightedIndex(bt.rarityWeights), e.x - 1.7, e.z + 1.0);
-        this._spawnLoot('att', attB, rollWeightedIndex(bt.rarityWeights), e.x + 1.7, e.z + 1.0);
+        this._spawnLoot('att', attA, rollWeightedIndex(bt.rarityWeights), e.x - 1.5, e.z + 1.0);
 
         // Probabilistic gun drop based on Boss tier (NOT guaranteed 100%!)
         if (Math.random() < bt.gunDropChance) {
@@ -1841,17 +1839,20 @@ export class GameEngine {
         }
         this.camShake = Math.max(this.camShake, 0.95);
       }
-    } else if (e.kind === ENEMY_KIND.GOLEM && Math.random() < 0.28) {
-      const golemWeights = this.elapsed >= 120 ? [38, 36, 18, 7, 1] : [55, 32, 11, 2, 0];
+    } else if (e.kind === ENEMY_KIND.GOLEM && this.lootCount < 18 && Math.random() < 0.07) {
+      const golemWeights = this.elapsed >= 120 ? [35, 38, 19, 7, 1] : [52, 34, 12, 2, 0];
       const tier = rollWeightedIndex(golemWeights);
-      if (Math.random() < 0.26) {
+      if (Math.random() < 0.25) {
         const gunId = rollWeightedKey(BOSS_TIERS[Math.min(Math.floor(this.elapsed / 90), 2)].gunWeights);
         this._spawnLoot('gun', gunId, tier, e.x, e.z);
       } else {
         const attId = ATTACHMENT_IDS[Math.floor(Math.random() * ATTACHMENT_IDS.length)];
-        this._spawnLoot('att', attId, tier, e.x, e.z);
+        // Only drop attachment on the ground if it's actually an upgrade (otherwise skip clutter!)
+        if (tier > this.player.gear[attId]) {
+          this._spawnLoot('att', attId, tier, e.x, e.z);
+        }
       }
-    } else if (Math.random() < 0.018 && this.heartCount < LIMITS.hearts) {
+    } else if (Math.random() < 0.014 && this.heartCount < LIMITS.hearts) {
       this._spawnHeart(e.x, e.z, 22);
     }
 
@@ -2793,11 +2794,11 @@ export class GameEngine {
       this._spawnAirdrop();
     }
 
-    // Periodic ambient loot refill
+    // Periodic ambient loot refill (sparse so the meadow stays clean & readable)
     this.lootRespawnTimer -= dt;
     if (this.lootRespawnTimer <= 0) {
-      this.lootRespawnTimer = 11;
-      if (this.lootCount < 14) {
+      this.lootRespawnTimer = 18;
+      if (this.lootCount < 8) {
         const maxT = Math.min(3, 1 + Math.floor(this.elapsed / 70));
         const minT = this.elapsed > 90 ? 1 : 0;
         const pt = this._findOpenPoint(18, 44, p.x, p.z);
@@ -3591,13 +3592,17 @@ export class GameEngine {
         rgMesh.setMatrixAt(rgC, d.matrix);
         rgMesh.setColorAt(rgC++, col);
 
-        const beamH = (isGun ? 1.1 : 0.65) + it.tier * 0.24;
-        d.position.set(it.x, 0.08, it.z);
-        d.rotation.set(0, it.phase * 0.3, 0);
-        d.scale.set(isGun ? 1.05 : 0.72, beamH, isGun ? 1.05 : 0.72);
-        d.updateMatrix();
-        bmMesh.setMatrixAt(bmC, d.matrix);
-        bmMesh.setColorAt(bmC++, col);
+        // Only show tall vertical light beams on Medkits, Rare+ guns, or Epic+ attachments (reduces visual noise!)
+        const showBeam = it.kind === 'medkit' || (isGun && it.tier >= 1) || it.tier >= 2;
+        if (showBeam) {
+          const beamH = (isGun ? 0.95 : 0.6) + it.tier * 0.2;
+          d.position.set(it.x, 0.08, it.z);
+          d.rotation.set(0, it.phase * 0.3, 0);
+          d.scale.set(isGun ? 0.95 : 0.68, beamH, isGun ? 0.95 : 0.68);
+          d.updateMatrix();
+          bmMesh.setMatrixAt(bmC, d.matrix);
+          bmMesh.setColorAt(bmC++, col);
+        }
       }
     }
 
@@ -4325,7 +4330,7 @@ export class GameEngine {
     if (sp.weapons) Object.assign(p.weapons, sp.weapons);
     if (sp.upgradeLevels) p.upgradeLevels = Object.assign(Object.create(null), sp.upgradeLevels);
     if (sp.stats) Object.assign(p.stats, sp.stats);
-    p.stats.lifesteal = Math.max(0, Math.min(0.16, Number(p.stats.lifesteal) || 0));
+    p.stats.lifesteal = Math.max(0, Math.min(0.05, Number(p.stats.lifesteal) || 0));
     p.dashMaxCd = Math.max(0.65, Number(sp.dashMaxCd) || 2.2 * p.stats.cooldownMult);
 
     if (Array.isArray(data.loot)) {

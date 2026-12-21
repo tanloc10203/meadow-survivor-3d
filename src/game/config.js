@@ -44,7 +44,7 @@ export const LIMITS = {
   particles: 280,
   bolts: 10,
   novas: 4,
-  loot: 72,
+  loot: 28,
   enemyOrbs: 140,
   meteors: 20,
   // Dynamic shadows only (static world shadows are baked into their own InstancedMesh once)
@@ -306,15 +306,13 @@ export const UPGRADES = [
     accent: '#e11d48',
     maxLevel: 5,
     describe: (lv) => {
-      const pcts = [4, 7, 10, 13, 16];
-      const add = lv === 1 ? 4 : 3;
-      const total = pcts[Math.min(lv - 1, pcts.length - 1)];
-      return `+${add}% hút máu (tổng ${total}%) theo sát thương thực gây lên quái & Boss.`;
+      const total = Math.min(5, lv);
+      return `+1% hút máu (tổng ${total}%) theo sát thương thực gây ra & hồi ngay +10 HP.`;
     },
     apply: (p) => {
       const cur = p.stats.lifesteal || 0;
-      p.stats.lifesteal = Math.min(0.16, Math.round((cur + (cur < 0.001 ? 0.04 : 0.03)) * 100) / 100);
-      p.hp = Math.min(p.maxHp, p.hp + 15);
+      p.stats.lifesteal = Math.min(0.05, Math.round((cur + 0.01) * 100) / 100);
+      p.hp = Math.min(p.maxHp, p.hp + 10);
     },
   },
 ];

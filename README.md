@@ -3,7 +3,7 @@
 ![Meadowfall](public/og-thumb.png)
 
 > **Chơi ngay:** https://meadow.tanloc.online  
-> **Phiên bản hiện tại:** `v1.0.17` · **Công nghệ:** Vite 8 + Three.js 0.187 (Zero-asset procedural WebGL & Web Audio)
+> **Phiên bản hiện tại:** `v1.0.18` · **Công nghệ:** Vite 8 + Three.js 0.187 (Zero-asset procedural WebGL & Web Audio)
 
 **Meadowfall** là game bắn quái sinh tồn 3D low-poly trên trình duyệt, kết hợp nhịp độ **Vampire Survivors** với cơ chế **lút súng, phụ kiện & săn Thùng Thính kiểu PUBG** — được tối ưu GPU triệt để để chạy mượt **60 FPS** chỉ với **~19–30 draw calls**.
 
@@ -21,7 +21,7 @@
 
 ### ⚔️ 4 Vũ khí tự động & 10 Nâng cấp lên cấp
 - **Vũ khí**: Kỹ Năng Xạ Thủ (súng chính), Tinh Thể Xoay (`2 → 8` viên), Sét Thảo Nguyên (`1 → 5` tia), Sóng Xung Kích.
-- **Chỉ số**: Sức Mạnh Cổ Ngữ (`+DMG`), Nhịp Gió (`-CDR` & giảm hồi chiêu Dash), Giày Lông Vũ (`+tốc chạy`), Sinh Lực Rừng (`+Max HP` & hồi máu), Nam Châm Ngọc (`+tầm hút` & `+XP`), và **Huyết Ấn Hút Máu (`🩸 4% → 16%`)**.
+- **Chỉ số**: Sức Mạnh Cổ Ngữ (`+DMG`), Nhịp Gió (`-CDR` & giảm hồi chiêu Dash), Giày Lông Vũ (`+tốc chạy`), Sinh Lực Rừng (`+Max HP` & hồi máu), Nam Châm Ngọc (`+tầm hút` & `+XP`), và **Huyết Ấn Hút Máu (`🩸 1% → 5%`)**.
 - Hiệu ứng lên cấp cột sáng vàng & thanh `Level + HP + XP` trên đầu nhân vật phong cách MOBA.
 
 ### ☠️ 6 Bậc Boss (Bộ chiêu thức riêng) & Màn Đặc Biệt

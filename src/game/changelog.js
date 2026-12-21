@@ -4,10 +4,19 @@
  */
 export const CHANGELOG = [
   {
+    version: '1.0.18',
+    date: '21/12/2026',
+    title: 'Cân bằng Hút Máu & giảm rối mắt vật phẩm rơi',
+    latest: true,
+    items: [
+      { type: 'balance', text: 'Giảm phần trăm Huyết Ấn Hút Máu về mức cân bằng: 1% → 2% → 3% → 4% → 5% (tối đa 5%, giảm trần hồi máu/giây) để đấu Boss vẫn gay cấn.' },
+      { type: 'balance', text: 'Giảm mạnh tỉ lệ rơi vật phẩm từ quái Golem (28% → 7%), bỏ rơi phụ kiện rác yếu hơn đồ đang mặc, giảm giới hạn vật phẩm trên sân (72 → 28) và chỉ hiện cột sáng cao cho đồ Hiếm/Sử Thi trở lên & Medkit giúp mặt sân thoáng mắt.' },
+    ],
+  },
+  {
     version: '1.0.17',
     date: '18/12/2026',
     title: 'Thanh máu trên đầu cho từng con Boss',
-    latest: true,
     items: [
       { type: 'new', text: 'Mỗi Boss (kể cả cả 5 Boss trong Màn Huyền Thoại M★) đều hiển thị thanh máu riêng ngay trên đầu kèm tên bậc, số HP (VD: 12.4k/28.9k), viền vàng khi Huyền Thoại và viền xanh khi đang bật khiên.' },
     ],
