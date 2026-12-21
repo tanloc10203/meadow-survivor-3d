@@ -2,7 +2,24 @@
  * Zero-asset synthesized Web Audio SFX engine with per-event throttling
  * so hectic waves never clip or spawn hundreds of oscillator nodes.
  */
+interface PlaneLoopNodes {
+  oscA: OscillatorNode;
+  oscB: OscillatorNode;
+  lfo: OscillatorNode;
+  lfoGain: GainNode;
+  filter: BiquadFilterNode;
+  rotorGain: GainNode;
+  masterGain: GainNode;
+}
+
 export class SoundEngine {
+  ctx: AudioContext | null;
+  muted: boolean;
+  lastPlayed: Record<string, number>;
+  gemCombo: number;
+  lastGemTime: number;
+  planeLoop: PlaneLoopNodes | null;
+
   constructor(initialMuted = false) {
     this.ctx = null;
     this.muted = initialMuted;
@@ -12,12 +29,12 @@ export class SoundEngine {
     this.planeLoop = null;
   }
 
-  unlock(fromGesture = false) {
+  unlock(fromGesture = false): void {
     if (this.muted) return;
     const canCreate = fromGesture || !navigator.userActivation || navigator.userActivation.hasBeenActive;
     if (!this.ctx) {
       if (!canCreate) return;
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
       if (!AudioCtx) return;
       try {
         this.ctx = new AudioCtx();

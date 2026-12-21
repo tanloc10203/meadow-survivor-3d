@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { LIMITS, PALETTE } from './config.js';
+import { LIMITS, PALETTE } from './config';
 
 /**
  * Helper to prepare a sub-geometry with flat normals and uniform vertex color

@@ -4,7 +4,14 @@
  * even with 500+ active enemies.
  */
 export class SpatialHash {
-  constructor(halfExtent, cellSize, maxItems) {
+  cellSize: number;
+  invCellSize: number;
+  origin: number;
+  cols: number;
+  head: Int32Array;
+  next: Int32Array;
+
+  constructor(halfExtent: number, cellSize: number, maxItems: number) {
     this.cellSize = cellSize;
     this.invCellSize = 1 / cellSize;
     this.origin = -halfExtent;
@@ -14,18 +21,18 @@ export class SpatialHash {
     this.clear();
   }
 
-  clear() {
+  clear(): void {
     this.head.fill(-1);
   }
 
-  _coord(v) {
+  private _coord(v: number): number {
     let c = Math.floor((v - this.origin) * this.invCellSize);
     if (c < 0) c = 0;
     else if (c >= this.cols) c = this.cols - 1;
     return c;
   }
 
-  insert(id, x, z) {
+  insert(id: number, x: number, z: number): void {
     const cx = this._coord(x);
     const cz = this._coord(z);
     const cell = cz * this.cols + cx;
@@ -37,7 +44,7 @@ export class SpatialHash {
    * Appends candidate item IDs into a reusable Int32Array or JS array.
    * Returns number of written items.
    */
-  query(x, z, radius, out) {
+  query(x: number, z: number, radius: number, out: Int32Array | number[]): number {
     const minX = this._coord(x - radius);
     const maxX = this._coord(x + radius);
     const minZ = this._coord(z - radius);

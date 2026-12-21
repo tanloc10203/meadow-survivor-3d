@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { ARENA_RADIUS, PALETTE } from './config.js';
+import { ARENA_RADIUS, PALETTE } from './config';
 
 function mulberry32(seed) {
   let a = seed >>> 0;

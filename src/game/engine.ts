@@ -6,20 +6,18 @@ import {
   LIMITS,
   PALETTE,
   QUALITY_PRESETS,
-  SESSION_KEY,
-  STORAGE_KEY,
   UPGRADES,
-} from './config.js';
+} from './config';
 import {
   createBlobShadowTexture,
   createGrassTexture,
   createRingTexture,
   createSanctuaryDiscTexture,
-} from './textures.js';
-import { buildWorld } from './world.js';
-import { buildPlayerMesh, createRenderPools } from './pools.js';
-import { SpatialHash } from './spatialHash.js';
-import { SoundEngine } from './audio.js';
+} from './textures';
+import { buildWorld } from './world';
+import { buildPlayerMesh, createRenderPools } from './pools';
+import { SpatialHash } from './spatialHash';
+import { SoundEngine } from './audio';
 import {
   ATTACHMENT_IDS,
   ATTACHMENTS,
@@ -30,38 +28,37 @@ import {
   rollRarity,
   rollWeightedIndex,
   rollWeightedKey,
-} from './lootConfig.js';
+} from './lootConfig';
+import { clearSessionRaw, loadSave, writeSave } from './storage';
+import { calcXpToNext, computeCombatSummary } from './combatMath';
+import { updateBossSkills } from './bossAi';
+import { drawTacticalMinimap } from './minimap';
+import { getSavedSessionMeta, restoreEngineSession, saveEngineSession } from './session';
+import { renderArmoryPreviews } from './armoryPreview';
+import type {
+  ArmoryPreviews,
+  EngineCallbacks,
+  GameState,
+  PlayerState,
+  QualityPreset,
+  SaveData,
+} from '../types/game';
 
 const KIND_LIMITS = [LIMITS.slime, LIMITS.bat, LIMITS.golem, LIMITS.boss];
 const REGULAR_BOSS_COUNT = 5;
 const SUPER_BOSS_IDX = 5;
 
-function loadSave() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return { bestTime: 0, bestKills: 0, quality: 'medium', muted: false };
-    const parsed = JSON.parse(raw);
-    return {
-      bestTime: Number(parsed.bestTime) || 0,
-      bestKills: Number(parsed.bestKills) || 0,
-      quality: QUALITY_PRESETS[parsed.quality] ? parsed.quality : 'medium',
-      muted: Boolean(parsed.muted),
-    };
-  } catch {
-    return { bestTime: 0, bestKills: 0, quality: 'medium', muted: false };
-  }
-}
-
-function writeSave(data) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-  } catch {
-    // Ignore storage quota / private-mode errors
-  }
-}
-
 export class GameEngine {
-  constructor(canvas, callbacks) {
+  [key: string]: any;
+  canvas: HTMLCanvasElement;
+  cb: EngineCallbacks;
+  save: SaveData;
+  preset: QualityPreset;
+  sound: SoundEngine;
+  state: GameState;
+  player: PlayerState;
+
+  constructor(canvas: HTMLCanvasElement, callbacks: EngineCallbacks) {
     this.canvas = canvas;
     this.cb = callbacks;
     this.save = loadSave();
@@ -382,7 +379,7 @@ export class GameEngine {
     this.resize();
     this.camera.position.set(0, 14.2, 22.4);
     this.camera.lookAt(0, 0.8, -0.4);
-    this._syncInstances(0);
+    this._syncInstances();
     this._syncPlayerShadowOnly();
 
     // Pre-compile all shaders & render 1 warm frame before fading canvas in (eliminates startup flash)
@@ -771,7 +768,7 @@ export class GameEngine {
 
     if (this.state === 'playing') {
       this._step(dt);
-      this._syncInstances(dt);
+      this._syncInstances();
       this.hudAccum += dt;
       if (this.hudAccum >= 0.075) {
         this.hudAccum = 0;
@@ -1998,423 +1995,8 @@ export class GameEngine {
     this.cb.onFloat?.({ text: '💫 CHOÁNG!', color: '#fde047', big: true });
   }
 
-  _spawnEnemyOrb(x, z, vx, vz, damage, color = 0xff2a6d, life = 4.2, stun = 0) {
-    if (this.enemyOrbCount >= LIMITS.enemyOrbs) return;
-    const o = this.enemyOrbs[this.enemyOrbCount++];
-    o.x = x;
-    o.z = z;
-    o.vx = vx;
-    o.vz = vz;
-    o.life = life;
-    o.damage = damage;
-    o.color = color;
-    o.stun = stun;
-  }
-
-  _spawnTelegraph(rawX, rawZ, radius, maxTimer, damage, color, opts = {}) {
-    if (this.meteorCount >= LIMITS.meteors) return;
-    let x = rawX;
-    let z = rawZ;
-    const maxR = ARENA_RADIUS - Math.min(radius, 3.0);
-    const dSq = x * x + z * z;
-    if (dSq > maxR * maxR) {
-      const d = Math.sqrt(dSq);
-      x = (x / d) * maxR;
-      z = (z / d) * maxR;
-    }
-    const mt = this.meteors[this.meteorCount++];
-    mt.x = x;
-    mt.z = z;
-    mt.radius = radius;
-    mt.maxTimer = maxTimer;
-    mt.timer = maxTimer;
-    mt.damage = damage;
-    mt.color = color;
-    mt.stun = opts.stun || 0;
-    mt.kb = opts.kb || 0;
-    mt.bolt = Boolean(opts.bolt);
-    mt.slam = Boolean(opts.slam);
-    mt.orbs = opts.orbs || 0;
-    mt.orbDmg = opts.orbDmg || Math.round(damage * 0.55);
-    mt.hint = Boolean(opts.hint);
-  }
-
-  _startBossTeleport(e, bt, dist, windup, radius, dmg, stun, opts = {}) {
-    const p = this.player;
-    const baseAngle = opts.behind ? Math.atan2(-p.facingZ, -p.facingX) : Math.random() * Math.PI * 2;
-    const a = baseAngle + (Math.random() - 0.5) * 0.9;
-    let tx = p.x + Math.cos(a) * dist;
-    let tz = p.z + Math.sin(a) * dist;
-    const maxR = ARENA_RADIUS - e.radius - 1.5;
-    const dSq = tx * tx + tz * tz;
-    if (dSq > maxR * maxR) {
-      const d = Math.sqrt(dSq);
-      tx = (tx / d) * maxR;
-      tz = (tz / d) * maxR;
-    }
-    e.tpTimer = windup;
-    e.tpX = tx;
-    e.tpZ = tz;
-    e.tpColor = bt.color;
-    e.tpRadius = radius;
-    e.tpDmg = dmg;
-    e.tpStun = stun;
-    e.tpBolt = Boolean(opts.bolt);
-    e.tpOrbs = opts.orbs || 0;
-    e.hitFlash = 0.2;
-    this._spawnBurst(e.x, 1.4, e.z, bt.color, 12, 6.5);
-    // Telegraph exact destination circle so player has fair reaction time
-    this._spawnTelegraph(tx, tz, radius, windup, 0, bt.color, { hint: true });
-    this.sound.charge();
-  }
-
-  _startBossCharge(e, bt, windup, duration, orbsAfter = 0) {
-    const p = this.player;
-    const dx = p.x - e.x;
-    const dz = p.z - e.z;
-    const len = Math.hypot(dx, dz) || 1;
-    e.chargeDx = dx / len;
-    e.chargeDz = dz / len;
-    e.chargeWindup = windup;
-    e.chargeTimer = 0;
-    e._chargeDur = duration;
-    e.chargeOrbs = orbsAfter;
-    e.hitFlash = 0.18;
-    // Two quick hint dots along the lunge path
-    this._spawnTelegraph(e.x + e.chargeDx * 4.5, e.z + e.chargeDz * 4.5, 1.35, windup, 0, bt.color, { hint: true });
-    this._spawnTelegraph(e.x + e.chargeDx * 9.0, e.z + e.chargeDz * 9.0, 1.35, windup, 0, bt.color, { hint: true });
-    this._spawnBurst(e.x, 1.1, e.z, bt.color, 8, 5.0);
-    this.sound.charge();
-  }
-
-  _fireRadialOrbs(x, z, count, speed, damage, color, startAngle = 0, radius = 2.0) {
-    for (let k = 0; k < count; k++) {
-      const a = startAngle + (k / count) * Math.PI * 2;
-      this._spawnEnemyOrb(x + Math.cos(a) * radius, z + Math.sin(a) * radius, Math.cos(a) * speed, Math.sin(a) * speed, damage, color);
-    }
-    this.sound.bossShoot();
-  }
-
-  _updateSuperBossAttacks(dt) {
-    const p = this.player;
-    let hasSuper = false;
-
-    if (this._kindAlive[ENEMY_KIND.BOSS] > 0) {
-      for (let i = 0; i < this.enemyCount; i++) {
-        const e = this.enemies[i];
-        if (e.kind !== ENEMY_KIND.BOSS) continue;
-        const bt = BOSS_TIERS[e.bossTier] || BOSS_TIERS[0];
-        if (e.armorTimer > 0) e.armorTimer = Math.max(0, e.armorTimer - dt);
-
-        // Advance active Teleport windup -> blink arrival!
-        if (e.tpTimer > 0) {
-          e.tpTimer -= dt;
-          if (e.tpTimer <= 0) {
-            this._spawnBurst(e.x, 1.4, e.z, e.tpColor, 10, 5.5);
-            e.x = e.tpX;
-            e.z = e.tpZ;
-            this._resolveWorldBounds(e);
-            this.sound.teleport();
-            this.camShake = Math.max(this.camShake, 0.85);
-            this._spawnNova(e.x, e.z, e.tpRadius * 1.45);
-            this._spawnBurst(e.x, 1.5, e.z, e.tpColor, 18, 9.0);
-            if (e.tpBolt) this._spawnBolt(e.x, e.z);
-            const dx = p.x - e.x;
-            const dz = p.z - e.z;
-            if (dx * dx + dz * dz <= e.tpRadius * e.tpRadius) {
-              const d = Math.hypot(dx, dz) || 1;
-              this._hurtPlayer(e.tpDmg, (dx / d) * 11, (dz / d) * 11, true);
-              if (e.tpStun > 0 && this.state === 'playing') this._stunPlayer(e.tpStun);
-            }
-            if (e.tpOrbs > 0) {
-              e.spiralAngle += 0.4;
-              this._fireRadialOrbs(e.x, e.z, e.tpOrbs, 8.8, Math.round(e.damage * 0.62), e.tpColor, e.spiralAngle, e.radius + 0.6);
-            }
-          }
-          if (bt.isSuper) hasSuper = true;
-          continue;
-        }
-
-        // Advance active Charge windup -> lunge
-        if (e.chargeWindup > 0) {
-          e.chargeWindup -= dt;
-          if (e.chargeWindup <= 0) {
-            e.chargeTimer = e._chargeDur || 0.48;
-            this.sound.dash();
-          }
-          if (bt.isSuper) hasSuper = true;
-          continue;
-        }
-        if (e.chargeTimer > 0) {
-          e.chargeTimer -= dt;
-          if (e.chargeTimer <= 0 && e.chargeOrbs > 0) {
-            e.spiralAngle += 0.35;
-            this._fireRadialOrbs(e.x, e.z, e.chargeOrbs, 9.2, Math.round(e.damage * 0.58), bt.color, e.spiralAngle, e.radius + 0.6);
-            e.chargeOrbs = 0;
-          }
-          if (bt.isSuper) hasSuper = true;
-          continue;
-        }
-
-        const distP = Math.hypot(p.x - e.x, p.z - e.z);
-
-        // Super Boss Ω (3 phases + Void Teleport + Meteor Slam + Spiral Orbs)
-        if (bt.isSuper) {
-          hasSuper = true;
-          const hpRatio = e.hp / Math.max(1, e.maxHp);
-          if ((hpRatio <= 0.66 && e.superPhase === 1) || (hpRatio <= 0.33 && e.superPhase === 2)) {
-            e.superPhase++;
-            e.armorTimer = 1.6;
-            e.speed *= 1.15;
-            this.sound.superBoss();
-            this.camShake = 1.25;
-            this._spawnNova(e.x, e.z, 9.8);
-            this._spawnBurst(e.x, 2.2, e.z, 0xff0055, 22, 10.5);
-            for (let s = 0; s < 5; s++) {
-              const a = (s / 5) * Math.PI * 2;
-              this._spawnEnemy(ENEMY_KIND.BAT, e.x + Math.cos(a) * 5.5, e.z + Math.sin(a) * 5.5);
-            }
-            this._spawnEnemy(ENEMY_KIND.GOLEM, e.x + 5, e.z);
-            this._spawnEnemy(ENEMY_KIND.GOLEM, e.x - 5, e.z);
-            const tag = e.superPhase === 3 ? 'CUỒNG NỘ · PHA 3/3' : 'PHA 2/3';
-            this.cb.onBanner?.(`🔥 SIÊU BOSS BỘC PHÁT — ${tag}!`);
-          }
-
-          // Meteor Slam
-          e.meteorTimer -= dt;
-          if (e.meteorTimer <= 0) {
-            e.meteorTimer = e.superPhase === 3 ? 2.4 : e.superPhase === 2 ? 3.0 : 3.6;
-            const count = 3 + e.superPhase;
-            const mDmg = Math.round(e.damage * (0.85 + e.superPhase * 0.14));
-            for (let m = 0; m < count; m++) {
-              const a = Math.random() * Math.PI * 2;
-              const dist = m === 0 ? 0.5 : 3.0 + Math.random() * 7.5;
-              this._spawnTelegraph(
-                p.x + Math.cos(a) * dist,
-                p.z + Math.sin(a) * dist,
-                2.7,
-                e.superPhase === 3 ? 0.98 : 1.15,
-                mDmg,
-                0xff0055,
-                { stun: e.superPhase === 3 ? 0.55 : 0, kb: 9 }
-              );
-            }
-          }
-
-          // Spiral Radial Orbs
-          e.orbTimer -= dt;
-          if (e.orbTimer <= 0) {
-            e.orbTimer = e.superPhase === 3 ? 2.6 : e.superPhase === 2 ? 3.4 : 4.2;
-            const count = 8 + e.superPhase * 3;
-            const spd = 8.8 + e.superPhase * 1.1;
-            e.spiralAngle += 0.38;
-            this._fireRadialOrbs(e.x, e.z, count, spd, Math.round(e.damage * (0.45 + e.superPhase * 0.08)), 0xff2a6d, e.spiralAngle, 2.5);
-          }
-
-          // Void Teleport in Phase 2 & 3!
-          if (e.superPhase >= 2) {
-            e.skillB -= dt;
-            if (e.skillB <= 0) {
-              e.skillB = e.superPhase === 3 ? 5.2 : 6.6;
-              this._startBossTeleport(e, bt, 5.2, 0.82, 4.2, Math.round(e.damage * 1.25), 0.9, { behind: true, bolt: true });
-            }
-          }
-          continue;
-        }
-
-        // Distinct Regular Boss Skill Kits (Tiers I -> V+)
-        e.skillA -= dt;
-        e.skillB -= dt;
-
-        if (e.bossTier === 0) {
-          // I · Vệ Thần Đá: Dậm Địa Chấn (choáng) + Lao Đâm Húc
-          if (e.skillA <= 0 && distP < 12) {
-            e.skillA = 4.6;
-            this._spawnTelegraph(e.x, e.z, 4.4, 0.95, Math.round(e.damage * 1.35), bt.color, { stun: 0.65, kb: 12, slam: true });
-            this.sound.charge();
-          } else if (e.skillB <= 0 && distP > 5.0 && distP < 22) {
-            e.skillB = 6.0;
-            this._startBossCharge(e, bt, 0.62, 0.48);
-          }
-        } else if (e.bossTier === 1) {
-          // II · Vệ Thần Bão Tố: Quạt Đạn Lốc + Tốc Biến Gió
-          if (e.skillA <= 0) {
-            e.skillA = 3.1;
-            const aim = Math.atan2(p.z - e.z, p.x - e.x);
-            const count = 6;
-            const spread = 0.95;
-            for (let k = 0; k < count; k++) {
-              const a = aim - spread * 0.5 + (k / (count - 1)) * spread;
-              this._spawnEnemyOrb(
-                e.x + Math.cos(a) * 1.8,
-                e.z + Math.sin(a) * 1.8,
-                Math.cos(a) * 11.4,
-                Math.sin(a) * 11.4,
-                Math.round(e.damage * 0.72),
-                0xa78bfa
-              );
-            }
-            this.sound.bossShoot();
-          } else if (e.skillB <= 0) {
-            e.skillB = 5.8;
-            this._startBossTeleport(e, bt, 6.2, 0.78, 3.3, Math.round(e.damage * 1.1), 0.45, { orbs: 8 });
-          }
-        } else if (e.bossTier === 2) {
-          // III · Vệ Thần Lôi Thần: Mưa Sét Phạt (choáng) + Dịch Chuyển Sét (sau lưng, choáng)
-          if (e.skillA <= 0) {
-            e.skillA = 4.0;
-            for (let m = 0; m < 3; m++) {
-              const a = Math.random() * Math.PI * 2;
-              const dist = m === 0 ? 0.6 : 2.8 + Math.random() * 5.0;
-              this._spawnTelegraph(
-                p.x + Math.cos(a) * dist,
-                p.z + Math.sin(a) * dist,
-                2.5,
-                0.98 + m * 0.14,
-                Math.round(e.damage * 1.25),
-                0x38bdf8,
-                { stun: 0.7, bolt: true }
-              );
-            }
-          } else if (e.skillB <= 0) {
-            e.skillB = 5.6;
-            this._startBossTeleport(e, bt, 5.0, 0.78, 3.6, Math.round(e.damage * 1.35), 0.75, { behind: true, bolt: true });
-          }
-        } else if (e.bossTier === 3) {
-          // IV · Vệ Thần Dung Nham: Mưa Thiên Thạch + Bộc Phá Nham Thạch (nổ + 12 cầu lửa)
-          if (e.skillA <= 0) {
-            e.skillA = 3.6;
-            for (let m = 0; m < 4; m++) {
-              const a = Math.random() * Math.PI * 2;
-              const dist = m === 0 ? 0.6 : 3.0 + Math.random() * 6.5;
-              this._spawnTelegraph(
-                p.x + Math.cos(a) * dist,
-                p.z + Math.sin(a) * dist,
-                2.8,
-                1.08,
-                Math.round(e.damage * 1.3),
-                0xf97316,
-                { kb: 8 }
-              );
-            }
-          } else if (e.skillB <= 0) {
-            e.skillB = 5.4;
-            this._spawnTelegraph(e.x, e.z, 5.4, 1.0, Math.round(e.damage * 1.4), 0xea580c, {
-              stun: 0.6,
-              kb: 13,
-              slam: true,
-              orbs: 12,
-              orbDmg: Math.round(e.damage * 0.62),
-            });
-            this.sound.charge();
-          }
-        } else {
-          // V+ · Thái Cổ Chiến Thần: luân phiên Mưa Phán Quyết / Liên Hoàn Đâm & Xoắn + Ám Sát Dịch Chuyển
-          if (e.skillA <= 0) {
-            e.skillA = 3.4;
-            e.skillFlip = 1 - e.skillFlip;
-            if (e.skillFlip === 1) {
-              for (let m = 0; m < 4; m++) {
-                const a = Math.random() * Math.PI * 2;
-                const dist = m === 0 ? 0.5 : 2.8 + Math.random() * 6.0;
-                this._spawnTelegraph(
-                  p.x + Math.cos(a) * dist,
-                  p.z + Math.sin(a) * dist,
-                  2.65,
-                  0.96,
-                  Math.round(e.damage * 1.3),
-                  0xfbbf24,
-                  { stun: 0.55, bolt: true }
-                );
-              }
-            } else {
-              this._startBossCharge(e, bt, 0.54, 0.48, 12);
-            }
-          } else if (e.skillB <= 0) {
-            e.skillB = 5.2;
-            this._startBossTeleport(e, bt, 4.8, 0.74, 3.9, Math.round(e.damage * 1.4), 0.85, { behind: true, bolt: true, orbs: 8 });
-          }
-        }
-      }
-    }
-
-    // Update falling meteor / slam / lightning / teleport telegraphs
-    for (let i = this.meteorCount - 1; i >= 0; i--) {
-      const mt = this.meteors[i];
-      mt.timer -= dt;
-      if (mt.timer <= 0) {
-        if (!mt.hint) {
-          this._spawnBurst(mt.x, 0.9, mt.z, mt.color, mt.slam ? 18 : 11, mt.slam ? 9.5 : 7.5);
-          if (mt.bolt) {
-            this._spawnBolt(mt.x, mt.z);
-            this.sound.lightning();
-          } else if (mt.slam) {
-            this._spawnNova(mt.x, mt.z, mt.radius * 1.35);
-            this.sound.slam();
-          } else {
-            this.sound.meteor();
-          }
-          this.camShake = Math.max(this.camShake, mt.slam ? 0.75 : 0.48);
-          const dx = p.x - mt.x;
-          const dz = p.z - mt.z;
-          if (dx * dx + dz * dz <= mt.radius * mt.radius) {
-            const d = Math.hypot(dx, dz) || 1;
-            const kx = mt.kb ? (dx / d) * mt.kb : 0;
-            const kz = mt.kb ? (dz / d) * mt.kb : 0;
-            this._hurtPlayer(mt.damage, kx, kz, true);
-            if (mt.stun > 0 && this.state === 'playing') this._stunPlayer(mt.stun);
-          }
-          if (mt.orbs > 0) {
-            this._fireRadialOrbs(mt.x, mt.z, mt.orbs, 9.0, mt.orbDmg, mt.color, Math.random() * 0.5, 1.4);
-          }
-        }
-        const last = --this.meteorCount;
-        if (i !== last) {
-          const tmp = this.meteors[i];
-          this.meteors[i] = this.meteors[last];
-          this.meteors[last] = tmp;
-        }
-      }
-    }
-
-    // Update enemy orbs
-    const maxR = ARENA_RADIUS + 2;
-    for (let i = this.enemyOrbCount - 1; i >= 0; i--) {
-      const o = this.enemyOrbs[i];
-      o.x += o.vx * dt;
-      o.z += o.vz * dt;
-      o.life -= dt;
-      let remove = o.life <= 0 || o.x * o.x + o.z * o.z > maxR * maxR;
-      if (!remove) {
-        const dx = p.x - o.x;
-        const dz = p.z - o.z;
-        const hitR = p.radius + 0.36;
-        if (dx * dx + dz * dz <= hitR * hitR) {
-          this._hurtPlayer(o.damage, o.vx * 0.45, o.vz * 0.45, true);
-          if (o.stun > 0 && this.state === 'playing') this._stunPlayer(o.stun);
-          this._spawnBurst(o.x, 0.8, o.z, o.color, 5, 4.5);
-          remove = true;
-        }
-      }
-      if (remove) {
-        const last = --this.enemyOrbCount;
-        if (i !== last) {
-          const tmp = this.enemyOrbs[i];
-          this.enemyOrbs[i] = this.enemyOrbs[last];
-          this.enemyOrbs[last] = tmp;
-        }
-      }
-    }
-
-    // Smooth Crimson Eclipse sky & lighting transition while Super Boss is alive
-    const targetEclipse = hasSuper ? 1 : 0;
-    if (Math.abs(targetEclipse - this.eclipseFactor) > 0.002) {
-      this.eclipseFactor += (targetEclipse - this.eclipseFactor) * Math.min(1, dt * 1.8);
-      this.scene.background.copy(this._skyDay).lerp(this._skyEclipse, this.eclipseFactor);
-      this.scene.fog.color.copy(this._fogDay).lerp(this._fogEclipse, this.eclipseFactor);
-      this.world.hemi.intensity = 1.25 - this.eclipseFactor * 0.42;
-      this.world.sun.intensity = 1.35 - this.eclipseFactor * 0.25;
-    }
+  _updateSuperBossAttacks(dt: number): void {
+    updateBossSkills(this, dt);
   }
 
   _spawnGem(x, z, value) {
@@ -2942,8 +2524,8 @@ export class GameEngine {
     this.nearbyGunIdx = closestGun;
   }
 
-  _calcXpToNext(lv) {
-    return Math.round(85 + (lv - 1) * 80 + Math.pow(lv - 1, 1.82) * 20);
+  _calcXpToNext(lv: number): number {
+    return calcXpToNext(lv);
   }
 
   _updateLevelUpFx(dt) {
@@ -3754,35 +3336,7 @@ export class GameEngine {
   }
 
   _computeCombatSummary() {
-    const p = this.player;
-    const gun = GUNS[p.gun.id] || GUNS.m416;
-    const rar = RARITIES[p.gun.tier] || RARITIES[0];
-    const lvIdx = Math.min(Math.max(0, p.weapons.bow - 1), 5);
-    const lvDmg = [1.0, 1.18, 1.22, 1.28, 1.62, 1.75][lvIdx];
-    const lvRate = [1.0, 1.0, 1.18, 1.18, 1.35, 1.4][lvIdx];
-    const lvExtra = [0, 1, 1, 2, 2, 3][lvIdx];
-    const lvPierce = [0, 0, 0, 1, 1, 2][lvIdx];
-
-    const muzDmg = p.gear.muzzle >= 0 ? 1 + ATTACHMENTS.muzzle.dmgBonus[p.gear.muzzle] : 1;
-    const magRate = p.gear.mag >= 0 ? 1 + ATTACHMENTS.mag.rateBonus[p.gear.mag] : 1;
-    const magExtra = p.gear.mag >= 0 ? ATTACHMENTS.mag.extraPellets[p.gear.mag] : 0;
-    const scpCrit = p.gear.scope >= 0 ? ATTACHMENTS.scope.critChance[p.gear.scope] : 0;
-    const apPierce = p.gear.ap >= 0 ? ATTACHMENTS.ap.pierceBonus[p.gear.ap] : 0;
-    const vestRed = p.gear.vest >= 0 ? ATTACHMENTS.vest.reduction[p.gear.vest] : 0;
-    const levelCrit = Math.min(0.25, Math.floor((this.level - 1) / 2) * 0.01);
-
-    const plusDmg = 1 + (p.gun.plus || 0) * 0.12;
-    const plusRate = 1 + (p.gun.plus || 0) * 0.05;
-    const gunDmg = Math.round(gun.damage * rar.dmgMult * lvDmg * muzDmg * plusDmg * p.stats.damageMult);
-    const dmgBonusPct = Math.round((lvDmg * muzDmg * plusDmg * p.stats.damageMult - 1) * 100);
-    const rateBonusPct = Math.round(((rar.rateMult * lvRate * magRate * plusRate) / p.stats.cooldownMult - 1) * 100);
-    const extraPellets = lvExtra + magExtra;
-    const critPct = Math.round(Math.min(1, gun.critBonus + levelCrit + scpCrit) * 100);
-    const pierce = gun.pierce + lvPierce + apPierce;
-    const armorPct = Math.round(vestRed * 100);
-    const cdrPct = Math.round((1 - p.stats.cooldownMult) * 100);
-    const lifestealPct = Math.round((p.stats.lifesteal || 0) * 100);
-    return { gunDmg, dmgBonusPct, rateBonusPct, extraPellets, critPct, pierce, armorPct, cdrPct, lifestealPct };
+    return computeCombatSummary(this.player, this.level);
   }
 
   _emitHud(force) {
@@ -3897,691 +3451,30 @@ export class GameEngine {
    * Draws a crisp, zero-allocation PUBG-style full-arena minimap onto a 2D canvas.
    * Scales markers automatically for both the corner minimap (~152px) and centered full map (~440px).
    */
-  drawMinimap(ctx, size) {
-    const half = size * 0.5;
-    const isLarge = size >= 300;
-    const k = size / 152;
-    const pad = Math.round(7 * k);
-    const scale = (half - pad) / ARENA_RADIUS;
-    const toX = (wx) => half + wx * scale;
-    const toY = (wz) => half + wz * scale;
-
-    ctx.clearRect(0, 0, size, size);
-
-    // Circular meadow backdrop
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(half, half, half - 2 * k, 0, Math.PI * 2);
-    ctx.clip();
-
-    ctx.fillStyle = isLarge ? 'rgba(15, 32, 24, 0.92)' : 'rgba(20, 42, 30, 0.86)';
-    ctx.fillRect(0, 0, size, size);
-
-    // Playable safe-zone grass disc
-    ctx.fillStyle = 'rgba(72, 134, 62, 0.65)';
-    ctx.beginPath();
-    ctx.arc(half, half, ARENA_RADIUS * scale, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Tactical grid lines
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(half, 0);
-    ctx.lineTo(half, size);
-    ctx.moveTo(0, half);
-    ctx.lineTo(size, half);
-    if (isLarge) {
-      const q = size * 0.25;
-      ctx.moveTo(q, 0);
-      ctx.lineTo(q, size);
-      ctx.moveTo(size - q, 0);
-      ctx.lineTo(size - q, size);
-      ctx.moveTo(0, q);
-      ctx.lineTo(size, q);
-      ctx.moveTo(0, size - q);
-      ctx.lineTo(size, size - q);
-    }
-    ctx.stroke();
-
-    // Central sanctuary landmark ring
-    ctx.fillStyle = 'rgba(218, 211, 184, 0.48)';
-    ctx.beginPath();
-    ctx.arc(half, half, 9 * scale, 0, Math.PI * 2);
-    ctx.fill();
-
-    // On expanded center map, show subtle static cover dots (pillars/trees/rocks)
-    if (isLarge) {
-      ctx.fillStyle = 'rgba(30, 58, 36, 0.55)';
-      const cols = this.world.colliders;
-      for (let i = 0; i < cols.length; i++) {
-        const c = cols[i];
-        ctx.beginPath();
-        ctx.arc(toX(c.x), toY(c.z), Math.max(2, c.r * scale), 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-
-    // Cyan safe-zone arena border
-    ctx.strokeStyle = '#38bdf8';
-    ctx.lineWidth = Math.max(2, 2 * k * 0.7);
-    ctx.beginPath();
-    ctx.arc(half, half, ARENA_RADIUS * scale, 0, Math.PI * 2);
-    ctx.stroke();
-
-    // Plane dashed flight path & predicted drop X
-    const pl = this.plane;
-    if (pl.active) {
-      ctx.save();
-      ctx.setLineDash([5 * k, 5 * k]);
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
-      ctx.lineWidth = Math.max(1.5, 1.4 * k * 0.75);
-      ctx.beginPath();
-      ctx.moveTo(toX(pl.startX), toY(pl.startZ));
-      ctx.lineTo(toX(pl.endX), toY(pl.endZ));
-      ctx.stroke();
-      ctx.restore();
-
-      if (!pl.dropped) {
-        const dx = toX(pl.dropX);
-        const dy = toY(pl.dropZ);
-        const xr = 3.8 * k * 0.85;
-        ctx.strokeStyle = '#fbbf24';
-        ctx.lineWidth = Math.max(2, 1.8 * k * 0.75);
-        ctx.beginPath();
-        ctx.moveTo(dx - xr, dy - xr);
-        ctx.lineTo(dx + xr, dy + xr);
-        ctx.moveTo(dx + xr, dy - xr);
-        ctx.lineTo(dx - xr, dy + xr);
-        ctx.stroke();
-      }
-    }
-
-    // Ground loot dots (highlight Medkits brightly when HP <= 40%!)
-    const lowHp = this.player.hp / Math.max(1, this.player.maxHp) <= 0.4;
-    const lootDot = isLarge ? 6 : 3;
-    const lootHalf = lootDot * 0.5;
-    for (let i = 0; i < this.lootCount; i++) {
-      const it = this.loot[i];
-      if (!isLarge && it.kind === 'att' && it.tier === 0) continue;
-      if (it.kind === 'medkit') {
-        if (!isLarge && !lowHp) continue;
-        const mx = toX(it.x);
-        const my = toY(it.z);
-        if (lowHp) {
-          ctx.fillStyle = '#ffffff';
-          ctx.strokeStyle = '#ef4444';
-          ctx.lineWidth = isLarge ? 2 : 1.5;
-          const r = isLarge ? 5 : 3.4;
-          ctx.beginPath();
-          ctx.arc(mx, my, r, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
-        } else {
-          ctx.fillStyle = '#fb7185';
-          ctx.fillRect(mx - lootHalf, my - lootHalf, lootDot, lootDot);
-        }
-        continue;
-      }
-      ctx.fillStyle = RARITIES[it.tier].css;
-      ctx.fillRect(toX(it.x) - lootHalf, toY(it.z) - lootHalf, lootDot, lootDot);
-    }
-
-    // Enemies
-    const step = this.enemyCount > 220 && !isLarge ? 2 : 1;
-    const eDot = isLarge ? 3.6 : 2;
-    const eHalf = eDot * 0.5;
-    ctx.fillStyle = 'rgba(248, 113, 113, 0.74)';
-    for (let i = 0; i < this.enemyCount; i += step) {
-      const e = this.enemies[i];
-      if (e.kind === ENEMY_KIND.BOSS) continue;
-      ctx.fillRect(toX(e.x) - eHalf, toY(e.z) - eHalf, eDot, eDot);
-    }
-    // Always draw bosses prominently
-    if (this._kindAlive[ENEMY_KIND.BOSS] > 0) {
-      const br = isLarge ? 8 : 4.2;
-      for (let i = 0; i < this.enemyCount; i++) {
-        const e = this.enemies[i];
-        if (e.kind !== ENEMY_KIND.BOSS) continue;
-        const bx = toX(e.x);
-        const by = toY(e.z);
-        ctx.fillStyle = '#e11d48';
-        ctx.strokeStyle = '#fef08a';
-        ctx.lineWidth = isLarge ? 2.5 : 1.5;
-        ctx.beginPath();
-        ctx.arc(bx, by, br, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-      }
-    }
-
-    // Airdrops (bright pulsing red/gold PUBG crate markers)
-    const p = this.player;
-    const pulse = (Math.sin(this.elapsed * 6) + 1) * 0.5;
-    const adHalf = isLarge ? 7 : 4;
-    for (let i = 0; i < this.airdrops.length; i++) {
-      const ad = this.airdrops[i];
-      if (!ad.active) continue;
-      const ax = toX(ad.x);
-      const ay = toY(ad.z);
-      ctx.strokeStyle = `rgba(251, 191, 36, ${0.4 + pulse * 0.6})`;
-      ctx.lineWidth = isLarge ? 2.8 : 2;
-      ctx.beginPath();
-      ctx.arc(ax, ay, (isLarge ? 11 : 5.5) + pulse * (isLarge ? 8 : 4), 0, Math.PI * 2);
-      ctx.stroke();
-
-      ctx.fillStyle = '#ef4444';
-      ctx.strokeStyle = '#3b82f6';
-      ctx.lineWidth = isLarge ? 2.5 : 1.8;
-      ctx.fillRect(ax - adHalf, ay - adHalf, adHalf * 2, adHalf * 2);
-      ctx.strokeRect(ax - adHalf, ay - adHalf, adHalf * 2, adHalf * 2);
-
-      if (isLarge) {
-        const dist = Math.round(Math.hypot(ad.x - p.x, ad.z - p.z));
-        ctx.font = 'bold 12px system-ui, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillStyle = '#fef08a';
-        ctx.fillText(`THÍNH ${dist}m`, ax, ay - 14);
-      }
-    }
-
-    // Flying Cargo Plane icon
-    if (pl.active) {
-      const ps = isLarge ? 1.85 : 1;
-      ctx.save();
-      ctx.translate(toX(pl.x), toY(pl.z));
-      ctx.rotate(Math.atan2(pl.dirZ, pl.dirX));
-      ctx.scale(ps, ps);
-      ctx.fillStyle = '#ffffff';
-      ctx.strokeStyle = '#dc2626';
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.moveTo(6.5, 0);
-      ctx.lineTo(-2, -2);
-      ctx.lineTo(-1, -6.5);
-      ctx.lineTo(-3, -6.5);
-      ctx.lineTo(-4.2, -1.5);
-      ctx.lineTo(-6.5, -2.5);
-      ctx.lineTo(-6.5, 2.5);
-      ctx.lineTo(-4.2, 1.5);
-      ctx.lineTo(-3, 6.5);
-      ctx.lineTo(-1, 6.5);
-      ctx.lineTo(-2, 2);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    // Player directional arrow
-    const as = isLarge ? 1.7 : 1;
-    ctx.save();
-    ctx.translate(toX(p.x), toY(p.z));
-    ctx.rotate(Math.atan2(p.facingZ, p.facingX));
-    ctx.scale(as, as);
-    ctx.fillStyle = '#ffffff';
-    ctx.strokeStyle = '#0f172a';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(6, 0);
-    ctx.lineTo(-4.5, -4);
-    ctx.lineTo(-2.5, 0);
-    ctx.lineTo(-4.5, 4);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    ctx.restore();
-
-    ctx.restore();
-
-    // Outer tactical compass bezel
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.38)';
-    ctx.lineWidth = isLarge ? 3 : 2;
-    ctx.beginPath();
-    ctx.arc(half, half, half - 2 * k, 0, Math.PI * 2);
-    ctx.stroke();
+  drawMinimap(ctx: CanvasRenderingContext2D, size: number): void {
+    drawTacticalMinimap(this, ctx, size);
   }
 
-  /**
-   * Saves the active run snapshot to localStorage so reloading for a new app version
-   * (or reopening the tab) seamlessly resumes right where the player left off.
-   */
-  saveSession(autoResume = false) {
-    if (this._updatingReload && !autoResume) return false;
-    if (autoResume) this._updatingReload = true;
-    if (this.state !== 'playing' && this.state !== 'paused' && this.state !== 'levelup') return false;
-    try {
-      const p = this.player;
-      const lootSnap = [];
-      for (let i = 0; i < this.lootCount; i++) {
-        const it = this.loot[i];
-        lootSnap.push([it.kind, it.itemId, it.tier, Math.round(it.x * 10) / 10, Math.round(it.z * 10) / 10]);
-      }
-      const adSnap = [];
-      for (let i = 0; i < this.airdrops.length; i++) {
-        const ad = this.airdrops[i];
-        if (!ad.active) continue;
-        adSnap.push({
-          x: Math.round(ad.x * 10) / 10,
-          z: Math.round(ad.z * 10) / 10,
-          y: Math.round(ad.y * 10) / 10,
-          landed: ad.landed,
-        });
-      }
-      // Save bosses + up to 60 nearest regular enemies
-      const enemySnap = [];
-      for (let i = 0; i < this.enemyCount && enemySnap.length < 64; i++) {
-        const e = this.enemies[i];
-        if (e.kind === ENEMY_KIND.BOSS || enemySnap.length < 48) {
-          enemySnap.push([
-            e.kind,
-            Math.round(e.x * 10) / 10,
-            Math.round(e.z * 10) / 10,
-            Math.round(e.hp),
-            Math.round(e.maxHp),
-            e.bossTier,
-          ]);
-        }
-      }
-      const payload = {
-        v: 1,
-        savedAt: Date.now(),
-        autoResume,
-        elapsed: Math.round(this.elapsed * 10) / 10,
-        kills: this.kills,
-        level: this.level,
-        xp: Math.round(this.xp),
-        xpToNext: this.xpToNext,
-        nextBossTime: this.nextBossTime,
-        bossCountSpawned: this.bossCountSpawned,
-        nextSuperBossTime: this.nextSuperBossTime,
-        superBossCountSpawned: this.superBossCountSpawned,
-        nextLegendTime: this.nextLegendTime,
-        legendCountSpawned: this.legendCountSpawned,
-        nextAirdropTime: this.nextAirdropTime,
-        player: {
-          x: Math.round(p.x * 10) / 10,
-          z: Math.round(p.z * 10) / 10,
-          yaw: Math.round(p.yaw * 100) / 100,
-          hp: Math.round(p.hp),
-          maxHp: Math.round(p.maxHp),
-          boostTimer: Math.round(p.boostTimer * 10) / 10,
-          gun: { id: p.gun.id, tier: p.gun.tier, plus: p.gun.plus || 0 },
-          gunPlus: { ...p.gunPlus },
-          gear: { ...p.gear },
-          weapons: { ...p.weapons },
-          upgradeLevels: { ...p.upgradeLevels },
-          stats: { ...p.stats },
-          dashMaxCd: p.dashMaxCd,
-        },
-        loot: lootSnap,
-        airdrops: adSnap,
-        enemies: enemySnap,
-        // Preserve active Level-Up or Airdrop Crate modal choices across update/reload!
-        pendingModal:
-          (this.state === 'levelup' || this.pendingModalTimer > 0) && this.pendingChoices.length > 0
-            ? {
-                meta: this.pendingModalMeta,
-                choices: this.pendingChoices.map(({ def: _def, ...rest }) => rest),
-              }
-            : null,
-      };
-      localStorage.setItem(SESSION_KEY, JSON.stringify(payload));
-      return true;
-    } catch {
-      return false;
-    }
+  saveSession(autoResume = false): boolean {
+    return saveEngineSession(this, autoResume);
   }
 
-  getSavedSessionMeta() {
-    try {
-      const raw = localStorage.getItem(SESSION_KEY);
-      if (!raw) return null;
-      const data = JSON.parse(raw);
-      if (!data || data.v !== 1 || !data.player) return null;
-      if (Date.now() - (data.savedAt || 0) > 24 * 60 * 60 * 1000) {
-        this.clearSession();
-        return null;
-      }
-      return data;
-    } catch {
-      return null;
-    }
+  getSavedSessionMeta(): any | null {
+    return getSavedSessionMeta();
   }
 
-  clearSession() {
-    try {
-      localStorage.removeItem(SESSION_KEY);
-    } catch {
-      // Ignore storage errors
-    }
+  clearSession(): void {
+    clearSessionRaw();
   }
 
-  restoreSession(data, bannerText = '▶️ Đã khôi phục ván chơi trước!') {
-    if (!data || !data.player) return false;
-    this.sound.unlock();
-
-    this.enemyCount = 0;
-    this._kindAlive.fill(0);
-    this.bulletCount = 0;
-    this.gemCount = 0;
-    this.heartCount = 0;
-    this.particleCount = 0;
-    this.boltCount = 0;
-    this.lootCount = 0;
-    this.nearbyGunIdx = -1;
-    this.enemyOrbCount = 0;
-    this.meteorCount = 0;
-    this.eclipseFactor = 0;
-    this._lastCountdownSec = 0;
-    this.cb.onCountdown?.(null);
-    this.scene.background.copy(this._skyDay);
-    this.scene.fog.color.copy(this._fogDay);
-    this.world.hemi.intensity = 1.25;
-    this.world.sun.intensity = 1.35;
-    this.pendingChoices = [];
-    this.pendingModalMeta = null;
-    this.pendingModalTimer = 0;
-    this.levelUpFxTimer = 0;
-    this.levelUpCd = 0.8;
-    this.plane.active = false;
-    this.sound.stopPlaneLoop();
-    for (let i = 0; i < LIMITS.novas; i++) {
-      this.novas[i].active = false;
-      this.pools.novas[i].visible = false;
-    }
-    for (let i = 0; i < this.airdrops.length; i++) {
-      this.airdrops[i].active = false;
-      this.pools.airdrops[i].root.visible = false;
-    }
-    if (this.pools.levelUpFx) this.pools.levelUpFx.group.visible = false;
-
-    this.elapsed = Number(data.elapsed) || 0;
-    this.kills = Number(data.kills) || 0;
-    this.level = Math.max(1, Number(data.level) || 1);
-    this.xp = Math.max(0, Number(data.xp) || 0);
-    this.xpToNext = Math.max(85, Number(data.xpToNext) || this._calcXpToNext(this.level));
-    this.nextBossTime = Number(data.nextBossTime) || Math.ceil((this.elapsed + 1) / 60) * 60;
-    this.bossCountSpawned = Number(data.bossCountSpawned) || 0;
-    this.nextSuperBossTime = Number(data.nextSuperBossTime) || 360;
-    this.superBossCountSpawned = Number(data.superBossCountSpawned) || 0;
-    this.nextLegendTime = Number(data.nextLegendTime) || 450;
-    this.legendCountSpawned = Number(data.legendCountSpawned) || 0;
-    this.legendAlive = 0;
-    this.legendTotal = 0;
-    this.nextAirdropTime = Number(data.nextAirdropTime) || this.elapsed + 20;
-
-    this._resetPlayer();
-    const sp = data.player;
-    const p = this.player;
-    p.x = Number(sp.x) || 0;
-    p.z = Number(sp.z) || 0;
-    p.yaw = Number(sp.yaw) || 0;
-    p.facingX = Math.sin(p.yaw);
-    p.facingZ = Math.cos(p.yaw);
-    p.maxHp = Math.max(50, Number(sp.maxHp) || 100);
-    p.hp = Math.max(1, Math.min(p.maxHp, Number(sp.hp) || p.maxHp));
-    p.boostTimer = Math.max(0, Number(sp.boostTimer) || 0);
-    p.iFrames = 2.0; // Brief spawn shield so player never gets hit immediately on reload
-    if (sp.gun && GUNS[sp.gun.id]) {
-      p.gun = { id: sp.gun.id, tier: Math.min(RARITIES.length - 1, Math.max(0, sp.gun.tier || 0)), plus: sp.gun.plus || 0 };
-    }
-    if (sp.gunPlus) p.gunPlus = Object.assign(Object.create(null), sp.gunPlus);
-    if (sp.gear) Object.assign(p.gear, sp.gear);
-    if (sp.weapons) Object.assign(p.weapons, sp.weapons);
-    if (sp.upgradeLevels) p.upgradeLevels = Object.assign(Object.create(null), sp.upgradeLevels);
-    if (sp.stats) Object.assign(p.stats, sp.stats);
-    p.stats.lifesteal = Math.max(0, Math.min(0.05, Number(p.stats.lifesteal) || 0));
-    p.dashMaxCd = Math.max(0.65, Number(sp.dashMaxCd) || 2.2 * p.stats.cooldownMult);
-
-    if (Array.isArray(data.loot)) {
-      for (const row of data.loot) {
-        if (!Array.isArray(row) || row.length < 5) continue;
-        this._spawnLoot(row[0], row[1], Math.min(RARITIES.length - 1, row[2] || 0), row[3], row[4]);
-      }
-    }
-    if (Array.isArray(data.airdrops)) {
-      for (let i = 0; i < data.airdrops.length && i < this.airdrops.length; i++) {
-        const ad = data.airdrops[i];
-        this.airdrops[i].active = true;
-        this.airdrops[i].x = ad.x;
-        this.airdrops[i].z = ad.z;
-        this.airdrops[i].y = ad.y;
-        this.airdrops[i].landed = Boolean(ad.landed);
-      }
-    }
-    if (Array.isArray(data.enemies)) {
-      const savedBossCount = this.bossCountSpawned;
-      for (const row of data.enemies) {
-        if (!Array.isArray(row) || row.length < 6) continue;
-        const [kind, rawX, rawZ, hp, maxHp, bossTier] = row;
-        // Keep restored enemies at least 8.5 units away from player for a fair resume
-        let ex = rawX;
-        let ez = rawZ;
-        const dx = ex - p.x;
-        const dz = ez - p.z;
-        const d = Math.hypot(dx, dz);
-        if (d < 8.5) {
-          const a = d > 0.01 ? Math.atan2(dz, dx) : Math.random() * Math.PI * 2;
-          ex = p.x + Math.cos(a) * 9.0;
-          ez = p.z + Math.sin(a) * 9.0;
-        }
-        if (kind === ENEMY_KIND.BOSS) {
-          const e = this._spawnEnemy(kind, ex, ez, bossTier);
-          if (e) {
-            e.maxHp = Math.max(1, maxHp);
-            e.hp = Math.max(1, Math.min(e.maxHp, hp));
-            if (bossTier === SUPER_BOSS_IDX) {
-              const r = e.hp / e.maxHp;
-              e.superPhase = r <= 0.33 ? 3 : r <= 0.66 ? 2 : 1;
-            }
-          }
-          continue;
-        }
-        const e = this._spawnEnemy(kind, ex, ez);
-        if (e) {
-          e.maxHp = Math.max(1, maxHp);
-          e.hp = Math.max(1, Math.min(e.maxHp, hp));
-        }
-      }
-      this.bossCountSpawned = savedBossCount;
-    }
-
-    // Clear autoResume flag so subsequent manual refreshes land on Menu with "Tiếp tục" button
-    this.camPos.set(p.x, 21.8, p.z + 18.2);
-    this.lastTime = performance.now();
-
-    // Restore pending Level-Up or Airdrop Crate picker if the player reloaded mid-selection!
-    if (data.pendingModal && Array.isArray(data.pendingModal.choices) && data.pendingModal.choices.length > 0) {
-      const restored = data.pendingModal.choices
-        .map((c) => {
-          if (c.crateKind || c.id === 'heal_fallback') return c;
-          const def = UPGRADES.find((u) => u.id === c.id);
-          return def ? { ...c, def } : null;
-        })
-        .filter(Boolean);
-      if (restored.length > 0) {
-        this.pendingChoices = restored;
-        this.pendingModalMeta = data.pendingModal.meta || null;
-        this.state = 'levelup';
-        this.saveSession(false);
-        this._syncInstances();
-        this.cb.onStateChange?.('levelup');
-        this.cb.onLevelUp?.(this.pendingChoices, this.pendingModalMeta);
-        this.cb.onBanner?.(bannerText);
-        this._emitHud(true);
-        return true;
-      }
-    }
-
-    this.state = 'playing';
-    this.saveSession(false);
-    this._syncInstances();
-    this.cb.onStateChange?.('playing');
-    this.cb.onBanner?.(bannerText);
-    this._emitHud(true);
-    return true;
+  restoreSession(data: any, bannerText = '▶️ Đã khôi phục ván chơi trước!'): boolean {
+    return restoreEngineSession(this, data, bannerText);
   }
 
-  /**
-   * Renders crisp, transparent-background 3D thumbnails of all 8 guns and 5 Boss tiers
-   * once lazily (cached in memory) by reusing the existing WebGLRenderer via a temporary
-   * WebGLRenderTarget — zero extra WebGL context, zero external image assets, zero flicker.
-   */
-  getArmoryPreviews() {
-    if (this._armoryPreviews) return this._armoryPreviews;
-
-    const r = this.renderer;
-    const prevTarget = r.getRenderTarget();
-    const prevClearColor = new THREE.Color();
-    r.getClearColor(prevClearColor);
-    const prevClearAlpha = r.getClearAlpha();
-    const prevAutoClear = r.autoClear;
-    r.autoClear = true;
-
-    const srgbLut = new Uint8ClampedArray(256);
-    for (let i = 0; i < 256; i++) {
-      srgbLut[i] = Math.min(255, Math.round(Math.pow(i / 255, 1 / 2.2) * 255));
+  getArmoryPreviews(): ArmoryPreviews {
+    if (!this._armoryPreviews) {
+      this._armoryPreviews = renderArmoryPreviews(this);
     }
-
-    const pScene = new THREE.Scene();
-    const hemi = new THREE.HemisphereLight(0xf0f9ff, 0x334155, 1.55);
-    const key = new THREE.DirectionalLight(0xfff7ed, 1.85);
-    key.position.set(4, 6, 5);
-    const rim = new THREE.DirectionalLight(0x38bdf8, 0.75);
-    rim.position.set(-4, 2, -3);
-    pScene.add(hemi, key, rim);
-
-    const capture = (mesh, w, h, distMult = 1.95, rotX = 0.22, rotY = -0.78, rotZ = 0.1) => {
-      const rt = new THREE.WebGLRenderTarget(w, h, {
-        minFilter: THREE.LinearFilter,
-        magFilter: THREE.LinearFilter,
-        format: THREE.RGBAFormat,
-        type: THREE.UnsignedByteType,
-      });
-      const box = new THREE.Box3().setFromObject(mesh);
-      const center = new THREE.Vector3();
-      const size = new THREE.Vector3();
-      box.getCenter(center);
-      box.getSize(size);
-      const maxDim = Math.max(size.x, size.y, size.z, 0.5);
-
-      const pivot = new THREE.Group();
-      mesh.position.copy(center).negate();
-      pivot.add(mesh);
-      pivot.rotation.set(rotX, rotY, rotZ);
-      pScene.add(pivot);
-
-      const cam = new THREE.PerspectiveCamera(32, w / h, 0.1, 40);
-      cam.position.set(0, maxDim * 0.14, maxDim * distMult);
-      cam.lookAt(0, 0, 0);
-
-      r.setRenderTarget(rt);
-      r.setClearColor(0x000000, 0);
-      r.clear();
-      r.render(pScene, cam);
-
-      const pixels = new Uint8Array(w * h * 4);
-      r.readRenderTargetPixels(rt, 0, 0, w, h, pixels);
-      pScene.remove(pivot);
-      rt.dispose();
-
-      const c = document.createElement('canvas');
-      c.width = w;
-      c.height = h;
-      const ctx = c.getContext('2d');
-      const img = ctx.createImageData(w, h);
-      const dst = img.data;
-      // Flip vertically & convert linear -> sRGB
-      for (let y = 0; y < h; y++) {
-        const srcRow = (h - 1 - y) * w * 4;
-        const dstRow = y * w * 4;
-        for (let x = 0; x < w * 4; x += 4) {
-          dst[dstRow + x] = srgbLut[pixels[srcRow + x]];
-          dst[dstRow + x + 1] = srgbLut[pixels[srcRow + x + 1]];
-          dst[dstRow + x + 2] = srgbLut[pixels[srcRow + x + 2]];
-          dst[dstRow + x + 3] = pixels[srcRow + x + 3];
-        }
-      }
-      ctx.putImageData(img, 0, 0);
-      return c.toDataURL('image/png');
-    };
-
-    const gunMat = new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true, flatShading: true });
-    const guns = {};
-    for (const id of GUN_IDS) {
-      const geo = this.playerMesh.userData.gunModels.geos[id];
-      const m = new THREE.Mesh(geo, gunMat);
-      guns[id] = capture(m, 340, 180, 1.12, 0.14, Math.PI * 0.42, 0.12);
-    }
-    gunMat.dispose();
-
-    const bossGeo = this.pools.enemies[ENEMY_KIND.BOSS].geometry;
-    const bosses = BOSS_TIERS.map((bt) => {
-      const bm = new THREE.MeshLambertMaterial({ color: bt.color, vertexColors: true, flatShading: true });
-      const m = new THREE.Mesh(bossGeo, bm);
-      const url = capture(m, 260, 260, 2.05, 0.14, 0.42, 0);
-      bm.dispose();
-      return url;
-    });
-
-    // Guide previews: hero, enemies, pickups, airdrop crate & cargo plane (all real 3D renders!)
-    const capVColor = (geo, tintHex, w, h, dist, rx, ry, rz = 0) => {
-      const m = new THREE.MeshLambertMaterial({ color: tintHex, vertexColors: true, flatShading: true });
-      const url = capture(new THREE.Mesh(geo, m), w, h, dist, rx, ry, rz);
-      m.dispose();
-      return url;
-    };
-
-    const tmpHero = buildPlayerMesh();
-    tmpHero.userData.muzzleFlash.visible = false;
-    tmpHero.userData.headPivot.rotation.x = -0.1;
-    const heroUrl = capture(tmpHero, 240, 260, 2.25, 0.16, 0.38, 0);
-    tmpHero.userData.dispose();
-
-    const gemMat = new THREE.MeshLambertMaterial({ color: 0x22d3ee, emissive: 0x0e7490, flatShading: true });
-    const gemUrl = capture(new THREE.Mesh(this.pools.gems.geometry, gemMat), 180, 180, 2.15, 0.25, 0.45, 0.1);
-    gemMat.dispose();
-
-    // Red-and-blue PUBG Airdrop crate preview (reusing crate geometries)
-    const adGroup = new THREE.Group();
-    const adRed = new THREE.MeshLambertMaterial({ color: 0xdc2626, flatShading: true });
-    const adBlue = new THREE.MeshLambertMaterial({ color: 0x1d4ed8, flatShading: true });
-    const adChute = new THREE.MeshLambertMaterial({ color: 0xf8fafc, flatShading: true, side: THREE.DoubleSide });
-    const adBoxG = new THREE.BoxGeometry(1.7, 1.35, 1.7);
-    adBoxG.translate(0, 0.68, 0);
-    const adLidG = new THREE.BoxGeometry(1.82, 0.32, 1.82);
-    adLidG.translate(0, 1.36, 0);
-    const adChuteG = new THREE.SphereGeometry(2.0, 8, 5, 0, Math.PI * 2, 0, Math.PI * 0.5);
-    adChuteG.translate(0, 3.0, 0);
-    adGroup.add(new THREE.Mesh(adBoxG, adRed), new THREE.Mesh(adLidG, adBlue), new THREE.Mesh(adChuteG, adChute));
-    const airdropUrl = capture(adGroup, 220, 240, 2.25, 0.18, 0.55, 0.08);
-    adBoxG.dispose();
-    adLidG.dispose();
-    adChuteG.dispose();
-    adRed.dispose();
-    adBlue.dispose();
-    adChute.dispose();
-
-    const guide = {
-      hero: heroUrl,
-      gem: gemUrl,
-      medkit: capVColor(this.pools.lootMedkits.geometry, 0xffffff, 180, 180, 2.05, 0.36, 0.52, 0),
-      vest: capVColor(this.pools.lootVests.geometry, 0xa855f7, 180, 180, 2.15, 0.2, 0.42, 0),
-      scope: capVColor(this.pools.lootScopes.geometry, 0xf59e0b, 180, 180, 1.9, 0.26, 0.72, 0.1),
-      att: capVColor(this.pools.lootAtts.geometry, 0x3b82f6, 180, 180, 2.15, 0.24, 0.55, 0.18),
-      slime: capVColor(this.pools.enemies[ENEMY_KIND.SLIME].geometry, ENEMY_STATS[0].color, 180, 180, 2.0, 0.24, 0.38, 0),
-      bat: capVColor(this.pools.enemies[ENEMY_KIND.BAT].geometry, ENEMY_STATS[1].color, 180, 180, 2.0, 0.26, 0.42, 0.08),
-      golem: capVColor(this.pools.enemies[ENEMY_KIND.GOLEM].geometry, ENEMY_STATS[2].color, 180, 180, 2.1, 0.18, 0.4, 0),
-      airdrop: airdropUrl,
-      plane: capVColor(this.pools.planeMesh.geometry, 0xffffff, 260, 160, 1.55, 0.36, 0.65, -0.14),
-    };
-
-    r.setRenderTarget(prevTarget);
-    r.setClearColor(prevClearColor, prevClearAlpha);
-    r.autoClear = prevAutoClear;
-
-    this._armoryPreviews = { guns, bosses, guide };
     return this._armoryPreviews;
   }
 

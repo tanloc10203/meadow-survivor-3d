@@ -3,7 +3,7 @@
 ![Meadowfall](public/og-thumb.png)
 
 > **Chơi ngay:** https://meadow.tanloc.online  
-> **Phiên bản hiện tại:** `v1.0.20` · **Công nghệ:** Vite 8 + Three.js 0.187 (Zero-asset procedural WebGL & Web Audio)
+> **Phiên bản hiện tại:** `v1.0.21` · **Công nghệ:** TypeScript + Vite 8 + Three.js 0.187 (Zero-asset procedural WebGL & Web Audio)
 
 **Meadowfall** là game bắn quái sinh tồn 3D low-poly trên trình duyệt, kết hợp nhịp độ **Vampire Survivors** với cơ chế **lút súng, phụ kiện & săn Thùng Thính kiểu PUBG** — được tối ưu GPU triệt để để chạy mượt **60 FPS** chỉ với **~19–30 draw calls**.
 
@@ -79,25 +79,47 @@ Mỗi Boss có vòng báo màu riêng, tăng mạnh máu & sát thương về sa
 ```text
 meadow-survivor-3d/
 ├── .github/workflows/deploy.yml   # CI/CD tự động deploy
+├── api/
+│   └── visits.js                  # Vercel Serverless API đếm lượt truy cập (/api/visits)
 ├── public/og-thumb.png            # Ảnh Open Graph (1200×630)
 ├── scripts/release.mjs            # Script tăng patch version, build & deploy Vercel
 ├── src/
-│   ├── main.js                    # Khởi tạo UI, HUD, Armory, Guide, Changelogs, auto-update
+│   ├── main.ts                    # Composition root siêu gọn kết nối Engine & UI
 │   ├── style.css                  # Giao diện HUD, modal & animations
-│   └── game/
-│       ├── config.js              # Giới hạn pool, preset đồ họa, chỉ số quái & 10 nâng cấp
-│       ├── lootConfig.js          # 8 khẩu súng, 5 phụ kiện, 5 độ hiếm & 6 bậc Boss (kèm kỹ năng)
-│       ├── engine.js              # Vòng lặp game, AI Boss, vật lý, save/resume, render preview 3D
-│       ├── pools.js               # Khởi tạo InstancedMesh & geometry 3D low-poly
-│       ├── world.js               # Đấu trường thảo nguyên, vật cản, ánh sáng & Nhật Thực
-│       ├── audio.js               # Bộ tổng hợp âm thanh Web Audio API (SFX & đếm ngược)
-│       ├── spatialHash.js         # Phân vùng không gian 2D O(1)
-│       ├── storage.js             # Lưu kỷ lục, cài đặt & phiên chơi (localStorage)
-│       ├── textures.js            # Sinh texture procedural (cỏ, thanh máu MOBA)
-│       └── changelog.js           # Lịch sử cập nhật hiển thị trong game
+│   ├── vite-env.d.ts              # Khai báo global Vite & debug handle
+│   ├── types/
+│   │   └── game.ts                # Toàn bộ TypeScript interfaces dùng chung
+│   ├── game/                      # Tầng Logic & 3D Engine thuần (không đụng DOM)
+│   │   ├── config.ts              # Giới hạn pool, preset đồ họa, chỉ số quái & 10 nâng cấp
+│   │   ├── lootConfig.ts          # 8 khẩu súng, 5 phụ kiện, 5 độ hiếm & 6 bậc Boss
+│   │   ├── combatMath.ts          # Công thức sát thương, DPS, XP lên cấp
+│   │   ├── bossAi.ts              # Bộ chiêu thức 6 Boss, 3 pha Siêu Boss & Nhật Thực
+│   │   ├── minimap.ts             # Vẽ bản đồ radar 2D & bản đồ chiến thuật phóng to
+│   │   ├── session.ts             # Lưu & khôi phục phiên chơi (kể cả thẻ đang chọn)
+│   │   ├── storage.ts             # Wrapper localStorage an toàn
+│   │   ├── armoryPreview.ts       # Studio WebGL offscreen render ảnh 3D cho Kho súng & Hướng dẫn
+│   │   ├── engine.ts              # Vòng lặp game chính, di chuyển, vũ khí & sync GPU
+│   │   ├── pools.ts               # InstancedMesh pools, mô hình 3D & thanh máu trên đầu
+│   │   ├── world.ts               # Đấu trường thảo nguyên, vật cản & ánh sáng
+│   │   ├── audio.ts               # Bộ tổng hợp âm thanh Web Audio API
+│   │   ├── spatialHash.ts         # Phân vùng không gian 2D O(1)
+│   │   ├── textures.ts            # Sinh texture procedural (cỏ, vòng sóng, bóng)
+│   │   └── changelog.ts           # Dữ liệu lịch sử cập nhật
+│   └── ui/                        # Tầng Giao diện & Component dùng chung
+│       ├── components/
+│       │   ├── dom.ts             # Modal controller, Rack list 2 cột, Stat bar, Card dùng chung
+│       │   └── floatPool.ts       # Pool 12 nhãn bay "+XP / +HP / -DMG" zero-GC
+│       ├── hud.ts                 # Bộ điều khiển HUD trong trận & bảng chọn nâng cấp
+│       ├── armoryModal.ts         # Modal Kho súng & Hồ sơ Boss 3D
+│       ├── changelogModal.ts      # Modal Nhật ký cập nhật 2 cột
+│       ├── guideModal.ts          # Modal Hướng dẫn chơi 4 bước minh họa 3D
+│       ├── updateService.ts       # Tự kiểm tra /version.json & tải lại giữ phiên chơi
+│       ├── visitCounter.ts        # Hiển thị tổng lượt truy cập website
+│       └── touchInput.ts          # Joystick ảo & nút Dash cho thiết bị cảm ứng
 ├── index.html
 ├── package.json
-├── vercel.json                    # Header no-store cho /version.json
+├── tsconfig.json
+├── vercel.json                    # Header no-store cho /version.json & /api/*
 └── vite.config.js                 # Plugin tự xuất dist/version.json khi build
 ```
 

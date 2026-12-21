@@ -1,0 +1,41 @@
+import { ATTACHMENTS, GUNS, RARITIES } from './lootConfig';
+import type { CombatSummary, PlayerState } from '../types/game';
+
+export const WEAPON_ORB_COUNTS = [2, 3, 4, 5, 6, 8] as const;
+export const WEAPON_BOLT_COUNTS = [1, 2, 2, 3, 3, 5] as const;
+
+export function calcXpToNext(level: number): number {
+  return Math.round(85 + (level - 1) * 80 + Math.pow(level - 1, 1.82) * 20);
+}
+
+export function computeCombatSummary(p: PlayerState, level: number): CombatSummary {
+  const gun = GUNS[p.gun.id] || GUNS.m416;
+  const rar = RARITIES[p.gun.tier] || RARITIES[0];
+  const lvIdx = Math.min(Math.max(0, p.weapons.bow - 1), 5);
+  const lvDmg = [1.0, 1.18, 1.22, 1.28, 1.62, 1.75][lvIdx];
+  const lvRate = [1.0, 1.0, 1.18, 1.18, 1.35, 1.4][lvIdx];
+  const lvExtra = [0, 1, 1, 2, 2, 3][lvIdx];
+  const lvPierce = [0, 0, 0, 1, 1, 2][lvIdx];
+
+  const muzDmg = p.gear.muzzle >= 0 ? 1 + (ATTACHMENTS.muzzle.dmgBonus?.[p.gear.muzzle] ?? 0) : 1;
+  const magRate = p.gear.mag >= 0 ? 1 + (ATTACHMENTS.mag.rateBonus?.[p.gear.mag] ?? 0) : 1;
+  const magExtra = p.gear.mag >= 0 ? ATTACHMENTS.mag.extraPellets?.[p.gear.mag] ?? 0 : 0;
+  const scpCrit = p.gear.scope >= 0 ? ATTACHMENTS.scope.critChance?.[p.gear.scope] ?? 0 : 0;
+  const apPierce = p.gear.ap >= 0 ? ATTACHMENTS.ap.pierceBonus?.[p.gear.ap] ?? 0 : 0;
+  const vestRed = p.gear.vest >= 0 ? ATTACHMENTS.vest.reduction?.[p.gear.vest] ?? 0 : 0;
+  const levelCrit = Math.min(0.25, Math.floor((level - 1) / 2) * 0.01);
+
+  const plusDmg = 1 + (p.gun.plus || 0) * 0.12;
+  const plusRate = 1 + (p.gun.plus || 0) * 0.05;
+  const gunDmg = Math.round(gun.damage * rar.dmgMult * lvDmg * muzDmg * plusDmg * p.stats.damageMult);
+  const dmgBonusPct = Math.round((lvDmg * muzDmg * plusDmg * p.stats.damageMult - 1) * 100);
+  const rateBonusPct = Math.round(((rar.rateMult * lvRate * magRate * plusRate) / p.stats.cooldownMult - 1) * 100);
+  const extraPellets = lvExtra + magExtra;
+  const critPct = Math.round(Math.min(1, gun.critBonus + levelCrit + scpCrit) * 100);
+  const pierce = gun.pierce + lvPierce + apPierce;
+  const armorPct = Math.round(vestRed * 100);
+  const cdrPct = Math.round((1 - p.stats.cooldownMult) * 100);
+  const lifestealPct = Math.round((p.stats.lifesteal || 0) * 100);
+
+  return { gunDmg, dmgBonusPct, rateBonusPct, extraPellets, critPct, pierce, armorPct, cdrPct, lifestealPct };
+}

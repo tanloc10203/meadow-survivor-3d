@@ -1,13 +1,25 @@
+import type { ChangelogEntry } from '../types/game';
+
 /**
  * Concise, scannable Patch Notes (newest first).
  * Types: 'new' | 'balance' | 'fix'
  */
-export const CHANGELOG = [
+export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.0.21',
+    date: '21/12/2026',
+    title: 'Chuyển toàn bộ sang TypeScript & Kiến trúc Clean Code',
+    latest: true,
+    items: [
+      { type: 'new', text: 'Chuyển đổi 100% mã nguồn sang TypeScript kèm hệ thống kiểu dùng chung (src/types/game.ts) và kiểm tra kiểu tsc --noEmit (0 lỗi).' },
+      { type: 'fix', text: 'Tách biệt hoàn toàn tầng Logic Game (engine, bossAi, combatMath, minimap, session, storage, armoryPreview) khỏi tầng Giao diện UI (hud, armoryModal, changelogModal, guideModal, updateService, visitCounter, touchInput).' },
+      { type: 'new', text: 'Tách các component UI dùng chung (createModalController, renderRackList, statBarHtml, guideItemCardHtml, createFloatPool) giúp code gọn, dễ bảo trì và mở rộng — giữ nguyên 19 draw calls · 60 FPS.' },
+    ],
+  },
   {
     version: '1.0.20',
     date: '21/12/2026',
     title: 'Tách biệt Ngọc XP khỏi hoa cỏ & tinh gọn giao diện HUD',
-    latest: true,
     items: [
       { type: 'new', text: 'Thiết kế lại Ngọc XP thành tinh thể phát sáng kèm vòng năng lượng xoay (Xanh neon / Vàng rực / Tím neon) — nổi bật tức thì, không còn lẫn với hoa trang trí trên cỏ.' },
       { type: 'fix', text: 'Chuyển hoa trang trí trên thảm cỏ sang cánh hoa phẳng sát đất với tông màu dịu nhẹ (bỏ màu xanh/tím gây nhầm lẫn và giảm số lượng cho thoáng sân).' },

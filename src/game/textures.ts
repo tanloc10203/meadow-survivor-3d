@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-function mulberry32(seed) {
+function mulberry32(seed: number): () => number {
   let a = seed >>> 0;
   return () => {
     a |= 0;
@@ -11,21 +11,17 @@ function mulberry32(seed) {
   };
 }
 
-/**
- * Tileable 256x256 stylized grass texture generated once on startup.
- */
-export function createGrassTexture() {
+export function createGrassTexture(): THREE.CanvasTexture {
   const size = 256;
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = size;
-  const ctx = canvas.getContext('2d');
+  const ctx = canvas.getContext('2d')!;
   const rand = mulberry32(42);
 
   ctx.fillStyle = '#79c455';
   ctx.fillRect(0, 0, size, size);
 
-  // Soft sunlit & shaded patches wrapped across edges for seamless tiling
   const patchColors = ['rgba(146, 214, 96, 0.28)', 'rgba(92, 166, 63, 0.24)', 'rgba(116, 194, 78, 0.22)'];
   for (let i = 0; i < 65; i++) {
     const x = rand() * size;
@@ -42,7 +38,6 @@ export function createGrassTexture() {
     }
   }
 
-  // Crisp painterly grass flecks
   for (let i = 0; i < 520; i++) {
     const x = rand() * size;
     const y = rand() * size;
@@ -64,16 +59,12 @@ export function createGrassTexture() {
   return tex;
 }
 
-/**
- * Tiny 64x64 soft contact shadow (tinted dark forest green for cohesive daylight look).
- * Replaces expensive dynamic shadow maps at ~10x lower GPU cost.
- */
-export function createBlobShadowTexture() {
+export function createBlobShadowTexture(): THREE.CanvasTexture {
   const size = 64;
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = size;
-  const ctx = canvas.getContext('2d');
+  const ctx = canvas.getContext('2d')!;
   const half = size / 2;
 
   const grad = ctx.createRadialGradient(half, half, 4, half, half, half - 1);
@@ -90,15 +81,12 @@ export function createBlobShadowTexture() {
   return tex;
 }
 
-/**
- * Crisp shockwave ring texture for Nova blasts and arena center accents.
- */
-export function createRingTexture() {
+export function createRingTexture(): THREE.CanvasTexture {
   const size = 128;
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = size;
-  const ctx = canvas.getContext('2d');
+  const ctx = canvas.getContext('2d')!;
   const half = size / 2;
 
   const grad = ctx.createRadialGradient(half, half, half * 0.45, half, half, half - 1);
@@ -117,26 +105,21 @@ export function createRingTexture() {
   return tex;
 }
 
-/**
- * Stone courtyard landmark disc at (0, 0) so players keep spatial orientation.
- */
-export function createSanctuaryDiscTexture() {
+export function createSanctuaryDiscTexture(): THREE.CanvasTexture {
   const size = 256;
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = size;
-  const ctx = canvas.getContext('2d');
+  const ctx = canvas.getContext('2d')!;
   const c = size / 2;
 
   ctx.clearRect(0, 0, size, size);
 
-  // Outer warm stone pad
   ctx.fillStyle = 'rgba(218, 211, 184, 0.78)';
   ctx.beginPath();
   ctx.arc(c, c, 120, 0, Math.PI * 2);
   ctx.fill();
 
-  // Inner carved ring
   ctx.strokeStyle = 'rgba(138, 146, 132, 0.55)';
   ctx.lineWidth = 6;
   ctx.beginPath();
@@ -148,7 +131,6 @@ export function createSanctuaryDiscTexture() {
   ctx.arc(c, c, 64, 0, Math.PI * 2);
   ctx.stroke();
 
-  // Compass / slab lines
   ctx.strokeStyle = 'rgba(138, 146, 132, 0.42)';
   ctx.lineWidth = 3;
   for (let i = 0; i < 8; i++) {
@@ -159,7 +141,6 @@ export function createSanctuaryDiscTexture() {
     ctx.stroke();
   }
 
-  // Soft mossy center emblem
   ctx.fillStyle = 'rgba(121, 186, 98, 0.25)';
   ctx.beginPath();
   ctx.arc(c, c, 28, 0, Math.PI * 2);

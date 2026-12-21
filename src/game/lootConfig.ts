@@ -1,8 +1,10 @@
+import type { AttachmentDef, AttachmentId, BossTierDef, GunDef, GunId, RarityDef } from '../types/game';
+
 /**
  * PUBG-inspired guns (8 diverse models), 5 rarities, attachments,
  * and evolving Boss tiers with transparent probabilistic drop tables.
  */
-export const RARITIES = [
+export const RARITIES: RarityDef[] = [
   { id: 0, key: 'common', name: 'Thường', hex: 0x22c55e, css: '#22c55e', dmgMult: 1.0, rateMult: 1.0, badge: 'Lv.1' },
   { id: 1, key: 'rare', name: 'Hiếm', hex: 0x3b82f6, css: '#3b82f6', dmgMult: 1.28, rateMult: 1.1, badge: 'Lv.2' },
   { id: 2, key: 'epic', name: 'Sử Thi', hex: 0xa855f7, css: '#a855f7', dmgMult: 1.62, rateMult: 1.2, badge: 'Lv.3' },
@@ -10,7 +12,7 @@ export const RARITIES = [
   { id: 4, key: 'mythic', name: 'Thần Thoại', hex: 0xef4444, css: '#ef4444', dmgMult: 2.75, rateMult: 1.45, badge: 'THẦN' },
 ];
 
-export const GUNS = {
+export const GUNS: Record<GunId, GunDef> = {
   m416: {
     id: 'm416',
     name: 'M416',
@@ -157,14 +159,14 @@ export const GUNS = {
   },
 };
 
-export const GUN_IDS = Object.keys(GUNS);
+export const GUN_IDS = Object.keys(GUNS) as GunId[];
 
 /**
  * Evolving Boss tiers spawned every 60 seconds.
  * Stronger bosses are larger, recolored, tougher, and have higher (but never guaranteed 100%)
  * gun drop rates & better rarity odds.
  */
-export const BOSS_TIERS = [
+export const BOSS_TIERS: BossTierDef[] = [
   {
     tier: 1,
     roman: 'I',
@@ -291,7 +293,7 @@ export const BOSS_TIERS = [
   },
 ];
 
-export const ATTACHMENTS = {
+export const ATTACHMENTS: Record<AttachmentId, AttachmentDef> = {
   muzzle: {
     id: 'muzzle',
     name: 'Nòng giảm giật',
@@ -348,9 +350,9 @@ export const ATTACHMENTS = {
   },
 };
 
-export const ATTACHMENT_IDS = ['muzzle', 'mag', 'scope', 'ap', 'vest'];
+export const ATTACHMENT_IDS: AttachmentId[] = ['muzzle', 'mag', 'scope', 'ap', 'vest'];
 
-export function rollWeightedIndex(weights) {
+export function rollWeightedIndex(weights: number[]): number {
   let total = 0;
   for (let i = 0; i < weights.length; i++) total += weights[i];
   if (total <= 0) return 0;
@@ -362,15 +364,15 @@ export function rollWeightedIndex(weights) {
   return weights.length - 1;
 }
 
-export function rollWeightedKey(weightMap) {
-  const keys = Object.keys(weightMap);
+export function rollWeightedKey<K extends string>(weightMap: Record<K, number>): K {
+  const keys = Object.keys(weightMap) as K[];
   const vals = keys.map((k) => weightMap[k]);
   return keys[rollWeightedIndex(vals)];
 }
 
-export function rollRarity(minTier = 0, maxTier = 4) {
+export function rollRarity(minTier = 0, maxTier = 4): number {
   const weights = [50, 30, 14, 5, 1];
-  const slice = [];
+  const slice: number[] = [];
   for (let i = minTier; i <= maxTier; i++) slice.push(weights[i] || 0);
   return minTier + rollWeightedIndex(slice);
 }

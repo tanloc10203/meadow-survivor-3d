@@ -1,0 +1,265 @@
+import './style.css';
+import { GameEngine } from './game/engine';
+import type { GameState, QualityId } from './types/game';
+import { $, formatTime } from './ui/components/dom';
+import { createHudController } from './ui/hud';
+import { createArmoryModal } from './ui/armoryModal';
+import { createChangelogModal } from './ui/changelogModal';
+import { createGuideModal } from './ui/guideModal';
+import { createUpdateService } from './ui/updateService';
+import { initVisitCounter } from './ui/visitCounter';
+import { bindTouchControls } from './ui/touchInput';
+
+const QUALITY_ORDER: QualityId[] = ['low', 'medium', 'high'];
+const isTouchDevice = window.matchMedia('(pointer: coarse)').matches;
+
+const RAW_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '1.0.0';
+const APP_VERSION = `v${RAW_VERSION}`;
+
+const canvas = $<HTMLCanvasElement>('game-canvas');
+const overlayMenu = $('overlay-menu');
+const btnContinue = $('btn-continue');
+const btnPlay = $('btn-play');
+const btnGuide = $('btn-guide');
+const btnGuidePause = $('btn-guide-pause');
+const btnArmory = $('btn-armory');
+const btnChangelog = $('btn-changelog');
+const btnResume = $('btn-resume');
+const btnRestartPause = $('btn-restart-pause');
+const btnRestart = $('btn-restart');
+const btnPerf = $('btn-perf');
+const btnMute = $('btn-mute');
+const btnPause = $('btn-pause');
+const pickupPrompt = $('pickup-prompt');
+
+$('version-tag').textContent = APP_VERSION;
+$('menu-eyebrow').textContent = `THREE.JS · INSTANCED 3D · ${APP_VERSION}`;
+$('pause-version').textContent = `Meadowfall ${APP_VERSION}`;
+
+// Public website visit counter
+initVisitCounter();
+
+let engine!: GameEngine;
+let armoryModal: ReturnType<typeof createArmoryModal>;
+let changelogModal: ReturnType<typeof createChangelogModal>;
+let guideModal: ReturnType<typeof createGuideModal>;
+
+const syncMenuVisibility = () => {
+  if (engine && engine.state === 'menu') {
+    const anyModalOpen = Boolean(armoryModal?.isOpen() || changelogModal?.isOpen() || guideModal?.isOpen());
+    overlayMenu.classList.toggle('hidden', anyModalOpen);
+  }
+};
+
+const hud = createHudController(
+  () => engine,
+  isTouchDevice,
+  (state: GameState) => {
+    if (state !== 'menu' && armoryModal?.isOpen()) armoryModal.setOpen(false);
+    if (state !== 'menu' && changelogModal?.isOpen()) changelogModal.setOpen(false);
+    if (state !== 'menu' && state !== 'paused' && guideModal?.isOpen()) guideModal.setOpen(false);
+  }
+);
+
+engine = new GameEngine(canvas, hud.callbacks);
+
+armoryModal = createArmoryModal(engine, syncMenuVisibility);
+changelogModal = createChangelogModal(engine, syncMenuVisibility);
+guideModal = createGuideModal(engine, syncMenuVisibility);
+
+hud.syncQualityButtons(engine.preset.id);
+hud.updateMuteIcon(engine.sound.muted);
+
+// Live version update detector & reload-with-save service
+const updateService = createUpdateService(
+  RAW_VERSION,
+  APP_VERSION,
+  () => engine,
+  () => changelogModal.setOpen(true)
+);
+
+// Auto-save active session on exit (unless reloading via the Update button)
+const persistOnExit = () => {
+  if (updateService.isUpdatingReload()) return;
+  if (engine.state === 'playing' || engine.state === 'paused' || engine.state === 'levelup') {
+    engine.saveSession(false);
+  }
+};
+window.addEventListener('beforeunload', persistOnExit);
+window.addEventListener('pagehide', persistOnExit);
+
+// Auto-resume after update reload, or show Continue button on menu
+const initialSaved = engine.getSavedSessionMeta();
+if (initialSaved) {
+  if (initialSaved.autoResume) {
+    engine.restoreSession(
+      initialSaved,
+      `🚀 Đã cập nhật ${APP_VERSION} — chạm hoặc bấm phím bất kỳ để bật âm thanh!`
+    );
+  } else {
+    btnContinue.classList.remove('hidden');
+    btnContinue.textContent = `▶️ Tiếp tục (Lv.${initialSaved.level} · ${formatTime(initialSaved.elapsed)})`;
+  }
+}
+
+// Primary menu & HUD buttons
+btnContinue.addEventListener('click', () => {
+  const saved = engine.getSavedSessionMeta();
+  if (saved) engine.restoreSession(saved);
+});
+btnPlay.addEventListener('click', () => engine.startGame());
+btnResume.addEventListener('click', () => engine.resume());
+btnRestartPause.addEventListener('click', () => engine.startGame());
+btnRestart.addEventListener('click', () => engine.startGame());
+btnPause.addEventListener('click', () => engine.togglePause());
+pickupPrompt.addEventListener('click', () => engine.interactLoot());
+btnPerf.addEventListener('click', () => hud.togglePerf());
+
+btnMute.addEventListener('click', () => {
+  const muted = engine.toggleMute();
+  hud.updateMuteIcon(muted);
+  btnMute.blur();
+  if (!muted && engine.sound.ctx && engine.sound.ctx.state !== 'running') {
+    engine.sound.ctx.resume().then(() => engine.sound.click()).catch(() => {});
+  }
+});
+
+btnArmory.addEventListener('click', () => {
+  engine.sound.unlock(true);
+  engine.sound.click();
+  armoryModal.setOpen(true);
+});
+
+btnChangelog.addEventListener('click', () => {
+  engine.sound.unlock(true);
+  engine.sound.click();
+  changelogModal.setOpen(true);
+});
+
+btnGuide.addEventListener('click', () => {
+  engine.sound.unlock(true);
+  engine.sound.click();
+  guideModal.openAt(0);
+});
+
+btnGuidePause.addEventListener('click', () => {
+  engine.sound.click();
+  guideModal.openAt(0);
+});
+
+document.querySelectorAll<HTMLButtonElement>('[data-quality]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const q = btn.dataset.quality as QualityId;
+    engine.setQuality(q);
+    hud.syncQualityButtons(q);
+  });
+});
+
+// Global Web Audio unlock on first gesture & tab return
+const unlockAudioOnGesture = () => engine.sound.unlock(true);
+window.addEventListener('pointerdown', unlockAudioOnGesture, { capture: true, passive: true });
+window.addEventListener('touchstart', unlockAudioOnGesture, { capture: true, passive: true });
+window.addEventListener('keydown', unlockAudioOnGesture, { capture: true, passive: true });
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && !engine.sound.muted && engine.sound.ctx && engine.sound.ctx.state !== 'running') {
+    engine.sound.ctx.resume().catch(() => {});
+  }
+});
+
+// Keyboard navigation for menus, modals, map, level-up & crate pickers
+const cycleQuality = (dir: number) => {
+  const cur = QUALITY_ORDER.indexOf(engine.preset.id);
+  const next = QUALITY_ORDER[(cur + dir + QUALITY_ORDER.length) % QUALITY_ORDER.length];
+  engine.setQuality(next);
+  hud.syncQualityButtons(next);
+};
+
+window.addEventListener('keydown', (e) => {
+  if (e.repeat) return;
+  const code = e.code;
+  const st = engine.state;
+
+  if (st === 'playing') {
+    if (code === 'KeyM' || code === 'Tab') {
+      e.preventDefault();
+      engine.sound.click();
+      hud.setMapOpen(!hud.isMapOpen());
+    }
+    return;
+  }
+
+  if (st === 'levelup') {
+    if (code === 'ArrowLeft' || code === 'KeyA') {
+      e.preventDefault();
+      engine.sound.click();
+      hud.selectCard(hud.getSelectedCard() - 1);
+    } else if (code === 'ArrowRight' || code === 'KeyD') {
+      e.preventDefault();
+      engine.sound.click();
+      hud.selectCard(hud.getSelectedCard() + 1);
+    } else if (code === 'Enter' || code === 'Space') {
+      e.preventDefault();
+      engine.chooseUpgrade(hud.getSelectedCard());
+    } else if (code === 'Digit1') {
+      engine.chooseUpgrade(0);
+    } else if (code === 'Digit2') {
+      engine.chooseUpgrade(1);
+    } else if (code === 'Digit3') {
+      engine.chooseUpgrade(2);
+    }
+    return;
+  }
+
+  if (st === 'menu') {
+    if (guideModal.isOpen()) {
+      if (code === 'Escape') { e.preventDefault(); guideModal.setOpen(false); }
+      else if (code === 'ArrowLeft' || code === 'KeyA') { e.preventDefault(); guideModal.prev(); }
+      else if (code === 'ArrowRight' || code === 'KeyD') { e.preventDefault(); guideModal.next(); }
+      return;
+    }
+    if (changelogModal.isOpen()) {
+      if (code === 'Escape') { e.preventDefault(); changelogModal.setOpen(false); }
+      return;
+    }
+    if (armoryModal.isOpen()) {
+      if (code === 'Escape') { e.preventDefault(); armoryModal.setOpen(false); }
+      return;
+    }
+    if (code === 'Enter' || code === 'Space') {
+      e.preventDefault();
+      engine.startGame();
+    } else if (code === 'ArrowLeft' || code === 'KeyA' || code === 'ArrowRight' || code === 'KeyD') {
+      e.preventDefault();
+      cycleQuality(code === 'ArrowLeft' || code === 'KeyA' ? -1 : 1);
+    }
+    return;
+  }
+
+  if (st === 'paused') {
+    if (code === 'Enter' || code === 'Space') {
+      e.preventDefault();
+      engine.resume();
+    } else if (code === 'KeyR') {
+      engine.startGame();
+    } else if (code === 'ArrowLeft' || code === 'KeyA' || code === 'ArrowRight' || code === 'KeyD') {
+      e.preventDefault();
+      cycleQuality(code === 'ArrowLeft' || code === 'KeyA' ? -1 : 1);
+    }
+    return;
+  }
+
+  if (st === 'gameover' && (code === 'Enter' || code === 'Space' || code === 'KeyR')) {
+    e.preventDefault();
+    engine.startGame();
+  }
+});
+
+// Virtual touch controls
+bindTouchControls(engine);
+
+// Expose minimal handle for debugging / automated inspection
+window.__meadowfall = engine;
+
+if (import.meta.hot) {
+  import.meta.hot.dispose(() => engine.dispose());
+}

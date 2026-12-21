@@ -1,3 +1,5 @@
+import type { EnemyStatDef, QualityId, QualityPreset, UpgradeDef } from '../types/game';
+
 export const ARENA_RADIUS = 68;
 export const STORAGE_KEY = 'meadowfall_save_v1';
 export const SESSION_KEY = 'meadowfall_session_v1';
@@ -51,7 +53,7 @@ export const LIMITS = {
   dynamicShadows: 580,
 };
 
-export const QUALITY_PRESETS = {
+export const QUALITY_PRESETS: Record<QualityId, QualityPreset> = {
   low: {
     id: 'low',
     label: 'Siêu nhẹ',
@@ -94,7 +96,7 @@ export const ENEMY_KIND = {
   BOSS: 3,
 };
 
-export const ENEMY_STATS = [
+export const ENEMY_STATS: EnemyStatDef[] = [
   {
     kind: ENEMY_KIND.SLIME,
     name: 'Slime Xanh',
@@ -145,7 +147,7 @@ export const ENEMY_STATS = [
   },
 ];
 
-export const UPGRADES = [
+export const UPGRADES: UpgradeDef[] = [
   {
     id: 'bow',
     name: 'Kỹ Năng Xạ Thủ',
