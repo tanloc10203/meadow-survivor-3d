@@ -6,10 +6,20 @@ import type { ChangelogEntry } from '../types/game';
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.47',
+    date: '21/12/2026',
+    title: 'Tăng sức mạnh toàn bộ 6 khẩu súng, tăng tỉ lệ rớt súng hiếm & giảm máu lính quá trâu',
+    latest: true,
+    items: [
+      { type: 'balance', text: 'Tăng ~25–30% sát thương & tốc bắn cơ bản cho cả 6 khẩu súng (M416: 16→21, AKM: 25→33, Vector: 10→14, UMP45: 15→20, S12K: 13→17×5, DP-28: 20→26×2) để bắn lính cực sướng tay ngay từ đầu trận.' },
+      { type: 'balance', text: 'Sửa công thức máu lính thường (bỏ nhân chồng bậc Boss khiến máu phình 9.7× ở phút 4 → mượt ~3.8×), hạ sát thương lính & Quái Tinh Anh và cân bằng lại 3 mức độ khó (Thường 0.85×, Khó 1.18×, Ác Mộng 1.65×).' },
+      { type: 'balance', text: 'Tăng tỉ lệ rớt súng Hiếm / Sử Thi / Huyền Thoại trên bản đồ & từ Boss Bậc I–II (72% / 80%), sau phút 1 đồ rơi tối thiểu bậc Hiếm và sau 2:30 tối thiểu Sử Thi.' },
+    ],
+  },
+  {
     version: '1.0.46',
     date: '21/12/2026',
     title: 'Tối giản bảng Menu chính (bỏ mô tả, 3 thẻ lặp & dãy phím thừa)',
-    latest: true,
     items: [
       { type: 'fix', text: 'Loại bỏ dòng mô tả dài, 3 thẻ lặp (Kỷ lục / Online / Truy cập — đã có sẵn ở góc dưới trái) và dãy phím tắt thừa ở cuối Menu chính (đã có nút Hướng dẫn), giúp màn hình bắt đầu gọn gàng và tập trung hơn.' },
     ],

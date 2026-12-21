@@ -1781,9 +1781,9 @@ export class GameEngine {
       Math.random() < ds.eliteChance;
     const hpScale = isBoss
       ? bt.hpMult * Math.pow(1.38, extraBossWaves) * powerScale * ds.hpMult
-      : ((1 + minutes * 0.45 + minutes * minutes * 0.085) * (1 + bossWave * 0.28) + lvBonus * 0.07) *
+      : (1 + minutes * 0.32 + minutes * minutes * 0.032 + bossWave * 0.16 + lvBonus * 0.03) *
         ds.hpMult *
-        (isElite ? 3.0 : 1);
+        (isElite ? 2.4 : 1);
 
     let x = rawX;
     let z = rawZ;
@@ -1815,7 +1815,7 @@ export class GameEngine {
       : Math.min(maxMobSpeed, base.speed * stageSpeedMult * ds.spdMult * (isElite ? 1.1 : 1));
     e.damage = isBoss
       ? Math.round(base.damage * bt.dmgMult * (1 + extraBossWaves * 0.35) * ds.dmgMult)
-      : Math.round(base.damage * (1 + minutes * 0.22 + bossWave * 0.22 + lvBonus * 0.03) * ds.dmgMult * (isElite ? 1.45 : 1));
+      : Math.round(base.damage * (1 + minutes * 0.14 + bossWave * 0.12 + lvBonus * 0.02) * ds.dmgMult * (isElite ? 1.3 : 1));
     e.xp = isBoss
       ? Math.round(base.xp * (1 + bossIdx * 0.45) * ds.xpMult)
       : Math.round(base.xp * (1 + bossWave * 0.16) * ds.xpMult * (isElite ? 2.8 : 1));
@@ -3187,8 +3187,8 @@ export class GameEngine {
     if (this.lootRespawnTimer <= 0) {
       this.lootRespawnTimer = 18;
       if (this.lootCount < 8) {
-        const maxT = Math.min(3, 1 + Math.floor(this.elapsed / 70));
-        const minT = this.elapsed > 90 ? 1 : 0;
+        const maxT = Math.min(4, 1 + Math.floor(this.elapsed / 55));
+        const minT = this.elapsed > 150 ? 2 : this.elapsed > 60 ? 1 : 0;
         const pt = this._findOpenPoint(18, 44, p.x, p.z);
         this._spawnRandomLoot(pt.x, pt.z, minT, maxT);
       }
