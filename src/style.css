@@ -712,6 +712,16 @@ body {
   border-radius: 12px;
 }
 
+.quality-group[data-quality-group] {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.quality-group[data-quality-group] .q-btn {
+  padding: 8px 4px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
 .q-btn {
   border: 0;
   border-radius: 9px;
