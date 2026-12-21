@@ -12,7 +12,8 @@
   --dash: #38bdf8;
   --xp-a: #06b6d4;
   --xp-b: #22c55e;
-  --font: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+  --font: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Chakra Petch', 'Be Vietnam Pro', system-ui, sans-serif;
 }
 
 * {
@@ -529,18 +530,38 @@ body {
 }
 
 .title {
-  font-size: clamp(36px, 7vw, 48px);
-  font-weight: 900;
-  letter-spacing: 0.04em;
-  line-height: 1.05;
+  font-family: var(--font-display);
+  font-size: clamp(38px, 7vw, 52px);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1.04;
   color: #ffffff;
-  text-shadow: 0 3px 0 rgba(15, 23, 42, 0.5);
+  text-shadow: 0 3px 0 rgba(15, 23, 42, 0.55), 0 0 24px rgba(251, 191, 36, 0.22);
 }
 
 .modal-title {
+  font-family: var(--font-display);
   font-size: 26px;
-  font-weight: 800;
+  font-weight: 700;
+  letter-spacing: 0.02em;
   margin-bottom: 14px;
+}
+
+.eyebrow,
+.timer-val,
+.lv-badge,
+.stage-badge,
+.kills-val,
+.boss-name,
+.sc-label,
+.sc-num,
+.primary-btn,
+.secondary-btn,
+.gun-slot-meta strong,
+.stage-title,
+.armory-head h2,
+.go-stat strong {
+  font-family: var(--font-display);
 }
 
 .subtitle {
@@ -550,9 +571,21 @@ body {
   color: var(--muted);
 }
 
+.menu-badges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.menu-badges:empty {
+  display: none;
+}
+
 .record-chip {
   display: inline-block;
-  margin-top: 14px;
   padding: 5px 12px;
   border-radius: 999px;
   background: rgba(251, 191, 36, 0.16);
@@ -560,6 +593,25 @@ body {
   color: #fde68a;
   font-size: 12px;
   font-weight: 700;
+}
+
+.visits-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  color: #bae6fd;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.visits-chip strong {
+  font-family: var(--font-display);
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
 }
 
 .quality-block {
@@ -1964,21 +2016,48 @@ kbd {
   color: var(--text);
 }
 
-/* Subtle App Version Badge */
-.version-tag {
+/* Subtle App Version & Visitor Counter Corner Badges */
+.corner-meta {
   position: fixed;
   left: 14px;
   bottom: 12px;
-  font-size: 11px;
-  font-weight: 800;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  color: rgba(248, 250, 252, 0.78);
-  background: rgba(15, 23, 42, 0.52);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  padding: 2px 7px;
-  border-radius: 6px;
-  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   z-index: 45;
+  pointer-events: none;
+}
+
+.version-tag {
+  font-size: 11px;
+  font-weight: 700;
+  font-family: var(--font-display);
+  color: rgba(248, 250, 252, 0.82);
+  background: rgba(15, 23, 42, 0.58);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  padding: 2px 8px;
+  border-radius: 6px;
+  pointer-events: auto;
+}
+
+.visits-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
+  color: #bae6fd;
+  background: rgba(15, 23, 42, 0.58);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  padding: 2px 8px;
+  border-radius: 6px;
+  pointer-events: auto;
+}
+
+.visits-tag strong {
+  color: #ffffff;
 }
 
 .version-tag.has-update {
@@ -2250,7 +2329,7 @@ kbd {
   .banner {
     top: 256px;
   }
-  .version-tag {
+  .corner-meta {
     left: 10px;
     bottom: auto;
     top: 62px;

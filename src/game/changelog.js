@@ -4,10 +4,19 @@
  */
 export const CHANGELOG = [
   {
+    version: '1.0.19',
+    date: '21/12/2026',
+    title: 'Font game mới (Chakra Petch + Be Vietnam Pro) & Đếm lượt truy cập',
+    latest: true,
+    items: [
+      { type: 'new', text: 'Nâng cấp cặp font game hỗ trợ tiếng Việt chuẩn đẹp: Chakra Petch (tiêu đề, HUD, đồng hồ, đếm ngược, tên Boss) kết hợp Be Vietnam Pro (mô tả gọn sắc nét).' },
+      { type: 'new', text: 'Thêm bộ đếm tổng lượt truy cập website công khai (/api/visits) hiển thị ngay tại Menu chính và cạnh nhãn version góc dưới trái (chống đếm trùng khi F5 cùng phiên).' },
+    ],
+  },
+  {
     version: '1.0.18',
     date: '21/12/2026',
     title: 'Cân bằng Hút Máu & giảm rối mắt vật phẩm rơi',
-    latest: true,
     items: [
       { type: 'balance', text: 'Giảm phần trăm Huyết Ấn Hút Máu về mức cân bằng: 1% → 2% → 3% → 4% → 5% (tối đa 5%, giảm trần hồi máu/giây) để đấu Boss vẫn gay cấn.' },
       { type: 'balance', text: 'Giảm mạnh tỉ lệ rơi vật phẩm từ quái Golem (28% → 7%), bỏ rơi phụ kiện rác yếu hơn đồ đang mặc, giảm giới hạn vật phẩm trên sân (72 → 28) và chỉ hiện cột sáng cao cho đồ Hiếm/Sử Thi trở lên & Medkit giúp mặt sân thoáng mắt.' },

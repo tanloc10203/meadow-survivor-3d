@@ -51,6 +51,10 @@ const mapOverlay = $('map-overlay');
 const bigMapCanvas = $('big-map');
 const bigMapCtx = bigMapCanvas.getContext('2d', { alpha: true });
 const versionTag = $('version-tag');
+const visitsTag = $('visits-tag');
+const visitsCornerVal = $('visits-corner-val');
+const menuVisits = $('menu-visits');
+const menuVisitsVal = $('menu-visits-val');
 const updateToast = $('update-toast');
 const utVer = $('ut-ver');
 const btnUpdateNow = $('btn-update-now');
@@ -188,6 +192,50 @@ const APP_VERSION = `v${RAW_VERSION}`;
 versionTag.textContent = APP_VERSION;
 menuEyebrow.textContent = `THREE.JS · INSTANCED 3D · ${APP_VERSION}`;
 pauseVersion.textContent = `Meadowfall ${APP_VERSION}`;
+
+// Public Website Visit Counter (deduplicated per browser session via sessionStorage)
+async function initVisitCounter() {
+  const showVisits = (n) => {
+    const val = Math.max(0, Math.floor(Number(n) || 0));
+    if (val <= 0) return;
+    const formatted = val.toLocaleString('vi-VN');
+    if (visitsCornerVal) visitsCornerVal.textContent = formatted;
+    if (menuVisitsVal) menuVisitsVal.textContent = formatted;
+    if (visitsTag) visitsTag.classList.remove('hidden');
+    if (menuVisits) menuVisits.classList.remove('hidden');
+  };
+
+  const isLocal = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+  if (isLocal) {
+    try {
+      const r = await fetch('https://abacus.jasoncameron.dev/get/meadowfall-tanloc-online/visits', { cache: 'no-store' });
+      if (r.ok) {
+        const d = await r.json();
+        showVisits(d?.value);
+      }
+    } catch {
+      // Ignore offline/local failures
+    }
+    return;
+  }
+
+  const key = 'meadowfall_visit_counted_v1';
+  const already = Boolean(sessionStorage.getItem(key));
+  try {
+    const r = await fetch('/api/visits', {
+      method: already ? 'GET' : 'POST',
+      cache: 'no-store',
+    });
+    if (r.ok) {
+      const d = await r.json();
+      if (!already) sessionStorage.setItem(key, '1');
+      showVisits(d?.visits);
+    }
+  } catch {
+    // Non-blocking: game works fine if counter endpoint is unreachable
+  }
+}
+initVisitCounter();
 
 function setMapOpen(open) {
   mapOpen = open;
