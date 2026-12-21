@@ -47,22 +47,25 @@ body {
   display: none !important;
 }
 
-/* Pulsing crimson vignette when HP <= 30% (compositor-only opacity, 0 GPU shader cost) */
+/* Pulsing crimson vignette when HP <= 30% (hidden when idle so GPU skips full-screen blend!) */
 #low-hp-vignette {
   position: fixed;
   inset: 0;
   pointer-events: none;
   background: radial-gradient(circle, rgba(220, 38, 38, 0) 44%, rgba(185, 28, 28, 0.72) 100%);
   opacity: 0;
+  visibility: hidden;
   transition: opacity 0.25s ease;
   z-index: 9;
 }
 
 #low-hp-vignette.warn {
+  visibility: visible;
   animation: hpVignettePulse 0.95s ease-in-out infinite;
 }
 
 #low-hp-vignette.critical {
+  visibility: visible;
   animation: hpVignettePulseCrit 0.58s ease-in-out infinite;
 }
 
@@ -76,18 +79,20 @@ body {
   35% { opacity: 0.92; }
 }
 
-/* Subtle damage edge vignette (compositor-only opacity transition, super cheap) */
+/* Subtle damage edge vignette (visibility-gated so zero VRAM blend cost when idle!) */
 #damage-flash {
   position: fixed;
   inset: 0;
   pointer-events: none;
   background: radial-gradient(circle, rgba(239, 68, 68, 0) 52%, rgba(220, 38, 38, 0.58) 100%);
   opacity: 0;
-  transition: opacity 0.22s ease-out;
+  visibility: hidden;
+  transition: opacity 0.22s ease-out, visibility 0.22s ease-out;
   z-index: 10;
 }
 
 #damage-flash.active {
+  visibility: visible;
   opacity: 1;
   transition: none;
 }

@@ -292,7 +292,6 @@ export function buildPlayerMesh() {
   const sharedMat = new THREE.MeshLambertMaterial({
     color: 0xffffff,
     vertexColors: true,
-    flatShading: true,
   });
 
   // 1. Torso + orange scarf + tactical PUBG backpack (1 merged mesh)
@@ -509,10 +508,10 @@ export function buildPlayerMesh() {
  * Total GPU cost: ~12 draw calls for 1,500+ simultaneously moving objects.
  */
 export function createRenderPools(scene, textures, gunModels) {
+  // All enemy geometries are non-indexed with flat face normals already baked -> skip fragment dFdx/dFdy!
   const enemyMat = new THREE.MeshLambertMaterial({
     color: 0xffffff,
     vertexColors: true,
-    flatShading: true,
   });
 
   const slimeGeo = buildSlimeGeometry();
@@ -624,7 +623,6 @@ export function createRenderPools(scene, textures, gunModels) {
     color: 0xffffff,
     vertexColors: true,
     emissive: 0x2a2a2a,
-    flatShading: true,
   });
   const lootGuns = {
     m416: makeDynamicInstanced(gunModels.geos.m416, lootGunMat, 24, false),

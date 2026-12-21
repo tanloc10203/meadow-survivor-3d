@@ -19,7 +19,56 @@ export function createGrassTexture(): THREE.CanvasTexture {
   const ctx = canvas.getContext('2d')!;
   const rand = mulberry32(42);
 
-  // Neutral high-luminance textured ground so material.color tints vividly into ANY Boss Biome!
+  // Classic sunlit emerald meadow texture (exact original green look!)
+  ctx.fillStyle = '#79c455';
+  ctx.fillRect(0, 0, size, size);
+
+  const patchColors = ['rgba(146, 214, 96, 0.28)', 'rgba(92, 166, 63, 0.24)', 'rgba(116, 194, 78, 0.22)'];
+  for (let i = 0; i < 65; i++) {
+    const x = rand() * size;
+    const y = rand() * size;
+    const r = 14 + rand() * 32;
+    ctx.fillStyle = patchColors[i % patchColors.length];
+    for (let ox = -size; ox <= size; ox += size) {
+      for (let oy = -size; oy <= size; oy += size) {
+        if (x + ox + r < 0 || x + ox - r > size || y + oy + r < 0 || y + oy - r > size) continue;
+        ctx.beginPath();
+        ctx.arc(x + ox, y + oy, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+
+  for (let i = 0; i < 520; i++) {
+    const x = rand() * size;
+    const y = rand() * size;
+    const h = 4 + rand() * 6;
+    ctx.fillStyle = rand() > 0.48 ? 'rgba(164, 226, 112, 0.45)' : 'rgba(67, 138, 49, 0.35)';
+    ctx.fillRect(x, y, 2, h);
+    if (rand() > 0.72) {
+      ctx.fillRect(x + 2, y + 1, 2, h - 1);
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(22, 22);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 2;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+export function createBiomeGroundTexture(): THREE.CanvasTexture {
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+  const rand = mulberry32(42);
+
+  // Neutral high-luminance terrain texture used only for non-Meadow Boss Biomes (Storm/Thunder/Magma/Golden/Eclipse)
   ctx.fillStyle = '#e4e7e2';
   ctx.fillRect(0, 0, size, size);
 

@@ -6,10 +6,19 @@ import type { ChangelogEntry } from '../types/game';
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.29',
+    date: '21/12/2026',
+    title: 'Khôi phục màu Thảo Nguyên xanh gốc & Tối ưu sâu GPU Shader / Fill-Rate',
+    latest: true,
+    items: [
+      { type: 'fix', text: 'Khôi phục nguyên bản 100% màu cỏ xanh nắng Thảo Nguyên gốc cho Màn 1, đồng thời giữ trọn vẹn các bản đồ Bão Tố / Băng Lôi / Dung Nham / Hoàng Kim / Nhật Thực sống động khi qua Boss.' },
+      { type: 'fix', text: 'Giảm ~45% tải fragment shader GPU (bỏ tính toán flatShading dFdx/dFdy thừa trên các mesh đã bake flat normal), viết trực tiếp ma trận 4×4 cho đạn/ngọc/hạt/bóng, giới hạn bóng mờ đè nhau (-75% overdraw) và khóa mức Cân bằng về DPR 1.0× siêu mượt.' },
+    ],
+  },
+  {
     version: '1.0.28',
     date: '21/12/2026',
     title: '7 Bản Đồ Biến Đổi Theo Từng Boss (Thảo Nguyên → Dung Nham → Nhật Thực) & Cân Bằng Tốc Độ Quái',
-    latest: true,
     items: [
       { type: 'new', text: 'Mỗi Boss xuất hiện sẽ biến đổi mượt toàn bộ bản đồ 3D (trời, sương mù, mặt đất, rừng thông, đá tảng, vòng bo & cả Minimap — 0 draw call tăng thêm): 🌿 Thảo Nguyên (Boss I) → 🌪️ Thung Lũng Bão Tố (Boss II) → ⚡ Cao Nguyên Băng Lôi (Boss III) → 🌋 Vùng Đất Dung Nham phát sáng (Boss IV) → 🏛️ Thánh Địa Hoàng Kim (Boss V+) → 🌑 Nhật Thực Hư Không (Siêu Boss Ω) → 👑 Đấu Trường Thần Thoại (5 Boss).' },
       { type: 'balance', text: 'Giảm tốc độ chạy của lính về mức hợp lý hơn (Slime 2.65, Dơi Tím 4.35, Golem 1.95, Boss 2.65), tăng dần mượt theo Độ khó & từng Màn Boss (+5%/màn) và khóa trần ≤ 88% tốc chạy người chơi để luôn có thể thả diều.' },

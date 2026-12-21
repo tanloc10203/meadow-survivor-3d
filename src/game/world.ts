@@ -74,10 +74,10 @@ export function buildWorld(scene, textures) {
   sun.position.set(28, 46, 22);
   scene.add(sun);
 
-  // 2. Ground plane (neutral textured canvas tinted live by active Boss biome!)
+  // 2. Ground plane (classic sunlit green grass on Meadow, neutral tintable ground on Boss biomes!)
   const groundGeo = new THREE.CircleGeometry(ARENA_RADIUS + 46, 48);
   groundGeo.rotateX(-Math.PI / 2);
-  const groundMat = new THREE.MeshLambertMaterial({ map: textures.grass, color: BIOMES.meadow.ground });
+  const groundMat = new THREE.MeshLambertMaterial({ map: textures.grass, color: 0xffffff });
   const ground = new THREE.Mesh(groundGeo, groundMat);
   ground.receiveShadow = false;
   ground.matrixAutoUpdate = false;
@@ -231,9 +231,9 @@ export function buildWorld(scene, textures) {
   const dummy = new THREE.Object3D();
   const color = new THREE.Color();
 
-  // Instanced Pillars (neutral per-instance shade * biome pillarMat.color)
+  // Instanced Pillars (non-indexed flat normals already baked -> NO flatShading dFdx/dFdy cost!)
   const pillarGeo = buildPillarGeometry();
-  const pillarMat = new THREE.MeshLambertMaterial({ color: BIOMES.meadow.pillar, flatShading: true });
+  const pillarMat = new THREE.MeshLambertMaterial({ color: BIOMES.meadow.pillar });
   const pillarMesh = new THREE.InstancedMesh(pillarGeo, pillarMat, pillars.length);
   for (let i = 0; i < pillars.length; i++) {
     const p = pillars[i];
@@ -258,7 +258,7 @@ export function buildWorld(scene, textures) {
   const trunkMesh = new THREE.InstancedMesh(trunkGeo, trunkMat, trees.length);
 
   const canopyGeo = buildPineCanopyGeometry();
-  const canopyMat = new THREE.MeshLambertMaterial({ color: BIOMES.meadow.canopy, flatShading: true });
+  const canopyMat = new THREE.MeshLambertMaterial({ color: BIOMES.meadow.canopy });
   const canopyMesh = new THREE.InstancedMesh(canopyGeo, canopyMat, trees.length);
 
   for (let i = 0; i < trees.length; i++) {
@@ -304,10 +304,10 @@ export function buildWorld(scene, textures) {
   rockMesh.frustumCulled = false;
   scene.add(rockMesh);
 
-  // Instanced Grass Tufts (neutral shade * biome grassMat.color)
-  const maxGrass = 560;
+  // Instanced Grass Tufts (non-indexed flat normals baked -> NO dFdx/dFdy cost!)
+  const maxGrass = 420;
   const grassGeo = buildGrassTuftGeometry();
-  const grassMat = new THREE.MeshLambertMaterial({ color: BIOMES.meadow.grass, flatShading: true });
+  const grassMat = new THREE.MeshLambertMaterial({ color: BIOMES.meadow.grass });
   const grassMesh = new THREE.InstancedMesh(grassGeo, grassMat, maxGrass);
   for (let i = 0; i < maxGrass; i++) {
     const a = rand() * Math.PI * 2;
@@ -404,6 +404,12 @@ export function buildWorld(scene, textures) {
     const b = BIOMES[id] || BIOMES.meadow;
     if (id === currentBiomeId && !instant) return;
     currentBiomeId = b.id;
+    // Use exact classic green grass texture in Meadow, neutral tintable texture in Boss biomes!
+    const nextMap = b.id === 'meadow' ? textures.grass : textures.biomeGround || textures.grass;
+    if (groundMat.map !== nextMap) {
+      groundMat.map = nextMap;
+      groundMat.needsUpdate = true;
+    }
     targetColors.sky.setHex(b.sky);
     targetColors.fog.setHex(b.fog);
     targetColors.hemiSky.setHex(b.hemiSky);
