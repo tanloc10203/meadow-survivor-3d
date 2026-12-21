@@ -3,7 +3,7 @@
 ![Meadowfall](public/og-thumb.png)
 
 > **Chơi ngay:** https://meadow.tanloc.online  
-> **Phiên bản hiện tại:** `v1.0.21` · **Công nghệ:** TypeScript + Vite 8 + Three.js 0.187 (Zero-asset procedural WebGL & Web Audio)
+> **Phiên bản hiện tại:** `v1.0.23` · **Công nghệ:** TypeScript + Vite 8 + Three.js 0.187 (Zero-asset procedural WebGL & Web Audio)
 
 **Meadowfall** là game bắn quái sinh tồn 3D low-poly trên trình duyệt, kết hợp nhịp độ **Vampire Survivors** với cơ chế **lút súng, phụ kiện & săn Thùng Thính kiểu PUBG** — được tối ưu GPU triệt để để chạy mượt **60 FPS** chỉ với **~19–30 draw calls**.
 
@@ -12,7 +12,7 @@
 ## ✨ Tính năng nổi bật
 
 ### 🔫 Kho súng 3D & Cơ chế PUBG
-- **8 khẩu súng low-poly 3D thật** (xoay nổi bật trên mặt đất & cầm trực tiếp trên tay nhân vật kèm độ giật và tia lửa nòng): `M416`, `AKM`, `Vector`, `UMP45`, `S12K`, `DP-28`, `Kar98k`, `AWM`.
+- **6 khẩu súng low-poly 3D thực chiến** (xoay nổi bật trên mặt đất & cầm trực tiếp trên tay nhân vật kèm độ giật và tia lửa nòng): `M416`, `AKM`, `Vector`, `UMP45`, `S12K`, `DP-28`.
 - **5 bậc độ hiếm**: Thường, Hiếm, Sử Thi, Huyền Thoại, **Thần Thoại**.
 - **5 phụ kiện cộng dồn**: Nòng giảm giật, Băng đạn, Scope, Đạn xuyên giáp, Giáp chống đạn — **đổi súng giữ nguyên toàn bộ phụ kiện & bậc Cường hóa (`+N`)**.
 - **Cường hóa trùng súng (`+N`)**: Lút/mở Thính trúng khẩu đang cầm sẽ cộng `+1` (`+12% DMG`, `+5% tốc bắn`, cộng dồn không giới hạn).
@@ -42,7 +42,7 @@ Mỗi Boss có vòng báo màu riêng, tăng mạnh máu & sát thương về sa
 ### 🧭 Trải nghiệm & Tiện ích
 - **Đếm ngược qua màn `5 → 1`** kèm âm thanh tăng cao độ (trống trận riêng cho Siêu Boss / Màn Huyền Thoại) và huy hiệu màn (`M1..MΩ..M★`).
 - **Minimap trung tâm** phía trên & bản đồ chiến thuật phóng to (`M`).
-- **Kho súng & Bảng Boss 3D**: Render trực tiếp ảnh mô hình 3D thật cho 8 khẩu súng & 6 bậc Boss kèm % rớt đồ và thẻ kỹ năng.
+- **Kho súng & Bảng Boss 3D**: Render trực tiếp ảnh mô hình 3D thật cho 6 khẩu súng & 6 bậc Boss kèm % rớt đồ và thẻ kỹ năng.
 - **Hướng dẫn chơi 4 bước** minh họa bằng ảnh 3D thật.
 - **Tự phát hiện phiên bản mới & Lưu ván chơi**: Tự lưu vào `localStorage` (kể cả lúc đang mở bảng chọn Lên cấp / Thùng Thính) và tự khôi phục ngay sau khi bấm **Cập nhật & chơi tiếp**.
 - **Changelogs 2 cột** gọn gàng, bấm trực tiếp nút hoặc nhãn version góc trái dưới.

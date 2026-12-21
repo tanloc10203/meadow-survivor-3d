@@ -1,7 +1,7 @@
 import type { AttachmentDef, AttachmentId, BossTierDef, GunDef, GunId, RarityDef } from '../types/game';
 
 /**
- * PUBG-inspired guns (8 diverse models), 5 rarities, attachments,
+ * PUBG-inspired guns (6 rapid/assault/SMG/shotgun/LMG models), 5 rarities, attachments,
  * and evolving Boss tiers with transparent probabilistic drop tables.
  */
 export const RARITIES: RarityDef[] = [
@@ -121,42 +121,6 @@ export const GUNS: Record<GunId, GunDef> = {
     bulletScale: [0.92, 0.92, 1.4],
     desc: 'Băng đạn đĩa tròn, bắn đôi xuyên mục tiêu tầm xa.',
   },
-  kar98k: {
-    id: 'kar98k',
-    name: 'Kar98k',
-    label: 'Bắn tỉa cổ điển',
-    icon: '🎖️',
-    damage: 48,
-    cooldown: 0.78,
-    pellets: 1,
-    spread: 0.03,
-    speed: 40,
-    pierce: 3,
-    range: 29,
-    critBonus: 0.2,
-    knockback: 16.5,
-    bulletColor: 0xfb7185,
-    bulletScale: [0.8, 0.8, 2.05],
-    desc: 'Bắn tỉa cơ động, nạp nhanh hơn AWM, xuyên 3 quái.',
-  },
-  awm: {
-    id: 'awm',
-    name: 'AWM',
-    label: 'Bắn tỉa hạng nặng',
-    icon: '🎯',
-    damage: 68,
-    cooldown: 1.02,
-    pellets: 1,
-    spread: 0.02,
-    speed: 45,
-    pierce: 5,
-    range: 32,
-    critBonus: 0.28,
-    knockback: 21.0,
-    bulletColor: 0xf43f5e,
-    bulletScale: [0.9, 0.9, 2.45],
-    desc: 'Sát thương cực khủng, xuyên 5 quái, chí mạng cao nhất.',
-  },
 };
 
 export const GUN_IDS = Object.keys(GUNS) as GunId[];
@@ -181,7 +145,7 @@ export const BOSS_TIERS: BossTierDef[] = [
     gunDropChance: 0.55,
     // [Thường, Hiếm, Sử Thi, Huyền Thoại, Thần Thoại] — sums to 100
     rarityWeights: [46, 36, 14, 4, 0],
-    gunWeights: { m416: 22, vector: 20, ump45: 18, s12k: 16, akm: 14, dp28: 5, kar98k: 4, awm: 1 },
+    gunWeights: { m416: 24, vector: 22, ump45: 19, s12k: 16, akm: 14, dp28: 5 },
     desc: 'Kẻ gác đền cổ xưa: lối đánh cận chiến cục súc, có thể gồng lao húc và dậm đất gây choáng.',
     skills: [
       { icon: '💥', name: 'Dậm Địa Chấn', desc: 'Tụ lực vòng đỏ quanh thân rồi dậm nổ, đẩy lùi và gây choáng 0.65s.' },
@@ -201,7 +165,7 @@ export const BOSS_TIERS: BossTierDef[] = [
     dmgMult: 1.65,
     gunDropChance: 0.65,
     rarityWeights: [24, 38, 26, 10, 2],
-    gunWeights: { m416: 14, vector: 14, ump45: 14, s12k: 16, akm: 16, dp28: 12, kar98k: 10, awm: 4 },
+    gunWeights: { m416: 16, vector: 16, ump45: 16, s12k: 18, akm: 20, dp28: 14 },
     desc: 'Cơ động và khó lường — tốc biến áp sát rồi xả loạt cầu gió tốc độ cao.',
     skills: [
       { icon: '🌪️', name: 'Quạt Đạn Lốc', desc: 'Bắn chùm 6 cầu gió hình nón siêu nhanh về phía người chơi.' },
@@ -221,7 +185,7 @@ export const BOSS_TIERS: BossTierDef[] = [
     dmgMult: 2.15,
     gunDropChance: 0.75,
     rarityWeights: [10, 26, 34, 22, 8],
-    gunWeights: { m416: 8, vector: 8, ump45: 10, s12k: 14, akm: 14, dp28: 18, kar98k: 16, awm: 12 },
+    gunWeights: { m416: 12, vector: 12, ump45: 14, s12k: 18, akm: 22, dp28: 22 },
     desc: 'Chúa tể sấm sét: chuyên dịch chuyển tập kích và gọi mưa sét gây choáng nặng.',
     skills: [
       { icon: '⚡', name: 'Dịch Chuyển Sét', desc: 'Biến mất và giáng xuống sau lưng bạn kèm tia sét — trúng gây choáng 0.75s.' },
@@ -241,7 +205,7 @@ export const BOSS_TIERS: BossTierDef[] = [
     dmgMult: 2.8,
     gunDropChance: 0.84,
     rarityWeights: [0, 15, 33, 36, 16],
-    gunWeights: { m416: 4, vector: 5, ump45: 6, s12k: 11, akm: 12, dp28: 20, kar98k: 20, awm: 22 },
+    gunWeights: { m416: 10, vector: 10, ump45: 12, s12k: 18, akm: 24, dp28: 26 },
     desc: 'Khổng lồ hỏa ngục: phủ kín mặt đất bằng thiên thạch và cầu lửa sát thương cực lớn.',
     skills: [
       { icon: '☄️', name: 'Mưa Thiên Thạch', desc: 'Thả 4 thiên thạch dung nham báo trước quanh bạn, nổ rộng sát thương cao.' },
@@ -261,7 +225,7 @@ export const BOSS_TIERS: BossTierDef[] = [
     dmgMult: 3.65,
     gunDropChance: 0.92,
     rarityWeights: [0, 8, 24, 40, 28],
-    gunWeights: { m416: 2, vector: 3, ump45: 4, s12k: 8, akm: 10, dp28: 20, kar98k: 22, awm: 31 },
+    gunWeights: { m416: 8, vector: 10, ump45: 10, s12k: 18, akm: 24, dp28: 30 },
     desc: 'Chiến thần toàn năng: kết hợp dịch chuyển ám sát, lao húc, đạn xoắn ốc và mưa phán quyết.',
     skills: [
       { icon: '✨', name: 'Ám Sát Dịch Chuyển', desc: 'Dịch chuyển áp sát kèm dậm sét vàng — sát thương rất to & choáng 0.85s.' },
@@ -283,7 +247,7 @@ export const BOSS_TIERS: BossTierDef[] = [
     dmgMult: 4.5,
     gunDropChance: 1.0,
     rarityWeights: [0, 0, 0, 0, 100],
-    gunWeights: { m416: 0, vector: 8, ump45: 6, s12k: 12, akm: 12, dp28: 20, kar98k: 16, awm: 26 },
+    gunWeights: { m416: 8, vector: 12, ump45: 10, s12k: 18, akm: 22, dp28: 30 },
     desc: 'Siêu Boss 3 giai đoạn cực khó! Triệu hồi Nhật Thực Đỏ và chắc chắn rớt súng + 2 phụ kiện Thần Thoại.',
     skills: [
       { icon: '🌑', name: 'Nhật Thực & Khiên 3 Pha', desc: 'Ở 66% và 33% máu: bật khiên giảm 70% sát thương, tăng tốc và gọi đàn hộ vệ.' },

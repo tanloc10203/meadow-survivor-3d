@@ -167,9 +167,10 @@ export function restoreEngineSession(engine: any, data: any, bannerText = 'â–¶ï¸
   p.hp = Math.max(1, Math.min(p.maxHp, Number(sp.hp) || p.maxHp));
   p.boostTimer = Math.max(0, Number(sp.boostTimer) || 0);
   p.iFrames = 2.0;
-  if (sp.gun && GUNS[sp.gun.id as GunId]) {
+  if (sp.gun) {
+    const validId: GunId = GUNS[sp.gun.id as GunId] ? (sp.gun.id as GunId) : 'akm';
     p.gun = {
-      id: sp.gun.id as GunId,
+      id: validId,
       tier: Math.min(RARITIES.length - 1, Math.max(0, sp.gun.tier || 0)),
       plus: sp.gun.plus || 0,
     };
@@ -185,7 +186,8 @@ export function restoreEngineSession(engine: any, data: any, bannerText = 'â–¶ï¸
   if (Array.isArray(data.loot)) {
     for (const row of data.loot) {
       if (!Array.isArray(row) || row.length < 5) continue;
-      engine._spawnLoot(row[0], row[1], Math.min(RARITIES.length - 1, row[2] || 0), row[3], row[4]);
+      const itemId = row[0] === 'gun' && !GUNS[row[1] as GunId] ? 'akm' : row[1];
+      engine._spawnLoot(row[0], itemId, Math.min(RARITIES.length - 1, row[2] || 0), row[3], row[4]);
     }
   }
   if (Array.isArray(data.airdrops)) {
@@ -240,6 +242,9 @@ export function restoreEngineSession(engine: any, data: any, bannerText = 'â–¶ï¸
   if (data.pendingModal && Array.isArray(data.pendingModal.choices) && data.pendingModal.choices.length > 0) {
     const restored = data.pendingModal.choices
       .map((c: any) => {
+        if (c.crateKind === 'gun' && !GUNS[c.itemId as GunId]) {
+          return { ...c, id: 'crate_gun_akm', itemId: 'akm', name: GUNS.akm.name, icon: GUNS.akm.icon, desc: GUNS.akm.desc };
+        }
         if (c.crateKind || c.id === 'heal_fallback') return c;
         const def = UPGRADES.find((u) => u.id === c.id);
         return def ? { ...c, def } : null;

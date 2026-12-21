@@ -56,7 +56,7 @@ export function createGuideModal(engine: GameEngine, onVisibilityChange: (open: 
       bodyEl.innerHTML = `
         <div class="g-items-grid">
           ${guideItemCardHtml(gd.gem, 'rgba(0,229,255,0.35)', 'Ngọc XP (Có vòng sáng)', 'Rơi từ quái. Nhặt để lên cấp (+4% DMG, +8 HP nền &amp; chọn 1 trong 3 thẻ nâng cấp kể cả Hút Máu).')}
-          ${guideItemCardHtml(pv.guns.awm, 'rgba(245,158,11,0.32)', 'Súng 3D (8 khẩu)', 'M416, AKM, Vector, UMP45, S12K, DP-28, Kar98k, AWM. Nhặt <strong>trùng khẩu sẽ Cường hóa +1</strong> (+12% DMG, +5% tốc). Đổi súng giữ nguyên toàn bộ linh kiện!')}
+          ${guideItemCardHtml(pv.guns.akm, 'rgba(245,158,11,0.32)', 'Súng 3D (6 khẩu)', 'M416, AKM, Vector, UMP45, S12K, DP-28. Nhặt <strong>trùng khẩu sẽ Cường hóa +1</strong> (+12% DMG, +5% tốc). Đổi súng giữ nguyên toàn bộ linh kiện!')}
           ${guideItemCardHtml(gd.att, 'rgba(59,130,246,0.35)', 'Nòng · Băng đạn · Xuyên', 'Tự động lắp nếu bậc cao hơn (tăng sát thương, tốc bắn, số tia, xuyên mục tiêu). Đồ rơi trên đất biến mất sau 60s không nhặt.')}
           ${guideItemCardHtml(gd.scope, 'rgba(245,158,11,0.35)', 'Ống ngắm (2x – 15x)', 'Tăng tỉ lệ chí mạng (tối đa +72%), sát thương chí mạng (×2.8) và mở rộng tầm bắn của súng.')}
           ${guideItemCardHtml(gd.vest, 'rgba(168,85,247,0.35)', 'Áo giáp (Lv.1 – Thần)', 'Hiển thị trực tiếp trên ngực nhân vật, giảm từ <strong>15% đến 68%</strong> sát thương nhận vào.')}

@@ -13,7 +13,7 @@
     <title>Meadowfall — Sinh Tồn 3D Siêu Nhẹ</title>
     <meta
       name="description"
-      content="Meadowfall — Game bắn quái sinh tồn 3D low-poly siêu nhẹ trên web bằng Three.js. Lút súng M416, S12K, Vector, AWM, săn Thùng Thính từ máy bay và sống sót trước đàn quái!"
+      content="Meadowfall — Game bắn quái sinh tồn 3D low-poly siêu nhẹ trên web bằng Three.js. Lút súng M416, AKM, S12K, Vector, DP-28, săn Thùng Thính từ máy bay và sống sót trước đàn quái!"
     />
     <meta name="theme-color" content="#0f172a" />
 
@@ -25,7 +25,7 @@
     <meta property="og:title" content="Meadowfall — Game Bắn Quái Sinh Tồn 3D Siêu Nhẹ" />
     <meta
       property="og:description"
-      content="Chơi ngay trên trình duyệt, tối ưu GPU cực mượt! Né đàn quái thảo nguyên, lút súng M416/Vector/S12K/AWM, săn Thùng Thính từ máy bay và hạ Boss cổ đại."
+      content="Chơi ngay trên trình duyệt, tối ưu GPU cực mượt! Né đàn quái thảo nguyên, lút súng M416/AKM/Vector/S12K/DP-28, săn Thùng Thính từ máy bay và hạ Boss cổ đại."
     />
     <meta property="og:image" content="https://meadow.tanloc.online/og-thumb.png" />
     <meta property="og:image:type" content="image/png" />
@@ -208,12 +208,23 @@
           <div id="menu-visits" class="visits-chip hidden">👁️ <strong id="menu-visits-val">0</strong> lượt truy cập</div>
         </div>
 
-        <div class="quality-block">
-          <div class="quality-label">Mức đồ họa</div>
-          <div class="quality-group" data-quality-group>
-            <button class="q-btn" data-quality="low">Siêu nhẹ</button>
-            <button class="q-btn" data-quality="medium">Cân bằng</button>
-            <button class="q-btn" data-quality="high">Đẹp</button>
+        <div class="menu-selectors">
+          <div class="quality-block">
+            <div class="quality-label">Độ khó</div>
+            <div class="quality-group" data-difficulty-group>
+              <button class="q-btn" data-difficulty="normal">Thường</button>
+              <button class="q-btn" data-difficulty="hard">Khó</button>
+              <button class="q-btn danger" data-difficulty="nightmare">Ác Mộng 💀</button>
+            </div>
+          </div>
+
+          <div class="quality-block">
+            <div class="quality-label">Mức đồ họa</div>
+            <div class="quality-group" data-quality-group>
+              <button class="q-btn" data-quality="low">Siêu nhẹ</button>
+              <button class="q-btn" data-quality="medium">Cân bằng</button>
+              <button class="q-btn" data-quality="high">Đẹp</button>
+            </div>
           </div>
         </div>
 
@@ -282,7 +293,7 @@
             <h2 class="modal-title" style="margin:0">Kho súng &amp; Bảng Boss</h2>
           </div>
           <div class="armory-tabs">
-            <button class="a-tab active" data-tab="guns" type="button">Kho súng (8)</button>
+            <button class="a-tab active" data-tab="guns" type="button">Kho súng (6)</button>
             <button class="a-tab" data-tab="bosses" type="button">Boss &amp; Tỉ lệ</button>
           </div>
           <button id="btn-armory-close" class="icon-btn" type="button" title="Đóng (Esc)">✕</button>

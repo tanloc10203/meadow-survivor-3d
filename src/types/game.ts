@@ -1,8 +1,22 @@
 export type QualityId = 'low' | 'medium' | 'high';
 
+export type DifficultyId = 'normal' | 'hard' | 'nightmare';
+
+export interface DifficultyDef {
+  id: DifficultyId;
+  label: string;
+  badge: string;
+  hpMult: number;
+  dmgMult: number;
+  spdMult: number;
+  spawnMult: number;
+  eliteChance: number;
+  xpMult: number;
+}
+
 export type GameState = 'menu' | 'playing' | 'paused' | 'levelup' | 'gameover';
 
-export type GunId = 'm416' | 'akm' | 'vector' | 'ump45' | 's12k' | 'dp28' | 'kar98k' | 'awm';
+export type GunId = 'm416' | 'akm' | 'vector' | 'ump45' | 's12k' | 'dp28';
 
 export type AttachmentId = 'muzzle' | 'mag' | 'scope' | 'ap' | 'vest';
 
@@ -14,6 +28,7 @@ export interface SaveData {
   bestTime: number;
   bestKills: number;
   quality: QualityId;
+  difficulty: DifficultyId;
   muted: boolean;
 }
 

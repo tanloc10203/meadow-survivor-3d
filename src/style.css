@@ -619,6 +619,23 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+.menu-selectors {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 14px 0 18px;
+}
+
+.menu-selectors .quality-block {
+  margin: 0;
+}
+
+.q-btn.danger.active {
+  background: linear-gradient(135deg, #e11d48, #fb7185);
+  color: #ffffff;
+  box-shadow: 0 0 14px rgba(244, 63, 94, 0.55);
+}
+
 .quality-block {
   margin: 18px 0 20px;
 }

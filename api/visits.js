@@ -2,7 +2,9 @@ const ABACUS_BASE = 'https://abacus.jasoncameron.dev';
 const NAMESPACE = 'meadowfall-tanloc-online';
 const KEY = 'visits';
 
-async function fetchWithTimeout(url, options = {}, timeoutMs = 4500) {
+let lastKnownVisits = 0;
+
+async function fetchWithTimeout(url, options = {}, timeoutMs = 6500) {
   const ctrl = new AbortController();
   const id = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
@@ -10,6 +12,25 @@ async function fetchWithTimeout(url, options = {}, timeoutMs = 4500) {
   } finally {
     clearTimeout(id);
   }
+}
+
+async function queryAbacus(isHit) {
+  const endpoint = isHit ? `${ABACUS_BASE}/hit/${NAMESPACE}/${KEY}` : `${ABACUS_BASE}/get/${NAMESPACE}/${KEY}`;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const r = await fetchWithTimeout(endpoint, {}, attempt === 0 ? 5500 : 6500);
+      if (!isHit && r.status === 404) return 0;
+      if (r.ok) {
+        const data = await r.json();
+        const val = Math.max(0, Number(data?.value) || 0);
+        if (val > lastKnownVisits) lastKnownVisits = val;
+        return val;
+      }
+    } catch {
+      // Retry once on transient timeout
+    }
+  }
+  return null;
 }
 
 export default async function handler(req, res) {
@@ -36,6 +57,7 @@ export default async function handler(req, res) {
       if (r.ok) {
         const data = await r.json();
         const visits = Math.max(0, Number(data?.result) || 0);
+        if (visits > lastKnownVisits) lastKnownVisits = visits;
         res.status(200).json({ visits, source: 'redis' });
         return;
       }
@@ -44,22 +66,13 @@ export default async function handler(req, res) {
     }
   }
 
-  // Zero-setup persistent counter via Abacus
-  try {
-    const endpoint = isHit ? `${ABACUS_BASE}/hit/${NAMESPACE}/${KEY}` : `${ABACUS_BASE}/get/${NAMESPACE}/${KEY}`;
-    let r = await fetchWithTimeout(endpoint);
-    if (!isHit && r.status === 404) {
-      res.status(200).json({ visits: 0, source: 'abacus' });
-      return;
-    }
-    if (!r.ok) {
-      res.status(502).json({ error: 'Counter upstream error' });
-      return;
-    }
-    const data = await r.json();
-    const visits = Math.max(0, Number(data?.value) || 0);
+  const visits = await queryAbacus(isHit);
+  if (visits !== null) {
     res.status(200).json({ visits, source: 'abacus' });
-  } catch {
-    res.status(504).json({ error: 'Counter timeout' });
+    return;
   }
+
+  // Graceful fallback: return HTTP 200 with warm cache so the browser never logs a red 504 console error
+  if (isHit && lastKnownVisits > 0) lastKnownVisits += 1;
+  res.status(200).json({ visits: lastKnownVisits || null, source: 'fallback' });
 }

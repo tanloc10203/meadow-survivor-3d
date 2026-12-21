@@ -212,27 +212,6 @@ function buildGunGeometries() {
     tintedPart(sStock, 0x92400e),
   ]);
 
-  // AWM: iconic olive-green sniper rifle with long barrel & built-in scope
-  const aBody = new THREE.BoxGeometry(0.16, 0.19, 0.72);
-  aBody.translate(0, 0, 0.22);
-  const aBarrel = new THREE.CylinderGeometry(0.034, 0.042, 0.92, 6);
-  aBarrel.rotateX(Math.PI / 2);
-  aBarrel.translate(0, 0.04, 0.98);
-  const aMuzzle = new THREE.BoxGeometry(0.09, 0.09, 0.14);
-  aMuzzle.translate(0, 0.04, 1.44);
-  const aStock = new THREE.BoxGeometry(0.13, 0.18, 0.34);
-  aStock.translate(0, -0.02, -0.26);
-  const aScope = new THREE.CylinderGeometry(0.055, 0.05, 0.38, 6);
-  aScope.rotateX(Math.PI / 2);
-  aScope.translate(0, 0.18, 0.26);
-  const awm = merge([
-    tintedPart(aBody, 0x3f6212),
-    tintedPart(aBarrel, 0x1e293b),
-    tintedPart(aMuzzle, 0x0f172a),
-    tintedPart(aStock, 0x4d7c0f),
-    tintedPart(aScope, 0x0f172a),
-  ]);
-
   // AKM: classic 7.62 rifle with warm wooden stock/handguard & curved banana mag
   const akBody = new THREE.BoxGeometry(0.16, 0.19, 0.56);
   akBody.translate(0, 0, 0.16);
@@ -292,27 +271,9 @@ function buildGunGeometries() {
     tintedPart(dStock, 0x92400e),
   ]);
 
-  // Kar98k: classic long wooden bolt-action sniper rifle with dark optic
-  const kBody = new THREE.BoxGeometry(0.15, 0.17, 0.92);
-  kBody.translate(0, -0.01, 0.28);
-  const kBarrel = new THREE.CylinderGeometry(0.032, 0.038, 0.72, 6);
-  kBarrel.rotateX(Math.PI / 2);
-  kBarrel.translate(0, 0.04, 0.96);
-  const kStock = new THREE.BoxGeometry(0.13, 0.19, 0.34);
-  kStock.translate(0, -0.05, -0.26);
-  const kScope = new THREE.CylinderGeometry(0.048, 0.045, 0.32, 6);
-  kScope.rotateX(Math.PI / 2);
-  kScope.translate(0, 0.15, 0.2);
-  const kar98k = merge([
-    tintedPart(kBody, 0xb45309),
-    tintedPart(kBarrel, 0x1e293b),
-    tintedPart(kStock, 0x78350f),
-    tintedPart(kScope, 0x0f172a),
-  ]);
-
   return {
-    geos: { m416, akm, vector, ump45, s12k, dp28, kar98k, awm },
-    muzzleZ: { m416: 1.04, akm: 1.08, vector: 0.66, ump45: 0.82, s12k: 0.94, dp28: 1.24, kar98k: 1.36, awm: 1.54 },
+    geos: { m416, akm, vector, ump45, s12k, dp28 },
+    muzzleZ: { m416: 1.04, akm: 1.08, vector: 0.66, ump45: 0.82, s12k: 0.94, dp28: 1.24 },
   };
 }
 
@@ -672,8 +633,6 @@ export function createRenderPools(scene, textures, gunModels) {
     ump45: makeDynamicInstanced(gunModels.geos.ump45, lootGunMat, 24, false),
     s12k: makeDynamicInstanced(gunModels.geos.s12k, lootGunMat, 24, false),
     dp28: makeDynamicInstanced(gunModels.geos.dp28, lootGunMat, 24, false),
-    kar98k: makeDynamicInstanced(gunModels.geos.kar98k, lootGunMat, 24, false),
-    awm: makeDynamicInstanced(gunModels.geos.awm, lootGunMat, 24, false),
   };
 
   // Distinct 3D Medkit (white box + red cross on top & front/back)

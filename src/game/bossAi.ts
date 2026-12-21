@@ -172,6 +172,7 @@ export function updateBossSkills(engine: any, dt: number): void {
     for (let i = 0; i < engine.enemyCount; i++) {
       const e = engine.enemies[i];
       if (e.kind !== ENEMY_KIND.BOSS) continue;
+      if (e.dropDelay > 0 || e.dropY > 0) continue; // Still plummeting from the sky!
       const bt = BOSS_TIERS[e.bossTier] || BOSS_TIERS[0];
       if (e.armorTimer > 0) e.armorTimer = Math.max(0, e.armorTimer - dt);
 

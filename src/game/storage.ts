@@ -1,20 +1,22 @@
-import { QUALITY_PRESETS, SESSION_KEY, STORAGE_KEY } from './config';
-import type { QualityId, SaveData } from '../types/game';
+import { DIFFICULTIES, QUALITY_PRESETS, SESSION_KEY, STORAGE_KEY } from './config';
+import type { DifficultyId, QualityId, SaveData } from '../types/game';
 
 export function loadSave(): SaveData {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return { bestTime: 0, bestKills: 0, quality: 'medium', muted: false };
+    if (!raw) return { bestTime: 0, bestKills: 0, quality: 'medium', difficulty: 'hard', muted: false };
     const parsed = JSON.parse(raw);
     const q = parsed.quality as QualityId;
+    const d = parsed.difficulty as DifficultyId;
     return {
       bestTime: Number(parsed.bestTime) || 0,
       bestKills: Number(parsed.bestKills) || 0,
       quality: QUALITY_PRESETS[q] ? q : 'medium',
+      difficulty: DIFFICULTIES[d] ? d : 'hard',
       muted: Boolean(parsed.muted),
     };
   } catch {
-    return { bestTime: 0, bestKills: 0, quality: 'medium', muted: false };
+    return { bestTime: 0, bestKills: 0, quality: 'medium', difficulty: 'hard', muted: false };
   }
 }
 

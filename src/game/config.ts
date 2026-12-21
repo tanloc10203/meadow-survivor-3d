@@ -1,4 +1,4 @@
-import type { EnemyStatDef, QualityId, QualityPreset, UpgradeDef } from '../types/game';
+import type { DifficultyDef, DifficultyId, EnemyStatDef, QualityId, QualityPreset, UpgradeDef } from '../types/game';
 
 export const ARENA_RADIUS = 68;
 export const STORAGE_KEY = 'meadowfall_save_v1';
@@ -43,9 +43,9 @@ export const LIMITS = {
   orbs: 10,
   gems: 340,
   hearts: 12,
-  particles: 280,
+  particles: 360,
   bolts: 10,
-  novas: 4,
+  novas: 8,
   loot: 28,
   enemyOrbs: 140,
   meteors: 20,
@@ -88,6 +88,44 @@ export const QUALITY_PRESETS: Record<QualityId, QualityPreset> = {
     fogDensity: 0.0086,
   },
 };
+
+export const DIFFICULTIES: Record<DifficultyId, DifficultyDef> = {
+  normal: {
+    id: 'normal',
+    label: 'Thường',
+    badge: '1.0×',
+    hpMult: 1.0,
+    dmgMult: 1.0,
+    spdMult: 1.0,
+    spawnMult: 1.0,
+    eliteChance: 0.08,
+    xpMult: 1.0,
+  },
+  hard: {
+    id: 'hard',
+    label: 'Khó',
+    badge: '1.35×',
+    hpMult: 1.35,
+    dmgMult: 1.35,
+    spdMult: 1.12,
+    spawnMult: 1.25,
+    eliteChance: 0.14,
+    xpMult: 1.1,
+  },
+  nightmare: {
+    id: 'nightmare',
+    label: 'Ác Mộng',
+    badge: '💀 1.85×',
+    hpMult: 1.85,
+    dmgMult: 1.75,
+    spdMult: 1.22,
+    spawnMult: 1.5,
+    eliteChance: 0.22,
+    xpMult: 1.25,
+  },
+};
+
+export const DIFFICULTY_ORDER: DifficultyId[] = ['normal', 'hard', 'nightmare'];
 
 export const ENEMY_KIND = {
   SLIME: 0,

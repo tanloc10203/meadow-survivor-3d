@@ -4,7 +4,7 @@ import type { GunId } from '../types/game';
 import { $, createModalController, renderRackList, statBarHtml } from './components/dom';
 
 /**
- * 2-column 3D-rendered Armory (8 guns + rarity preview) & Boss Dossier (6 tiers + skills + odds).
+ * 2-column 3D-rendered Armory (6 guns + rarity preview) & Boss Dossier (6 tiers + skills + odds).
  */
 export function createArmoryModal(engine: GameEngine, onVisibilityChange: (open: boolean) => void) {
   const overlay = $('overlay-armory');
@@ -65,12 +65,12 @@ export function createArmoryModal(engine: GameEngine, onVisibilityChange: (open:
         <div class="kpi-box"><span>Tốc độ bắn</span><strong>${rps.toFixed(1)}/s</strong></div>
       </div>
       <div class="stat-grid">
-        ${statBarHtml('Sát thương gốc', `${dmg * g.pellets}`, ((dmg * g.pellets) / (68 * 2.75)) * 100, '#f59e0b')}
+        ${statBarHtml('Sát thương gốc', `${dmg * g.pellets}`, ((dmg * g.pellets) / 180) * 100, '#f59e0b')}
         ${statBarHtml('Tốc độ bắn', `${rps.toFixed(1)} viên/s`, (rps / 8.8) * 100, '#38bdf8')}
-        ${statBarHtml('Xuyên mục tiêu', `+${g.pierce} quái`, (g.pierce / 5) * 100, '#a855f7')}
-        ${statBarHtml('Lực đẩy lùi', `${g.knockback}`, (g.knockback / 22) * 100, '#22c55e')}
-        ${statBarHtml('Chí mạng gốc', `${Math.round(g.critBonus * 100)}%`, (g.critBonus / 0.3) * 100, '#f43f5e')}
-        ${statBarHtml('Tầm bắn', `${g.range}m`, (g.range / 34) * 100, '#cbd5e1')}
+        ${statBarHtml('Xuyên mục tiêu', `+${g.pierce} quái`, (g.pierce / 2) * 100, '#a855f7')}
+        ${statBarHtml('Lực đẩy lùi', `${g.knockback}`, (g.knockback / 16) * 100, '#22c55e')}
+        ${statBarHtml('Chí mạng gốc', `${Math.round(g.critBonus * 100)}%`, (g.critBonus / 0.15) * 100, '#f43f5e')}
+        ${statBarHtml('Tầm bắn', `${g.range}m`, (g.range / 28) * 100, '#cbd5e1')}
       </div>
     `;
 

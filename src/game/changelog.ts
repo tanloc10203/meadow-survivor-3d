@@ -6,10 +6,32 @@ import type { ChangelogEntry } from '../types/game';
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.23',
+    date: '21/12/2026',
+    title: 'Gỡ súng bắn tỉa (Kar98k & AWM) — tập trung kho súng trường & xả đạn cơ động',
+    latest: true,
+    items: [
+      { type: 'balance', text: 'Gỡ 2 khẩu bắn tỉa bắn chậm (Kar98k, AWM) khỏi kho súng, Boss drop và Thùng Thính — giữ lại 6 khẩu thực chiến nhất: M416, AKM, Vector, UMP45, S12K và DP-28.' },
+      { type: 'balance', text: 'Cân bằng lại tỉ lệ rớt súng của cả 6 bậc Boss & Thùng Thính (tăng mạnh tỉ lệ rơi DP-28, AKM và S12K ở các màn Boss cuối).' },
+      { type: 'fix', text: 'Tự động chuyển đổi an toàn các ván lưu cũ đang cầm Kar98k/AWM sang AKM mà vẫn giữ nguyên độ hiếm & bậc Cường hóa +N.' },
+    ],
+  },
+  {
+    version: '1.0.22',
+    date: '21/12/2026',
+    title: 'Tăng độ khó (3 chế độ + Quái Tinh Anh), Boss nhảy từ trời đáp đất & Giọng đếm kiểu Đột Kích',
+    items: [
+      { type: 'new', text: 'Thêm 3 mức độ khó ngay tại Menu: Thường (1×), Khó (1.35× — mặc định mới) và Ác Mộng 💀 (1.85×, +25% XP), kết hợp Đợt Tập Kích bao vây mỗi 45 giây.' },
+      { type: 'new', text: 'Quái Tinh Anh (Elite) ánh vàng rực: to hơn, trâu ×3, nhanh hơn và tự bắn cầu năng lượng về phía người chơi (không thể đứng yên AFK).' },
+      { type: 'new', text: 'Hiệu ứng Boss lao từ trên trời đáp đất cực sống động: vòng báo đáp, bóng lớn dần, tiếng rít không khí kiểu máy bay, tiếp đất nhún người, nổ 2 vòng sóng xung kích + 360° gió bụi thổi dạt quái & người chơi (5 Boss Huyền Thoại đáp nối tiếp nhau!).' },
+      { type: 'new', text: 'Ghép giọng đọc đếm ngược "Five, Four, Three, Two, One!" & "Boss incoming!" kèm tiếng tích tắc radar phong cách Đột Kích Zombie Mode.' },
+      { type: 'fix', text: 'Sửa lỗi 504 ở /api/visits bằng cơ chế tự thử lại + cache dự phòng để không còn báo lỗi đỏ trong Console.' },
+    ],
+  },
+  {
     version: '1.0.21',
     date: '21/12/2026',
     title: 'Chuyển toàn bộ sang TypeScript & Kiến trúc Clean Code',
-    latest: true,
     items: [
       { type: 'new', text: 'Chuyển đổi 100% mã nguồn sang TypeScript kèm hệ thống kiểu dùng chung (src/types/game.ts) và kiểm tra kiểu tsc --noEmit (0 lỗi).' },
       { type: 'fix', text: 'Tách biệt hoàn toàn tầng Logic Game (engine, bossAi, combatMath, minimap, session, storage, armoryPreview) khỏi tầng Giao diện UI (hud, armoryModal, changelogModal, guideModal, updateService, visitCounter, touchInput).' },

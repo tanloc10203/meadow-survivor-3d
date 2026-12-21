@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {
   ARENA_RADIUS,
+  DIFFICULTIES,
   ENEMY_KIND,
   ENEMY_STATS,
   LIMITS,
@@ -31,14 +32,17 @@ import {
 } from './lootConfig';
 import { clearSessionRaw, loadSave, writeSave } from './storage';
 import { calcXpToNext, computeCombatSummary } from './combatMath';
-import { updateBossSkills } from './bossAi';
+import { spawnEnemyOrb, spawnTelegraph, updateBossSkills } from './bossAi';
 import { drawTacticalMinimap } from './minimap';
 import { getSavedSessionMeta, restoreEngineSession, saveEngineSession } from './session';
 import { renderArmoryPreviews } from './armoryPreview';
 import type {
   ArmoryPreviews,
+  DifficultyDef,
+  DifficultyId,
   EngineCallbacks,
   GameState,
+  GunId,
   PlayerState,
   QualityPreset,
   SaveData,
@@ -54,6 +58,7 @@ export class GameEngine {
   cb: EngineCallbacks;
   save: SaveData;
   preset: QualityPreset;
+  difficulty: DifficultyDef;
   sound: SoundEngine;
   state: GameState;
   player: PlayerState;
@@ -63,6 +68,7 @@ export class GameEngine {
     this.cb = callbacks;
     this.save = loadSave();
     this.preset = QUALITY_PRESETS[this.save.quality] || QUALITY_PRESETS.medium;
+    this.difficulty = DIFFICULTIES[this.save.difficulty] || DIFFICULTIES.hard;
     this.sound = new SoundEngine(this.save.muted);
 
     // Three.js Renderer tuned for maximum GPU throughput
@@ -101,6 +107,7 @@ export class GameEngine {
     this._dummy = new THREE.Object3D();
     this._color = new THREE.Color();
     this._flashColor = new THREE.Color(0xffffff);
+    this._eliteColor = new THREE.Color(0xfbbf24);
     this._baseColors = ENEMY_STATS.map((s) => new THREE.Color(s.color));
     this._bossColors = BOSS_TIERS.map((b) => new THREE.Color(b.color));
     this._skyDay = new THREE.Color(PALETTE.sky);
@@ -140,6 +147,12 @@ export class GameEngine {
       bossTier: 0,
       bossScale: 1,
       isLegend: false,
+      isElite: false,
+      eliteShotCd: 2.5,
+      dropY: 0,
+      dropVy: 0,
+      dropDelay: 0,
+      landSquash: 0,
       superPhase: 1,
       orbTimer: 2.2,
       meteorTimer: 3.0,
@@ -332,6 +345,7 @@ export class GameEngine {
     this.levelUpFxTimer = 0;
     this.pendingModalTimer = 0;
     this.spawnTimer = 0;
+    this.nextHordeTime = 35;
     this.nextBossTime = 60;
     this.bossCountSpawned = 0;
     this.nextSuperBossTime = 360;
@@ -468,7 +482,7 @@ export class GameEngine {
         cooldownMult: 1.0,
         pickupRadius: 3.4,
         xpMult: 1.0,
-        regen: 0.25,
+        regen: 0.12,
         lifesteal: 0,
       },
     };
@@ -524,6 +538,7 @@ export class GameEngine {
     this.pendingModalTimer = 0;
     if (this.pools.levelUpFx) this.pools.levelUpFx.group.visible = false;
     this.spawnTimer = 0.2;
+    this.nextHordeTime = 35;
     this.nextBossTime = 60;
     this.bossCountSpawned = 0;
     this.nextSuperBossTime = 360;
@@ -616,6 +631,16 @@ export class GameEngine {
       this.sound.click();
     }
     this.cb.onPerf?.(this._buildPerfSnapshot());
+  }
+
+  setDifficulty(id: DifficultyId, persist = true): void {
+    const def = DIFFICULTIES[id] || DIFFICULTIES.hard;
+    this.difficulty = def;
+    if (persist) {
+      this.save.difficulty = def.id;
+      writeSave(this.save);
+      this.sound.click();
+    }
   }
 
   toggleMute() {
@@ -1104,11 +1129,93 @@ export class GameEngine {
     return { x: aroundX, z: aroundZ };
   }
 
+  _initBossSkyDrop(e, bt, dropDelay = 0) {
+    if (!e) return;
+    e.dropDelay = dropDelay;
+    e.dropY = 34;
+    e.dropVy = -2.2;
+    e.landSquash = 0;
+    const fallTime = 0.94 + dropDelay;
+    spawnTelegraph(this, e.x, e.z, Math.max(3.6, e.radius * 1.95), fallTime, 0, bt.color, { hint: true });
+    if (dropDelay <= 0) this.sound.bossDrop();
+  }
+
+  _onBossLand(e, bt) {
+    const isSuper = Boolean(bt.isSuper);
+    const p = this.player;
+    this.sound.bossLand(isSuper);
+    if (isSuper) this.sound.superBoss();
+    else if (!e.isLegend) this.sound.boss();
+
+    // Double expanding shockwave rings (outer wind wave + inner impact burst)
+    this._spawnNova(e.x, e.z, isSuper ? 14.5 : e.isLegend ? 11.2 : 10.2);
+    this._spawnNova(e.x, e.z, isSuper ? 8.2 : 5.8);
+    if (bt.tier >= 3 || e.isLegend || isSuper) {
+      this._spawnBolt(e.x, e.z);
+    }
+
+    // 360-degree radial wind-gust streaks & swirling meadow dust cloud
+    const gustCount = isSuper ? 44 : 30;
+    const windCols = [0xf8fafc, 0xe2e8f0, 0xd9e5c1, bt.color];
+    for (let i = 0; i < gustCount; i++) {
+      const a = (i / gustCount) * Math.PI * 2 + (Math.random() - 0.5) * 0.14;
+      const spd = (isSuper ? 14 : 10.5) + Math.random() * 9.5;
+      const col = windCols[i % windCols.length];
+      this._spawnParticle(
+        e.x + Math.cos(a) * (e.radius * 0.65),
+        0.22 + Math.random() * 0.45,
+        e.z + Math.sin(a) * (e.radius * 0.65),
+        Math.cos(a) * spd,
+        1.1 + Math.random() * 3.2,
+        Math.sin(a) * spd,
+        0.48 + Math.random() * 0.34,
+        (isSuper ? 1.5 : 1.1) + Math.random() * 0.7,
+        col
+      );
+    }
+    // Upward crater debris
+    this._spawnBurst(e.x, 0.9, e.z, bt.color, isSuper ? 20 : 12, isSuper ? 10.5 : 8.0);
+
+    // Physical radial wind push scattering nearby mobs & shoving the player
+    const pushR = isSuper ? 14.5 : 11.5;
+    for (let j = 0; j < this.enemyCount; j++) {
+      const o = this.enemies[j];
+      if (o === e || o.kind === ENEMY_KIND.BOSS) continue;
+      const dx = o.x - e.x;
+      const dz = o.z - e.z;
+      const d = Math.hypot(dx, dz);
+      if (d > 0.01 && d < pushR) {
+        const force = (1 - d / pushR) * 18;
+        o.vx += (dx / d) * force;
+        o.vz += (dz / d) * force;
+        o.kbTimer = Math.max(o.kbTimer, 0.25);
+      }
+    }
+
+    const pdx = p.x - e.x;
+    const pdz = p.z - e.z;
+    const pd = Math.hypot(pdx, pdz);
+    if (pd < pushR) {
+      const nx = pd > 0.01 ? pdx / pd : 1;
+      const nz = pd > 0.01 ? pdz / pd : 0;
+      const windPush = (1 - pd / pushR) * (isSuper ? 16 : 12);
+      p.vx += nx * windPush;
+      p.vz += nz * windPush;
+      const craterR = e.radius + 2.3;
+      if (pd < craterR && p.iFrames <= 0) {
+        this._hurtPlayer(Math.round(e.damage * 0.8), nx * 12, nz * 12, true);
+        if (this.state === 'playing') this._stunPlayer(0.45);
+      }
+    }
+
+    this.camShake = Math.max(this.camShake, isSuper ? 1.65 : e.isLegend ? 1.2 : 1.15);
+  }
+
   _spawnSuperBoss() {
     this.superBossCountSpawned++;
     const a = Math.random() * Math.PI * 2;
-    const bx = this.player.x + Math.cos(a) * 24;
-    const bz = this.player.z + Math.sin(a) * 24;
+    const bx = this.player.x + Math.cos(a) * 21;
+    const bz = this.player.z + Math.sin(a) * 21;
     const e = this._spawnEnemy(ENEMY_KIND.BOSS, bx, bz, SUPER_BOSS_IDX);
     if (e) {
       e.superPhase = 1;
@@ -1116,11 +1223,10 @@ export class GameEngine {
       e.meteorTimer = 2.8;
       e.armorTimer = 1.2;
       e.spiralAngle = 0;
+      this._initBossSkyDrop(e, BOSS_TIERS[SUPER_BOSS_IDX], 0);
     }
-    this.sound.superBoss();
-    this.camShake = Math.max(this.camShake, 1.35);
-    this._spawnNova(bx, bz, 10);
-    this.cb.onBanner?.('☠️ SIÊU BOSS · HỦY DIỆT THÁI CỔ GIÁNG LÂM!');
+    this.sound.announceBoss(true, false);
+    this.cb.onBanner?.('☠️ SIÊU BOSS · HỦY DIỆT THÁI CỔ ĐANG LAO XUỐNG TỪ TRỜI!');
     return e;
   }
 
@@ -1131,8 +1237,8 @@ export class GameEngine {
     const spawned = [];
     for (let i = 0; i < REGULAR_BOSS_COUNT; i++) {
       const a = (i / REGULAR_BOSS_COUNT) * Math.PI * 2 - Math.PI / 2;
-      const bx = p.x + Math.cos(a) * 19.5;
-      const bz = p.z + Math.sin(a) * 19.5;
+      const bx = p.x + Math.cos(a) * 18.5;
+      const bz = p.z + Math.sin(a) * 18.5;
       const e = this._spawnEnemy(ENEMY_KIND.BOSS, bx, bz, i);
       if (e) {
         e.isLegend = true;
@@ -1140,23 +1246,35 @@ export class GameEngine {
         e.hp = e.maxHp;
         e.damage = Math.round(e.damage * 1.22 * (1 + (this.legendCountSpawned - 1) * 0.25));
         e.speed *= 1.08;
-        // Stagger initial skill timers so all 5 don't fire on the exact same frame
-        e.skillA = 2.0 + i * 0.85;
-        e.skillB = 4.2 + i * 0.95;
-        this._spawnBolt(e.x, e.z);
-        this._spawnBurst(e.x, 1.8, e.z, 0xfbbf24, 16, 8.5);
+        e.skillA = 2.6 + i * 0.85;
+        e.skillB = 4.6 + i * 0.95;
+        this._initBossSkyDrop(e, BOSS_TIERS[i], i * 0.16);
         spawned.push(e);
       }
     }
     this.legendTotal = spawned.length;
     this.legendAlive = spawned.length;
-    this._spawnNova(p.x, p.z, 12);
     this.sound.superBoss();
-    this.sound.lightning();
-    this.camShake = Math.max(this.camShake, 1.5);
-    this.cb.onBanner?.('👑 MÀN ĐẶC BIỆT · 5 BOSS HUYỀN THOẠI ĐÃ HỒI SINH!');
+    this.sound.announceBoss(true, true);
+    this.cb.onBanner?.('👑 MÀN ĐẶC BIỆT · 5 BOSS HUYỀN THOẠI ĐANG ĐÁP XUỐNG!');
     this.cb.onFloat?.({ text: '👑 5 BOSS HUYỀN THOẠI!', color: '#fbbf24', big: true });
     return spawned;
+  }
+
+  _spawnHordeAmbush() {
+    const p = this.player;
+    const minutes = this.elapsed / 60;
+    const cap = Math.min(this.preset.maxEnemies, LIMITS.totalEnemies - 6);
+    const count = Math.min(cap - this.enemyCount, Math.round((8 + minutes * 2.5) * this.difficulty.spawnMult));
+    if (count <= 0) return;
+    for (let i = 0; i < count; i++) {
+      const a = (i / count) * Math.PI * 2 + Math.random() * 0.2;
+      const dist = 16.5 + Math.random() * 3.5;
+      const kind = i % 5 === 0 && this.elapsed > 40 ? ENEMY_KIND.GOLEM : i % 2 === 0 ? ENEMY_KIND.BAT : ENEMY_KIND.SLIME;
+      this._spawnEnemy(kind, p.x + Math.cos(a) * dist, p.z + Math.sin(a) * dist);
+    }
+    this.sound.charge();
+    this.cb.onBanner?.('⚠️ ĐỢT TẬP KÍCH! Đàn quái đang bao vây quanh bạn!');
   }
 
   _updateSpawning(dt) {
@@ -1215,38 +1333,45 @@ export class GameEngine {
       this._spawnSuperBoss();
     }
 
+    // Periodic encircling Horde Ambush every 45s (first at 00:35)
+    if (this.elapsed >= this.nextHordeTime) {
+      this.nextHordeTime += 45;
+      this._spawnHordeAmbush();
+    }
+
     // Periodic evolving Boss every 60 seconds (tiers I -> V+)
     if (this.elapsed >= this.nextBossTime) {
       this.nextBossTime += 60;
       this.bossCountSpawned++;
       const bt = BOSS_TIERS[Math.min(this.bossCountSpawned - 1, REGULAR_BOSS_COUNT - 1)];
       const a = Math.random() * Math.PI * 2;
-      const bx = this.player.x + Math.cos(a) * 23;
-      const bz = this.player.z + Math.sin(a) * 23;
-      this._spawnEnemy(ENEMY_KIND.BOSS, bx, bz);
-      this.sound.boss();
-      this.camShake = Math.max(this.camShake, 0.85);
+      const bx = this.player.x + Math.cos(a) * 19.5;
+      const bz = this.player.z + Math.sin(a) * 19.5;
+      const e = this._spawnEnemy(ENEMY_KIND.BOSS, bx, bz);
+      if (e) this._initBossSkyDrop(e, bt, 0);
+      this.sound.announceBoss(false, false);
       this._lastCountdownSec = 0;
       this.cb.onCountdown?.(null);
-      this.cb.onBanner?.(`⚠️ MÀN ${this.bossCountSpawned} · ${bt.name} xuất hiện! (Quái mạnh hơn!)`);
+      this.cb.onBanner?.(`⚠️ MÀN ${this.bossCountSpawned} · ${bt.name} đang đáp xuống! (Quái mạnh hơn!)`);
     }
 
     this.spawnTimer -= dt;
     if (this.spawnTimer > 0) return;
 
-    const interval = Math.max(0.18, 1.02 - minutes * 0.2);
+    const diff = this.difficulty;
+    const interval = Math.max(0.12, (0.86 - minutes * 0.21) / diff.spawnMult);
     this.spawnTimer = interval;
 
     const cap = Math.min(this.preset.maxEnemies, LIMITS.totalEnemies - 4);
     if (this.enemyCount >= cap) return;
 
-    const batch = Math.min(cap - this.enemyCount, 1 + Math.floor(minutes * 1.45 + Math.random() * 1.4));
+    const batch = Math.min(cap - this.enemyCount, Math.max(1, Math.round((1.2 + minutes * 1.65 + Math.random() * 1.4) * diff.spawnMult)));
     for (let i = 0; i < batch; i++) {
       const roll = Math.random();
       let kind = ENEMY_KIND.SLIME;
-      if (this.elapsed > 50 && roll < Math.min(0.2, 0.06 + (minutes - 0.8) * 0.04)) {
+      if (this.elapsed > 40 && roll < Math.min(0.24, 0.08 + (minutes - 0.65) * 0.045)) {
         kind = ENEMY_KIND.GOLEM;
-      } else if (this.elapsed > 20 && roll < Math.min(0.46, 0.2 + minutes * 0.08)) {
+      } else if (this.elapsed > 15 && roll < Math.min(0.5, 0.22 + minutes * 0.09)) {
         kind = ENEMY_KIND.BAT;
       }
 
@@ -1277,16 +1402,24 @@ export class GameEngine {
         ? Math.max(0, this.superBossCountSpawned - 1)
         : Math.max(0, this.bossCountSpawned - REGULAR_BOSS_COUNT)
       : 0;
+    const diff = this.difficulty;
     const bossWave = this.bossCountSpawned;
     const lvBonus = Math.max(0, this.level - 1);
     const powerScale = 1 + Math.max(0, this.level - 6) * 0.08 + (this.player?.gun?.plus || 0) * 0.14;
+    const isElite =
+      !isBoss &&
+      this.elapsed >= 40 &&
+      (kind === ENEMY_KIND.BAT || kind === ENEMY_KIND.GOLEM) &&
+      Math.random() < diff.eliteChance;
     const hpScale = isBoss
-      ? bt.hpMult * Math.pow(1.75, extraBossWaves) * powerScale
-      : (1 + minutes * 0.4 + minutes * minutes * 0.07) * (1 + bossWave * 0.22) + lvBonus * 0.06;
+      ? bt.hpMult * Math.pow(1.75, extraBossWaves) * powerScale * diff.hpMult
+      : ((1 + minutes * 0.45 + minutes * minutes * 0.085) * (1 + bossWave * 0.28) + lvBonus * 0.07) *
+        diff.hpMult *
+        (isElite ? 3.0 : 1);
 
     let x = rawX;
     let z = rawZ;
-    const effRadius = isBoss ? base.radius * bt.scale : base.radius;
+    const effRadius = isBoss ? base.radius * bt.scale : base.radius * (isElite ? 1.32 : 1);
     const maxR = ARENA_RADIUS - effRadius - 1.5;
     const dSq = x * x + z * z;
     if (dSq > maxR * maxR) {
@@ -1307,19 +1440,25 @@ export class GameEngine {
     e.hp = e.maxHp;
     e.radius = effRadius;
     e.speed = isBoss
-      ? base.speed * bt.speedMult
-      : base.speed * (1 + Math.min(0.36, minutes * 0.035 + bossWave * 0.03));
+      ? base.speed * bt.speedMult * (0.95 + diff.spdMult * 0.08)
+      : base.speed * (1 + Math.min(0.42, minutes * 0.045 + bossWave * 0.04)) * diff.spdMult * (isElite ? 1.16 : 1);
     e.damage = isBoss
-      ? Math.round(base.damage * bt.dmgMult * (1 + extraBossWaves * 0.35))
-      : Math.round(base.damage * (1 + minutes * 0.16 + bossWave * 0.14 + lvBonus * 0.025));
+      ? Math.round(base.damage * bt.dmgMult * (1 + extraBossWaves * 0.35) * diff.dmgMult)
+      : Math.round(base.damage * (1 + minutes * 0.22 + bossWave * 0.22 + lvBonus * 0.03) * diff.dmgMult * (isElite ? 1.45 : 1));
     e.xp = isBoss
-      ? Math.round(base.xp * (1 + bossIdx * 0.45))
-      : Math.round(base.xp * (1 + bossWave * 0.15));
-    e.mass = isBoss ? base.mass * (1 + bossIdx * 0.25) : base.mass;
-    e.shadowScale = isBoss ? base.shadowScale * bt.scale : base.shadowScale;
+      ? Math.round(base.xp * (1 + bossIdx * 0.45) * diff.xpMult)
+      : Math.round(base.xp * (1 + bossWave * 0.16) * diff.xpMult * (isElite ? 2.8 : 1));
+    e.mass = isBoss ? base.mass * (1 + bossIdx * 0.25) : base.mass * (isElite ? 1.8 : 1);
+    e.shadowScale = isBoss ? base.shadowScale * bt.scale : base.shadowScale * (isElite ? 1.32 : 1);
     e.bossTier = bossIdx;
     e.bossScale = isBoss ? bt.scale : 1;
     e.isLegend = false;
+    e.isElite = isElite;
+    e.eliteShotCd = 2.0 + Math.random() * 1.4;
+    e.dropY = 0;
+    e.dropVy = 0;
+    e.dropDelay = 0;
+    e.landSquash = 0;
     e.superPhase = 1;
     e.orbTimer = 2.2;
     e.meteorTimer = 3.0;
@@ -1347,6 +1486,7 @@ export class GameEngine {
     for (let i = 0; i < count; i++) {
       const idx = this._queryBuf[i];
       const e = this.enemies[idx];
+      if (e.dropY > 0.5 || e.dropDelay > 0) continue;
       const dx = e.x - x;
       const dz = e.z - z;
       const dSq = dx * dx + dz * dz;
@@ -1363,7 +1503,7 @@ export class GameEngine {
     const dmgMult = p.stats.damageMult;
     const cdMult = p.stats.cooldownMult;
 
-    // 1. Primary PUBG Gun (M416 / Vector / S12K / AWM) + attachments + Xạ Thủ level
+    // 1. Primary PUBG Gun (M416 / AKM / Vector / UMP45 / S12K / DP-28) + attachments + Xạ Thủ level
     const bowLv = p.weapons.bow;
     if (bowLv > 0) {
       p.timers.bow -= dt;
@@ -1431,7 +1571,7 @@ export class GameEngine {
         }
         p.aimYaw = aimAngle;
         p.aimHoldTimer = 0.32;
-        p.gunRecoil = gun.id === 'awm' ? 0.28 : gun.id === 's12k' ? 0.24 : gun.id === 'vector' ? 0.09 : 0.14;
+        p.gunRecoil = gun.id === 's12k' ? 0.24 : gun.id === 'akm' || gun.id === 'dp28' ? 0.19 : gun.id === 'vector' ? 0.09 : 0.14;
         p.muzzleTimer = 0.045;
         this.sound.shoot();
       }
@@ -1711,6 +1851,7 @@ export class GameEngine {
 
   _damageEnemy(idx, amount, kbX, kbZ) {
     const e = this.enemies[idx];
+    if (e.dropY > 0.5 || e.dropDelay > 0) return false;
     const finalDmg = e.armorTimer > 0 ? amount * 0.3 : amount;
     const dealt = Math.min(Math.max(0, e.hp), finalDmg);
     e.hp -= finalDmg;
@@ -1874,6 +2015,42 @@ export class GameEngine {
       if (e.hitFlash > 0) e.hitFlash -= dt;
       if (e.kbTimer > 0) e.kbTimer = Math.max(0, e.kbTimer - dt);
       if (e.orbCd > 0) e.orbCd -= dt;
+      if (e.landSquash > 0) e.landSquash = Math.max(0, e.landSquash - dt * 2.8);
+
+      // Boss sky-drop descent animation (like a jet/meteor plunging from above!)
+      if (e.dropDelay > 0) {
+        e.dropDelay -= dt;
+        if (e.dropDelay <= 0) this.sound.bossDrop();
+        continue;
+      }
+      if (e.dropY > 0) {
+        e.dropVy -= 72 * dt;
+        e.dropY += e.dropVy * dt;
+        // Fast upward wind-wake streak particles behind the diving boss
+        if (Math.random() < 0.8) {
+          const bt = BOSS_TIERS[e.bossTier] || BOSS_TIERS[0];
+          this._spawnParticle(
+            e.x + (Math.random() - 0.5) * e.radius * 1.1,
+            e.dropY + 1.2,
+            e.z + (Math.random() - 0.5) * e.radius * 1.1,
+            (Math.random() - 0.5) * 2.5,
+            8 + Math.random() * 6,
+            (Math.random() - 0.5) * 2.5,
+            0.28,
+            1.1,
+            Math.random() < 0.55 ? 0xf8fafc : bt.color
+          );
+        }
+        if (e.dropY <= 0) {
+          e.dropY = 0;
+          e.dropVy = 0;
+          e.landSquash = 1.0;
+          const bt = BOSS_TIERS[e.bossTier] || BOSS_TIERS[0];
+          this._onBossLand(e, bt);
+        }
+        continue;
+      }
+
       e.phase += dt * (e.kind === ENEMY_KIND.BAT ? 13.5 : e.kind === ENEMY_KIND.SLIME ? 7.2 : 4.4);
 
       const toPx = p.x - e.x;
@@ -1881,6 +2058,16 @@ export class GameEngine {
       const distP = Math.hypot(toPx, toPz) || 1;
       const dirX = toPx / distP;
       const dirZ = toPz / distP;
+
+      // Elite mobs periodically fire aimed golden energy orbs so players must keep dodging!
+      if (e.isElite) {
+        e.eliteShotCd -= dt;
+        if (e.eliteShotCd <= 0 && distP < 18 && distP > 3.2) {
+          e.eliteShotCd = this.difficulty.id === 'nightmare' ? 2.4 : 3.2;
+          spawnEnemyOrb(this, e.x + dirX * 0.9, e.z + dirZ * 0.9, dirX * 9.8, dirZ * 9.8, Math.round(e.damage * 0.85), 0xfbbf24, 3.2);
+          this.sound.bossShoot();
+        }
+      }
 
       // Soft separation against close neighbors using spatial hash
       let sepX = 0;
@@ -1967,7 +2154,7 @@ export class GameEngine {
     const dmgScale = vestT >= 0 ? 1 - ATTACHMENTS.vest.reduction[vestT] : 1;
     const finalDmg = Math.max(1, Math.round(rawDamage * dmgScale));
     p.hp -= finalDmg;
-    p.iFrames = 0.55;
+    p.iFrames = 0.42;
     p.vx += kbX;
     p.vz += kbZ;
     this.camShake = Math.max(this.camShake, 0.7);
@@ -2298,7 +2485,7 @@ export class GameEngine {
 
     // Slot 1: Gun rolled from probabilistic airdrop table (scales slightly with time)
     const crateWeights = this.elapsed >= 180 ? [0, 14, 34, 40, 12] : [0, 26, 42, 28, 4];
-    const crateGunWeights = { m416: 11, akm: 14, vector: 10, ump45: 11, s12k: 12, dp28: 16, kar98k: 13, awm: 13 };
+    const crateGunWeights: Record<GunId, number> = { m416: 15, akm: 20, vector: 14, ump45: 14, s12k: 16, dp28: 21 };
     const gunId = rollWeightedKey(crateGunWeights);
     const gunTier = rollWeightedIndex(crateWeights);
     const gun = GUNS[gunId];
@@ -2862,11 +3049,11 @@ export class GameEngine {
       const gId = ud.gunModels.geos[p.gun.id] ? p.gun.id : 'm416';
       ud.gunMesh.geometry = ud.gunModels.geos[gId];
       ud.muzzleFlash.position.z = ud.gunModels.muzzleZ[gId];
-      ud.scopeMesh.visible = p.gear.scope >= 0 && gId !== 'awm' && gId !== 'kar98k' && gId !== 'dp28';
+      ud.scopeMesh.visible = p.gear.scope >= 0 && gId !== 'dp28';
     }
     if (ud.currentScopeTier !== p.gear.scope) {
       ud.currentScopeTier = p.gear.scope;
-      ud.scopeMesh.visible = p.gear.scope >= 0 && p.gun.id !== 'awm' && p.gun.id !== 'kar98k' && p.gun.id !== 'dp28';
+      ud.scopeMesh.visible = p.gear.scope >= 0 && p.gun.id !== 'dp28';
       if (p.gear.scope >= 0) ud.scopeMat.color.setHex(RARITIES[p.gear.scope].hex);
     }
     if (ud.currentVestTier !== p.gear.vest) {
@@ -2921,6 +3108,15 @@ export class GameEngine {
       let sx = 1;
       let sy = 1;
       let sz = 1;
+      if (e.dropDelay > 0) {
+        // Hidden high offscreen until staggered sky-drop starts
+        d.position.set(e.x, 70, e.z);
+        d.scale.set(0.001, 0.001, 0.001);
+        d.updateMatrix();
+        mesh.setMatrixAt(slot, d.matrix);
+        continue;
+      }
+
       if (e.kind === ENEMY_KIND.SLIME) {
         const s = Math.sin(e.phase);
         y = Math.max(0, s) * 0.28;
@@ -2929,19 +3125,33 @@ export class GameEngine {
       } else if (e.kind === ENEMY_KIND.BAT) {
         y = 1.25 + Math.sin(e.phase * 0.6) * 0.22;
         sy = 0.8 + Math.sin(e.phase) * 0.35;
+        if (e.isElite) { sx = sz = 1.32; sy *= 1.32; }
       } else if (e.kind === ENEMY_KIND.GOLEM) {
         y = Math.abs(Math.sin(e.phase)) * 0.12;
+        if (e.isElite) sx = sy = sz = 1.32;
       } else {
         sx = sy = sz = e.bossScale;
-        y = Math.abs(Math.sin(e.phase)) * 0.18 * e.bossScale;
-        if (e.tpTimer > 0) {
-          sx *= 0.62;
-          sz *= 0.62;
-          sy *= 1.38;
-        } else if (e.chargeWindup > 0) {
-          sx *= 1.22;
-          sz *= 1.22;
-          sy *= 0.76;
+        if (e.dropY > 0) {
+          // Diving vertically from the clouds (aerodynamic stretch!)
+          y = e.dropY;
+          sx *= 0.84;
+          sz *= 0.84;
+          sy *= 1.24;
+        } else {
+          y = Math.abs(Math.sin(e.phase)) * 0.18 * e.bossScale;
+          if (e.landSquash > 0) {
+            sx *= 1 + e.landSquash * 0.34;
+            sz *= 1 + e.landSquash * 0.34;
+            sy *= 1 - e.landSquash * 0.36;
+          } else if (e.tpTimer > 0) {
+            sx *= 0.62;
+            sz *= 0.62;
+            sy *= 1.38;
+          } else if (e.chargeWindup > 0) {
+            sx *= 1.22;
+            sz *= 1.22;
+            sy *= 0.76;
+          }
         }
       }
 
@@ -2953,10 +3163,19 @@ export class GameEngine {
       mesh.setMatrixAt(slot, d.matrix);
       const baseCol = e.kind === ENEMY_KIND.BOSS ? this._bossColors[e.bossTier] : this._baseColors[e.kind];
       const windupFlash = e.kind === ENEMY_KIND.BOSS && (e.tpTimer > 0 || e.chargeWindup > 0) && Math.floor(this.elapsed * 18) % 2 === 0;
-      mesh.setColorAt(slot, e.hitFlash > 0 || windupFlash ? this._flashColor : baseCol);
+      if (e.hitFlash > 0 || windupFlash) {
+        mesh.setColorAt(slot, this._flashColor);
+      } else if (e.isElite) {
+        const pulse = 0.45 + Math.sin(this.elapsed * 10 + i) * 0.35;
+        this._color.copy(baseCol).lerp(this._eliteColor, pulse);
+        mesh.setColorAt(slot, this._color);
+      } else {
+        mesh.setColorAt(slot, baseCol);
+      }
 
       if (shadowCount < LIMITS.dynamicShadows && Math.abs(e.x - p.x) < 34 && Math.abs(e.z - p.z) < 28) {
-        const ss = e.shadowScale * (1 - y * 0.08);
+        const dropFactor = e.dropY > 0 ? Math.max(0.25, 1 - e.dropY / 38) : Math.max(0.5, 1 - y * 0.08);
+        const ss = e.shadowScale * dropFactor;
         d.position.set(e.x, 0.09, e.z);
         d.rotation.set(0, 0, 0);
         d.scale.set(ss, 1, ss);
@@ -3123,8 +3342,7 @@ export class GameEngine {
           d.position.set(it.x, hoverY, it.z);
           // Tilted hero showcase spin so the weapon silhouette reads instantly!
           d.rotation.set(0.32, it.phase * 1.15, 0.42);
-          const sc =
-            gId === 'awm' ? 1.55 : gId === 'kar98k' ? 1.7 : gId === 'dp28' ? 1.75 : gId === 'vector' ? 2.15 : 1.9;
+          const sc = gId === 'dp28' ? 1.75 : gId === 'vector' ? 2.15 : 1.9;
           d.scale.set(sc, sc, sc);
           d.updateMatrix();
           lg[gId].setMatrixAt(c, d.matrix);
@@ -3302,7 +3520,7 @@ export class GameEngine {
     if (showHpBar && this._kindAlive[ENEMY_KIND.BOSS] > 0) {
       for (let i = 0; i < this.enemyCount && bbIdx < bossBars.length; i++) {
         const e = this.enemies[i];
-        if (e.kind !== ENEMY_KIND.BOSS) continue;
+        if (e.kind !== ENEMY_KIND.BOSS || e.dropDelay > 0 || e.dropY > 2.5) continue;
         const bt = BOSS_TIERS[e.bossTier] || BOSS_TIERS[0];
         const bar = bossBars[bbIdx++];
         const label = bt.isSuper
@@ -3350,7 +3568,7 @@ export class GameEngine {
       let legCount = 0;
       for (let i = 0; i < this.enemyCount; i++) {
         const e = this.enemies[i];
-        if (e.kind !== ENEMY_KIND.BOSS) continue;
+        if (e.kind !== ENEMY_KIND.BOSS || e.dropDelay > 0 || e.dropY > 2.5) continue;
         const bt = BOSS_TIERS[e.bossTier] || BOSS_TIERS[0];
         if (bt.isSuper) {
           boss = {

@@ -19,6 +19,7 @@ export class SoundEngine {
   gemCombo: number;
   lastGemTime: number;
   planeLoop: PlaneLoopNodes | null;
+  announcerVoice: SpeechSynthesisVoice | null;
 
   constructor(initialMuted = false) {
     this.ctx = null;
@@ -27,6 +28,46 @@ export class SoundEngine {
     this.gemCombo = 0;
     this.lastGemTime = 0;
     this.planeLoop = null;
+    this.announcerVoice = null;
+    this._initVoices();
+  }
+
+  private _initVoices(): void {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    const pick = () => {
+      try {
+        const voices = window.speechSynthesis.getVoices();
+        if (!voices || voices.length === 0) return;
+        this.announcerVoice =
+          voices.find((v) => /en[-_](US|GB)/i.test(v.lang) && /(David|Mark|Daniel|Google US English|Guy|Male)/i.test(v.name)) ||
+          voices.find((v) => /^en/i.test(v.lang)) ||
+          voices[0];
+      } catch {
+        // Ignore voice lookup errors
+      }
+    };
+    pick();
+    try {
+      window.speechSynthesis.addEventListener?.('voiceschanged', pick);
+    } catch {
+      // Ignore
+    }
+  }
+
+  private _speak(text: string, pitch = 0.72, rate = 1.12): void {
+    if (this.muted || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    try {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      if (this.announcerVoice) u.voice = this.announcerVoice;
+      u.lang = this.announcerVoice?.lang || 'en-US';
+      u.pitch = pitch;
+      u.rate = rate;
+      u.volume = 0.95;
+      window.speechSynthesis.speak(u);
+    } catch {
+      // Non-blocking fallback when speech synthesis is unavailable
+    }
   }
 
   unlock(fromGesture = false): void {
@@ -53,7 +94,14 @@ export class SoundEngine {
 
   setMuted(muted) {
     this.muted = muted;
-    if (muted) this.stopPlaneLoop();
+    if (muted) {
+      this.stopPlaneLoop();
+      try {
+        if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+      } catch {
+        // Ignore
+      }
+    }
   }
 
   _canPlay(key, minGapMs) {
@@ -346,29 +394,96 @@ export class SoundEngine {
     this._tone('sawtooth', 90, 26, 0.28, 0.08, 0.01);
   }
 
+  /**
+   * Diving aircraft / meteor whistle as a Boss plunges from the sky.
+   */
+  bossDrop() {
+    if (!this._canPlay('bossDrop', 120)) return;
+    this._tone('sine', 920, 140, 0.72, 0.085, 0);
+    this._tone('triangle', 480, 78, 0.74, 0.065, 0.02);
+  }
+
+  /**
+   * Heavy touchdown shockwave + outward rushing wind gust (filtered noise burst).
+   */
+  bossLand(isSuper = false) {
+    if (!this._canPlay('bossLand', 110)) return;
+    const boost = isSuper ? 1.3 : 1.0;
+    // Deep earth-shaking sub-bass impact
+    this._tone('triangle', 145, 28, 0.48, 0.2 * boost, 0);
+    this._tone('sine', 92, 24, 0.58, 0.22 * boost, 0.01);
+    this._tone('sawtooth', 76, 22, 0.36, 0.09 * boost, 0.015);
+
+    // Filtered noise burst for rushing wind / dust gust spreading outward
+    if (!this.ctx) return;
+    try {
+      const dur = isSuper ? 0.85 : 0.62;
+      const sampleRate = this.ctx.sampleRate;
+      const length = Math.floor(sampleRate * dur);
+      const buffer = this.ctx.createBuffer(1, length, sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < length; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, 1.35);
+      }
+      const src = this.ctx.createBufferSource();
+      src.buffer = buffer;
+
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      const now = this.ctx.currentTime;
+      filter.frequency.setValueAtTime(isSuper ? 980 : 820, now);
+      filter.frequency.exponentialRampToValueAtTime(160, now + dur);
+      filter.Q.setValueAtTime(0.9, now);
+
+      const gain = this.ctx.createGain();
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.18 * boost, now + 0.035);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.ctx.destination);
+      src.start(now);
+      src.stop(now + dur + 0.02);
+    } catch {
+      // Ignore audio node errors
+    }
+  }
+
   countdown(sec, isSuper = false) {
     if (!this._canPlay('countdown', 250)) return;
     const isFinal = sec <= 1;
     const step = Math.max(0, Math.min(4, 5 - sec));
+    // CrossFire (Đột Kích) Zombie-mode spoken countdown: "Five... Four... Three... Two... One!"
+    const words = ['One', 'Two', 'Three', 'Four', 'Five'];
+    const word = words[Math.max(0, Math.min(4, sec - 1))];
+    if (word) {
+      this._speak(word, isSuper ? 0.6 : 0.72, isFinal ? 1.05 : 1.14);
+    }
+
+    // Gritty tactical radar-lock tick + rising tension bass drum underneath the announcer voice
     if (isSuper) {
-      // Deep war-drum pulse + tense rising alarm chime for Super Boss Ω
-      const base = isFinal ? 587.33 : 246.94 + step * 44; // B3..D5
-      this._tone('triangle', 82, 42, isFinal ? 0.36 : 0.2, 0.2, 0);
-      this._tone('sawtooth', base, base * (isFinal ? 1.12 : 0.98), isFinal ? 0.34 : 0.16, isFinal ? 0.14 : 0.1, 0);
-      this._tone('triangle', base * 2, base * 2, isFinal ? 0.3 : 0.12, 0.08, 0.015);
+      const base = isFinal ? 620 : 250 + step * 48;
+      this._tone('triangle', 86, 40, isFinal ? 0.4 : 0.22, 0.22, 0);
+      this._tone('sawtooth', base, base * (isFinal ? 1.15 : 0.96), isFinal ? 0.36 : 0.16, isFinal ? 0.13 : 0.09, 0);
+      this._tone('square', 980 + step * 110, 740, 0.055, 0.05, 0);
     } else {
-      // Crisp, punchy rising arena countdown tick (5, 4, 3, 2, 1) that cuts through combat
-      const notes = [440, 493.88, 523.25, 587.33, 880]; // A4, B4, C5, D5, A5
+      const notes = [440, 493.88, 523.25, 587.33, 880];
       const freq = notes[step];
-      // Low tactile thump
-      this._tone('sine', 150, 72, 0.09, 0.13, 0);
-      // Bright crisp bell tick
-      this._tone('triangle', freq, freq * 1.01, isFinal ? 0.34 : 0.16, isFinal ? 0.18 : 0.14, 0);
-      this._tone('sine', freq * 2, freq * 2, isFinal ? 0.28 : 0.11, isFinal ? 0.1 : 0.07, 0.01);
+      // Metallic tactical tick + tense bass heartbeat
+      this._tone('sine', 140, 62, 0.12, 0.16, 0);
+      this._tone('square', 1100 + step * 90, 820, 0.045, 0.045, 0);
+      this._tone('triangle', freq, freq * 1.01, isFinal ? 0.34 : 0.15, isFinal ? 0.16 : 0.11, 0);
       if (isFinal) {
-        // Extra triumphant harmonic spark on "1"
         this._tone('triangle', 1174.66, 1174.66, 0.32, 0.09, 0.05);
       }
     }
+  }
+
+  announceBoss(isSuper = false, isLegend = false) {
+    if (this.muted) return;
+    if (isLegend) this._speak('Warning! Five Legendary Bosses!', 0.62, 1.05);
+    else if (isSuper) this._speak('Warning! Super Boss incoming!', 0.58, 1.02);
+    else this._speak('Boss incoming!', 0.7, 1.08);
   }
 }

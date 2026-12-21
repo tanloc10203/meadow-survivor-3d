@@ -1,6 +1,6 @@
 import './style.css';
 import { GameEngine } from './game/engine';
-import type { GameState, QualityId } from './types/game';
+import type { DifficultyId, GameState, QualityId } from './types/game';
 import { $, formatTime } from './ui/components/dom';
 import { createHudController } from './ui/hud';
 import { createArmoryModal } from './ui/armoryModal';
@@ -69,6 +69,13 @@ guideModal = createGuideModal(engine, syncMenuVisibility);
 
 hud.syncQualityButtons(engine.preset.id);
 hud.updateMuteIcon(engine.sound.muted);
+
+const syncDifficultyButtons = (activeId: DifficultyId) => {
+  document.querySelectorAll<HTMLElement>('[data-difficulty]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.difficulty === activeId);
+  });
+};
+syncDifficultyButtons(engine.difficulty.id);
 
 // Live version update detector & reload-with-save service
 const updateService = createUpdateService(
@@ -145,6 +152,14 @@ btnGuide.addEventListener('click', () => {
 btnGuidePause.addEventListener('click', () => {
   engine.sound.click();
   guideModal.openAt(0);
+});
+
+document.querySelectorAll<HTMLButtonElement>('[data-difficulty]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const d = btn.dataset.difficulty as DifficultyId;
+    engine.setDifficulty(d);
+    syncDifficultyButtons(d);
+  });
 });
 
 document.querySelectorAll<HTMLButtonElement>('[data-quality]').forEach((btn) => {
