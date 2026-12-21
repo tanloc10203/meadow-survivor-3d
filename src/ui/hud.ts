@@ -108,7 +108,12 @@ export function createHudController(
 
   const spawnFloat = createFloatPool(floatLayer);
 
-  let showPerf = true;
+  const isCompactMobile = window.innerWidth <= 720;
+  let showPerf = !isCompactMobile;
+  if (!showPerf) {
+    perfPill.classList.add('hidden');
+    btnPerf.classList.add('off');
+  }
   let bannerTimer = 0;
   let lastWeaponKey = '';
   let lastLoadoutKey = '';
@@ -168,6 +173,7 @@ export function createHudController(
   const callbacks: EngineCallbacks = {
     onStateChange(state: GameState) {
       const inRun = state === 'playing' || state === 'paused' || state === 'levelup';
+      document.body.classList.toggle('in-run', inRun);
       hud.classList.toggle('hidden', !inRun);
       xpTrack.classList.toggle('hidden', !inRun);
       loadoutBar.classList.toggle('hidden', !inRun);
@@ -212,8 +218,13 @@ export function createHudController(
       const dashR = Math.max(0, Math.min(1, data.dashRatio));
       dashFill.style.transform = `scaleX(${dashR.toFixed(3)})`;
       if (dashKeyEl) {
+        const compact = window.innerWidth <= 720;
         const dStr =
-          data.dashCd > 0.05 ? `· ${data.dashCd.toFixed(1)}s` : `· ${data.dashMaxCd.toFixed(1)}s [Space]`;
+          data.dashCd > 0.05
+            ? `· ${data.dashCd.toFixed(1)}s`
+            : compact
+              ? `· ${data.dashMaxCd.toFixed(1)}s`
+              : `· ${data.dashMaxCd.toFixed(1)}s [Space]`;
         if (dStr !== lastDashText) {
           lastDashText = dStr;
           dashKeyEl.textContent = dStr;
@@ -396,8 +407,12 @@ export function createHudController(
 
     onPerf(p: PerfSnapshot) {
       if (!showPerf) return;
-      const trisK = p.tris >= 1000 ? `${(p.tris / 1000).toFixed(1)}k` : String(p.tris);
-      perfPill.textContent = `${p.fps} FPS · ${p.calls} draws · ${trisK} tris · ${p.enemies} quái · ${p.dpr}×`;
+      if (window.innerWidth <= 720) {
+        perfPill.textContent = `${p.fps} FPS · ${p.calls}d · ${p.enemies} quái`;
+      } else {
+        const trisK = p.tris >= 1000 ? `${(p.tris / 1000).toFixed(1)}k` : String(p.tris);
+        perfPill.textContent = `${p.fps} FPS · ${p.calls} draws · ${trisK} tris · ${p.enemies} quái · ${p.dpr}×`;
+      }
       syncQualityButtons(p.quality);
     },
 

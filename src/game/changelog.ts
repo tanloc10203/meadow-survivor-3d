@@ -6,10 +6,21 @@ import type { ChangelogEntry } from '../types/game';
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.25',
+    date: '21/12/2026',
+    title: 'Tối ưu toàn diện giao diện Mobile (chuẩn bố cục dọc không chồng chéo)',
+    latest: true,
+    items: [
+      { type: 'new', text: 'Thiết kế lại HUD di động gọn thoáng kiểu PUBG Mobile: thanh Máu/Dash/Vũ khí gọn bên trái, nút chức năng & Minimap thu gọn ở góc trên phải — mở rộng tối đa tầm nhìn chính giữa sân đấu.' },
+      { type: 'fix', text: 'Ẩn nhãn version/online/truy cập khi đang vào trận trên điện thoại (hiển thị căn giữa đẹp tại Menu), không còn đè lên biểu tượng vũ khí.' },
+      { type: 'fix', text: 'Chỉnh lại vị trí Banner thông báo không che Minimap, mặc định thu gọn thanh FPS trên màn hình nhỏ (bấm nút FPS để bật dạng rút gọn).' },
+      { type: 'fix', text: 'Gọn lại thanh trang bị dưới đáy (không bị gãy chữ M416), nâng Joystick ảo & nút DASH lên trên thanh trang bị kèm hỗ trợ safe-area tai thỏ.' },
+    ],
+  },
+  {
     version: '1.0.24',
     date: '21/12/2026',
     title: 'Tối ưu FPS cấp cao, Boss thả bom có Vùng Bay, Realtime Online & Tooltip UI Game',
-    latest: true,
     items: [
       { type: 'fix', text: 'Triệt tiêu giật lag ở cấp cao: bỏ forced reflow khi nhặt ngọc XP, gom xử lý hạ quái 1 lần/frame (bỏ rebuild SpatialHash giữa frame), đánh chỉ mục SpatialHash cho toàn bộ vật cản (nhanh gấp 50×), frustum-cull quái/ngọc/hạt ngoài màn hình và giới hạn upload CanvasTexture + giọng Web Audio.' },
       { type: 'new', text: 'Nâng cấp Boss đáp đất kiểu Thả Bom từ trên cao: hiện rõ Vùng Bay / Vùng Nổ 2 lớp màu đỏ-vàng trên mặt đất, tiếng còi bom rơi, nổ 3 tầng sóng xung kích hất tung quái lên không trung & thổi bay người chơi nếu không kịp né hoặc Dash (Space)!' },

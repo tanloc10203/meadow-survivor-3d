@@ -2444,59 +2444,344 @@ kbd {
   touch-action: none;
 }
 
-@media (max-width: 700px) {
+@media (max-width: 720px) {
+  /* Clean 2-column PUBG-Mobile-style top HUD — center viewport stays wide open! */
   #hud {
-    top: 12px;
+    top: calc(10px + env(safe-area-inset-top, 0px));
     left: 10px;
     right: 10px;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 6px 8px;
   }
   .hud-left {
-    min-width: 150px;
-    order: 1;
+    min-width: 0;
+    max-width: 176px;
+    gap: 4px;
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .stat-bar {
+    height: 20px;
+    padding: 0 8px;
+    border-radius: 8px;
+    max-width: 172px;
+  }
+  .dash-bar {
+    height: 16px;
+    max-width: 138px;
+  }
+  .stat-bar-label {
+    font-size: 10.5px;
+  }
+  .weapon-row {
+    gap: 4px;
+    margin-top: 1px;
+  }
+  .weapon-chip {
+    padding: 2px 6px;
+    font-size: 10px;
+    border-radius: 6px;
   }
   .hud-right {
-    order: 2;
+    grid-column: 2;
+    grid-row: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
   }
-  .weapon-chip.ls {
-  background: rgba(159, 18, 57, 0.72);
-  border-color: rgba(251, 113, 133, 0.75);
-  color: #ffe4e6;
-}
+  .hud-actions {
+    gap: 5px;
+  }
+  .icon-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    font-size: 11px;
+  }
+  .perf-pill {
+    font-size: 9.5px;
+    padding: 2px 7px;
+    border-radius: 7px;
+    white-space: nowrap;
+  }
 
-.hud-center {
-    order: 3;
+  /* Center strip holds compact Timer, Airdrop compass & Boss bar; Minimap docks neatly top-right! */
+  .hud-center {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    align-items: flex-start;
+    gap: 5px;
+    padding-right: 88px;
+  }
+  .pill.timer-pill {
+    padding: 4px 10px;
+    gap: 7px;
+    border-radius: 11px;
+    font-size: 12px;
+  }
+  .stage-badge,
+  .lv-badge {
+    font-size: 10px;
+    padding: 1px 6px;
+  }
+  .timer-val,
+  .kills-val {
+    font-size: 12px;
+  }
+  .minimap-wrap {
+    position: fixed;
+    top: calc(48px + env(safe-area-inset-top, 0px));
+    right: 10px;
+    width: 76px;
+    height: 76px;
+    border-width: 1.5px;
+    z-index: 22;
+  }
+  .minimap-n {
+    font-size: 9px;
+    top: 2px;
+  }
+  .minimap-key {
+    display: none;
+  }
+  .airdrop-pill {
+    font-size: 11px;
+    padding: 3px 9px;
+  }
+  .boss-wrap {
+    width: min(230px, calc(100vw - 108px));
+    padding: 4px 8px;
+  }
+  .boss-name {
+    font-size: 10px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .low-hp-alert {
+    font-size: 10.5px;
+    padding: 4px 8px;
+    max-width: calc(100vw - 106px);
+  }
+
+  /* Toast Banner sits cleanly below top row, never overlapping Minimap or Hero */
+  .banner {
+    top: calc(134px + env(safe-area-inset-top, 0px));
+    max-width: min(86vw, 310px);
+    font-size: 12px;
+    padding: 6px 12px;
+    text-align: center;
+  }
+  .stage-countdown {
+    top: calc(168px + env(safe-area-inset-top, 0px));
+  }
+  .sc-label {
+    font-size: 11px;
+    padding: 3px 10px;
+  }
+  .sc-num {
+    font-size: 48px;
+  }
+
+  /* Corner Meta (version / online / visits): clean centered footer on Menu, hidden while playing! */
+  .corner-meta {
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: max(10px, env(safe-area-inset-bottom, 0px));
+    top: auto;
+    gap: 5px;
+  }
+  body.in-run .corner-meta {
+    display: none;
+  }
+
+  /* Compact single-row Bottom Loadout Bar with safe-area support */
+  .loadout-bar {
+    bottom: max(8px, env(safe-area-inset-bottom, 0px));
+    padding: 4px 6px;
+    gap: 5px;
+    border-radius: 13px;
+    width: calc(100vw - 16px);
+    max-width: 400px;
+    justify-content: space-between;
+  }
+  .gun-slot {
+    padding: 4px 7px;
+    gap: 5px;
+    border-radius: 9px;
+    flex: 0 0 auto;
+  }
+  .gun-slot-icon {
+    font-size: 16px;
+  }
+  .gun-slot-meta strong {
+    font-size: 11.5px;
+    white-space: nowrap;
+  }
+  .gun-slot-meta small {
+    font-size: 9px;
+    white-space: nowrap;
+  }
+  .gear-slots {
+    flex: 1;
+    gap: 4px;
+    justify-content: flex-end;
+  }
+  .gear-slot {
+    flex: 1 1 0;
+    min-width: 36px;
+    max-width: 52px;
+    height: 38px;
+    padding: 3px 2px;
+    border-radius: 8px;
+  }
+  .gs-top {
+    font-size: 13px;
+  }
+  .gs-top em {
+    font-size: 8px;
+  }
+  .gear-slot small {
+    font-size: 8.5px;
+  }
+
+  /* Touch Joystick & DASH sit cleanly ABOVE the Loadout Bar */
+  .joy-zone {
+    left: 10px;
+    bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+    width: 132px;
+    height: 132px;
+  }
+  .joy-base {
+    width: 100px;
+    height: 100px;
+  }
+  .joy-knob {
+    width: 44px;
+    height: 44px;
+  }
+  .touch-dash {
+    right: 16px;
+    bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+    width: 68px;
+    height: 68px;
+    font-size: 12px;
+  }
+
+  .pickup-prompt {
+    bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+    padding: 6px 11px;
+    max-width: calc(100vw - 32px);
+  }
+  .dash-alert,
+  .stun-alert {
+    bottom: calc(116px + env(safe-area-inset-bottom, 0px));
+    font-size: 11.5px;
+    padding: 5px 11px;
+    max-width: calc(100vw - 24px);
+    text-align: center;
+  }
+
+  /* Expanded Tactical Map fits portrait phones cleanly */
+  .map-modal canvas,
+  #big-map {
+    width: min(86vw, 340px);
+    height: min(86vw, 340px);
+  }
+  .map-legend {
+    flex-wrap: wrap;
+    justify-content: center;
+    font-size: 11px;
+    gap: 6px 10px;
+    max-width: 92vw;
+  }
+
+  /* Menu, Level-Up & Sub-Modals optimized for small vertical screens */
+  .overlay {
+    padding: 12px 10px calc(44px + env(safe-area-inset-bottom, 0px));
+  }
+  .panel {
     width: 100%;
+    max-height: calc(100dvh - 64px);
+    overflow-y: auto;
+  }
+  .menu-panel {
+    padding: 18px 14px;
+    border-radius: 20px;
+  }
+  .title {
+    font-size: clamp(28px, 9vw, 38px);
+  }
+  .subtitle {
+    font-size: 12.5px;
+    margin-top: 6px;
+  }
+  .menu-badges {
+    margin-top: 10px;
+    gap: 6px;
+  }
+  .online-chip,
+  .visits-chip,
+  .record-chip {
+    font-size: 11px;
+    padding: 4px 10px;
+  }
+  .menu-selectors {
+    margin-top: 12px;
+    gap: 8px;
+  }
+  .q-btn {
+    padding: 8px 6px;
+    font-size: 12px;
+  }
+  .btn-stack {
+    margin-top: 14px;
+    gap: 8px;
+  }
+  .primary-btn {
+    padding: 12px 16px;
+    font-size: 15px;
+  }
+  .menu-sub-row.three {
+    gap: 6px;
+  }
+  .menu-sub-row.three .secondary-btn {
+    padding: 9px 6px;
+    font-size: 11.5px;
+  }
+  .controls-hint {
+    font-size: 10.5px;
+    gap: 6px 10px;
+    margin-top: 12px;
+  }
+
+  .levelup-panel {
+    padding: 16px 12px;
   }
   .cards-grid {
     flex-direction: column;
+    gap: 8px;
   }
   .upgrade-card {
     flex: 1 1 auto;
-    padding: 12px;
+    padding: 11px 12px;
   }
-  .minimap-wrap {
-    width: 92px;
-    height: 92px;
+  .card-title {
+    font-size: 15px;
   }
-  .banner {
-    top: 256px;
+  .card-desc {
+    font-size: 12px;
   }
-  .corner-meta {
-    left: 10px;
-    bottom: auto;
-    top: 62px;
+  .levelup-panel .tiny-hint {
+    display: none;
   }
-  .loadout-bar {
-    bottom: 8px;
-    padding: 4px 7px;
-    gap: 5px;
-    max-width: 96vw;
-  }
+
   .armory-head {
     flex-wrap: wrap;
+    gap: 8px;
   }
   .armory-tabs {
     order: 3;
@@ -2575,21 +2860,5 @@ kbd {
   }
   .cl-ver-btn {
     flex: 0 0 auto;
-  }
-  .gear-slot {
-    min-width: 42px;
-    height: 38px;
-    padding: 3px 4px;
-  }
-  .gear-slot small {
-    font-size: 8.5px;
-  }
-  .pickup-prompt {
-    bottom: 66px;
-  }
-  .dash-alert {
-    bottom: 122px;
-    font-size: 12px;
-    padding: 6px 12px;
   }
 }
