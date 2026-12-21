@@ -934,6 +934,29 @@ export class GameEngine {
       this.cb.onFloat?.({ text: shortBonus, color: choice.accent || '#fde047', big: true });
     }
 
+    // Post-selection breathing room: pause new mob spawns briefly, delay imminent horde ambushes,
+    // grant brief recovery iFrames & gently push back mobs crowding within 5.5m so picking a card never feels unfair!
+    this.spawnTimer = Math.max(this.spawnTimer, 1.35);
+    if (this.nextHordeTime < this.elapsed + 2.8) {
+      this.nextHordeTime = this.elapsed + 2.8;
+    }
+    p.iFrames = Math.max(p.iFrames, 0.7);
+    const pushR = 5.5;
+    for (let i = 0; i < this.enemyCount; i++) {
+      const e = this.enemies[i];
+      if (e.dead || e.kind === ENEMY_KIND.BOSS || e.dropY > 0.5) continue;
+      const dx = e.x - p.x;
+      const dz = e.z - p.z;
+      const dSq = dx * dx + dz * dz;
+      if (dSq < pushR * pushR) {
+        const d = Math.sqrt(dSq) || 0.01;
+        const f = (1 - d / pushR) * 14 + 5;
+        e.vx += (dx / d) * f;
+        e.vz += (dz / d) * f;
+        e.kbTimer = Math.max(e.kbTimer, 0.24);
+      }
+    }
+
     this.pendingChoices = [];
     this.pendingModalMeta = null;
     this.state = 'playing';
@@ -1259,8 +1282,10 @@ export class GameEngine {
       }
     }
 
-    // 2. Spawning waves & bosses
-    this._updateSpawning(dt);
+    // 2. Spawning waves & bosses (paused during the 0.45s level-up celebration pillar so mobs never ambush!)
+    if (this.pendingModalTimer <= 0) {
+      this._updateSpawning(dt);
+    }
 
     // 3. Rebuild spatial hash grid for active enemies
     this.spatial.clear();

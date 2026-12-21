@@ -6,10 +6,19 @@ import type { ChangelogEntry } from '../types/game';
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.40',
+    date: '21/12/2026',
+    title: 'Chống Quái Sinh Dồn & Bao Vây Oan Khi Chọn Nâng Cấp / Mở Thính',
+    latest: true,
+    items: [
+      { type: 'fix', text: 'Tạm ngưng sinh quái mới trong 0.45s hiệu ứng cột sáng Lên cấp và giữ nhịp nghỉ 1.35s sau khi vừa bấm chọn thẻ (đồng thời đẩy lùi Đợt Tập Kích nếu sắp nổ ngay lúc đó).' },
+      { type: 'balance', text: 'Bổ sung sóng đẩy nhẹ quái áp sát trong 5.5m + 0.7s miễn thương ngay khi đóng bảng chọn thẻ Lên cấp / Hòm Thính để bạn luôn kịp bấm phím di chuyển mượt mà.' },
+    ],
+  },
+  {
     version: '1.0.39',
     date: '21/12/2026',
     title: 'Màn Đi Trên Mặt Nước Có Dấu Chân Lan Sóng, Tách Bạch Đạn Địch & Loading Cập Nhật Mượt',
-    latest: true,
     items: [
       { type: 'new', text: 'Nâng cấp Màn 2 (02:00) thành 🌊 Biển Nông Bão Tố (đi trên mặt nước thật sự): mặt nước xanh ngọc phản chiếu ánh sáng trôi chảy liên tục, chân nhân vật lội nhẹ dưới nước, mỗi bước chân trái/phải đè xuống tạo vòng sóng đồng tâm lan tỏa + bắn giọt bọt nước & tiếng lội nước êm dịu (Dash & Boss đáp đất tạo sóng lớn!).' },
       { type: 'new', text: 'Tách bạch 100% đòn đánh của Boss & Quái Tinh Anh khỏi vật phẩm thu thập: đổi đạn địch thành Mũi Lao Gai Đỏ-Đen chĩa thẳng theo hướng bay + nhấp nháy cảnh báo, thêm tâm chữ × nguy hiểm trong vòng báo nổ Boss, và đổi vật phẩm hồi máu rơi thành Chữ Thập Xanh Ngọc (+) sáng nổi bật.' },
