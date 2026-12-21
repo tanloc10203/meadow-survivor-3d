@@ -4,6 +4,7 @@ export interface BiomeDef {
   id: BiomeId;
   icon: string;
   name: string;
+  isWater?: boolean;
   sky: number;
   fog: number;
   hemiSky: number;
@@ -56,27 +57,28 @@ export const BIOMES: Record<BiomeId, BiomeDef> = {
   },
   storm: {
     id: 'storm',
-    icon: '🌪️',
-    name: 'Thung Lũng Bão Tố',
-    sky: 0x453573,
-    fog: 0x64509c,
-    hemiSky: 0xc4b5fd,
-    hemiGround: 0x3b2c63,
-    hemiIntensity: 1.18,
-    sunColor: 0xe9d5ff,
-    sunIntensity: 1.25,
+    icon: '🌊',
+    name: 'Biển Nông Bão Tố',
+    isWater: true,
+    sky: 0x3b86bd,
+    fog: 0x76c0e3,
+    hemiSky: 0xdff7ff,
+    hemiGround: 0x165c7a,
+    hemiIntensity: 1.28,
+    sunColor: 0xf0fbff,
+    sunIntensity: 1.38,
     ground: 0xffffff,
-    groundEmissive: 0x100a24,
-    grass: 0xa78bfa,
-    canopy: 0x6d57c9,
+    groundEmissive: 0x05283a,
+    grass: 0x38bdf8,
+    canopy: 0x266c85,
     trunk: 0x4b3b54,
-    pillar: 0xa79ec2,
-    rock: 0x6f6587,
-    border: 0xa78bfa,
-    disc: 0xd8cfff,
-    mapBg: 'rgba(24, 18, 46, 0.9)',
-    mapArena: 'rgba(103, 92, 168, 0.65)',
-    mapBorder: '#a78bfa',
+    pillar: 0xa6dce8,
+    rock: 0x3e6a7d,
+    border: 0x67e8f9,
+    disc: 0xd9f7ff,
+    mapBg: 'rgba(8, 36, 52, 0.9)',
+    mapArena: 'rgba(14, 148, 184, 0.72)',
+    mapBorder: '#67e8f9',
   },
   thunder: {
     id: 'thunder',

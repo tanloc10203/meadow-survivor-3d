@@ -534,11 +534,14 @@ export function buildWorld(scene, textures) {
     if (id === currentBiomeId && !instant) return;
     currentBiomeId = b.id;
 
-    // 1. Swap ground surface texture to true biome terrain (Grass / Slate / Glacier Ice / Magma Basalt / Desert Dunes / Void Runes)
+    // 1. Swap ground surface texture to true biome terrain (Grass / Shallow Water / Glacier Ice / Magma Basalt / Desert Dunes / Void Runes)
     const nextMap = getBiomeGroundTex(b.id);
     if (groundMat.map !== nextMap) {
       groundMat.map = nextMap;
       groundMat.needsUpdate = true;
+    }
+    if (!b.isWater && groundMat.map) {
+      groundMat.map.offset.set(0, 0);
     }
 
     // 2. Swap 3D architecture & landmark meshes so every Boss arena transforms into a brand-new 3D world!
@@ -596,6 +599,11 @@ export function buildWorld(scene, textures) {
   };
 
   const updateBiome = (dt: number) => {
+    // Continuously flow sunlit water caustics when fighting on the Shallow Water arena!
+    if (BIOMES[currentBiomeId]?.isWater && groundMat.map) {
+      groundMat.map.offset.x = (groundMat.map.offset.x + dt * 0.14) % 1;
+      groundMat.map.offset.y = (groundMat.map.offset.y + dt * 0.09) % 1;
+    }
     if (terrainRise < 1) {
       terrainRise = Math.min(1, terrainRise + dt * 1.65);
       // Smooth ease-out rise so new glaciers/volcanoes/pyramids erupt dramatically from the arena floor!
@@ -629,6 +637,9 @@ export function buildWorld(scene, textures) {
     sun,
     get biomeId() {
       return currentBiomeId;
+    },
+    get isWater() {
+      return Boolean(BIOMES[currentBiomeId]?.isWater);
     },
     setBiome,
     updateBiome,

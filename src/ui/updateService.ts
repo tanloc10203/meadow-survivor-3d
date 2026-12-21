@@ -5,8 +5,10 @@ export interface UpdateService {
   isUpdatingReload: () => boolean;
   showUpdatePopup: (ver: string) => void;
   checkForUpdate: () => Promise<void>;
+  finishPostUpdateBoot: (restoredInRun: boolean) => void;
 }
 
+const POST_UPDATE_KEY = 'meadowfall_post_update';
 const sleep = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
 
 /**
@@ -40,6 +42,36 @@ export function createUpdateService(
     }
   } catch {
     // Ignore history API issues
+  }
+
+  // Hydrate post-update placeholder text immediately if we just reloaded from the Update button
+  let postUpdateInfo: { from?: string; to?: string; inRun?: boolean; ts?: number } | null = null;
+  try {
+    const raw = sessionStorage.getItem(POST_UPDATE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && Date.now() - (parsed.ts || 0) < 20000) {
+        postUpdateInfo = parsed;
+      }
+      sessionStorage.removeItem(POST_UPDATE_KEY);
+    }
+  } catch {
+    // Ignore storage issues
+  }
+
+  const isBootUpdating = document.documentElement.classList.contains('boot-updating') || Boolean(postUpdateInfo);
+  if (isBootUpdating && loaderOverlay) {
+    loaderOverlay.classList.remove('hidden', 'fade-out');
+    if (ulVerFlow) {
+      ulVerFlow.textContent = postUpdateInfo?.from ? `${postUpdateInfo.from} → ${appVersion}` : `Đã tải ${appVersion}`;
+    }
+    if (ulFill) ulFill.style.transform = 'scaleX(0.92)';
+    if (ulPct) ulPct.textContent = '92%';
+    if (ulStatus) {
+      ulStatus.textContent = postUpdateInfo?.inRun
+        ? 'Đang khởi tạo bản mới & khôi phục trận đấu...'
+        : 'Đang hoàn tất khởi động phiên bản mới...';
+    }
   }
 
   let latestSeenVersion = rawVersion;
@@ -155,11 +187,52 @@ export function createUpdateService(
 
     setProgress(100, `🚀 Hoàn tất! Đang vào ngay v${targetVer}...`);
     engine.sound.loot(3);
-    await sleep(240);
+    try {
+      sessionStorage.setItem(
+        POST_UPDATE_KEY,
+        JSON.stringify({ from: appVersion, to: `v${targetVer}`, inRun, ts: Date.now() })
+      );
+    } catch {
+      // Ignore storage issues
+    }
+    await sleep(220);
 
     const nextUrl = new URL(window.location.href);
     nextUrl.searchParams.set('v', `${targetVer}_${Date.now().toString(36)}`);
     window.location.replace(nextUrl.toString());
+  };
+
+  /**
+   * Smoothly completes the post-update placeholder loading screen ONLY AFTER the 3D scene
+   * and restored run have painted cleanly behind it — zero flash of the Start Menu!
+   */
+  const finishPostUpdateBoot = (restoredInRun: boolean) => {
+    if (!isBootUpdating) {
+      document.documentElement.classList.remove('boot-updating');
+      return;
+    }
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        setProgress(
+          100,
+          restoredInRun
+            ? `✓ Đã lên ${appVersion} — vào lại đúng trận đấu!`
+            : `✓ Đã cập nhật ${appVersion} thành công!`
+        );
+        if (ulStatus) ulStatus.classList.add('done');
+        window.setTimeout(() => {
+          document.documentElement.classList.remove('boot-updating');
+          if (loaderOverlay) {
+            loaderOverlay.classList.add('fade-out');
+            window.setTimeout(() => {
+              loaderOverlay.classList.add('hidden');
+              loaderOverlay.classList.remove('fade-out');
+              if (ulStatus) ulStatus.classList.remove('done');
+            }, 320);
+          }
+        }, 420);
+      });
+    });
   };
 
   btnUpdateNow.addEventListener('click', () => {
@@ -198,5 +271,6 @@ export function createUpdateService(
     isUpdatingReload: () => updatingReload,
     showUpdatePopup,
     checkForUpdate,
+    finishPostUpdateBoot,
   };
 }

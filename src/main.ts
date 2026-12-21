@@ -129,9 +129,10 @@ window.addEventListener('pagehide', persistOnExit);
 
 // Auto-resume after update reload, or show Continue button on menu
 const initialSaved = engine.getSavedSessionMeta();
+let restoredFromUpdate = false;
 if (initialSaved) {
   if (initialSaved.autoResume) {
-    engine.restoreSession(
+    restoredFromUpdate = engine.restoreSession(
       initialSaved,
       `🚀 Đã cập nhật ${APP_VERSION} — chạm hoặc bấm phím bất kỳ để bật âm thanh!`
     );
@@ -140,6 +141,7 @@ if (initialSaved) {
     btnContinue.innerHTML = `${iconHtml('play', 16)} Tiếp tục (Lv.${initialSaved.level} · ${formatTime(initialSaved.elapsed)})`;
   }
 }
+updateService.finishPostUpdateBoot(restoredFromUpdate);
 
 // Primary menu & HUD buttons
 btnContinue.addEventListener('click', () => {

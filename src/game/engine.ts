@@ -437,6 +437,18 @@ export class GameEngine {
     this.nextAirdropTime = 20;
     this.enemyOrbCount = 0;
     this.meteorCount = 0;
+    this.waterRipples = Array.from({ length: 64 }, () => ({
+      x: 0,
+      z: 0,
+      life: 0,
+      maxLife: 0.8,
+      startScale: 0.25,
+      endScale: 1.6,
+    }));
+    this.waterRippleCount = 0;
+    this.waterStepAccum = 0;
+    this.waterFootSide = 1;
+    this.waterIdleTimer = 0;
     this.eclipseFactor = 0;
     this.scene.background.copy(this._skyDay);
     this.scene.fog.color.copy(this._fogDay);
@@ -636,6 +648,8 @@ export class GameEngine {
     this.nextAirdropTime = 20;
     this.enemyOrbCount = 0;
     this.meteorCount = 0;
+    this.waterRippleCount = 0;
+    this.waterStepAccum = 0;
     this.eclipseFactor = 0;
     this.scene.background.copy(this._skyDay);
     this.scene.fog.color.copy(this._fogDay);
@@ -847,7 +861,13 @@ export class GameEngine {
     p.dashCd = p.dashMaxCd;
     p.iFrames = Math.max(p.iFrames, 0.28);
     this.sound.dash();
-    this._spawnBurst(p.x, 0.5, p.z, 0xe0f2fe, 10, 4.8);
+    if (this.world.isWater) {
+      this._spawnWaterRipple(p.x, p.z, 0.45, 2.75, 0.72, 10);
+      this._spawnWaterRipple(p.x - p.dashDirX * 0.6, p.z - p.dashDirZ * 0.6, 0.28, 1.9, 0.55, 0);
+      this.sound.waterStep(true);
+    } else {
+      this._spawnBurst(p.x, 0.5, p.z, 0xe0f2fe, 10, 4.8);
+    }
   }
 
   chooseUpgrade(index) {
@@ -869,6 +889,9 @@ export class GameEngine {
       const att = ATTACHMENTS[choice.itemId];
       if (choice.tier > p.gear[choice.itemId]) {
         p.gear[choice.itemId] = choice.tier;
+        const dashInfo = computeDashCooldown(p, this.level);
+        p.dashMaxCd = dashInfo.dashMaxCd;
+        p.dashCd = Math.min(p.dashCd, p.dashMaxCd);
         this.cb.onFloat?.({ text: `${att.icon} ${att.describe(choice.tier)}`, color: RARITIES[choice.tier].css, big: true });
       } else {
         const bonusXp = Math.round((35 + choice.tier * 20) * p.stats.xpMult);
@@ -1197,6 +1220,43 @@ export class GameEngine {
       p.facingZ = p.vz / speed;
       p.yaw = Math.atan2(p.facingX, p.facingZ);
       p.walkPhase += dt * (speed * 1.55);
+      // Shallow Water Arena: alternating left/right footstep pressure rings + splash droplets!
+      if (this.world.isWater && p.airY <= 0.04) {
+        this.waterStepAccum += speed * dt;
+        const stepStride = p.dashTime > 0 ? 0.52 : 0.92;
+        if (this.waterStepAccum >= stepStride) {
+          this.waterStepAccum -= stepStride;
+          this.waterFootSide = -this.waterFootSide;
+          const sideX = -p.facingZ * 0.22 * this.waterFootSide;
+          const sideZ = p.facingX * 0.22 * this.waterFootSide;
+          const fx = p.x + sideX;
+          const fz = p.z + sideZ;
+          // Concentric foot-press ripple pair: crisp inner press ring + wide spreading wave
+          this._spawnWaterRipple(fx, fz, 0.16, 1.35, 0.72, p.dashTime > 0 ? 4 : 2);
+          this._spawnWaterRipple(fx, fz, 0.28, 1.85, 0.92, 0);
+          this.sound.waterStep(false);
+        }
+      }
+    } else if (this.world.isWater && p.airY <= 0.04) {
+      this.waterIdleTimer -= dt;
+      if (this.waterIdleTimer <= 0) {
+        this.waterIdleTimer = 1.05;
+        this._spawnWaterRipple(p.x, p.z, 0.34, 1.25, 0.95, 0);
+      }
+    }
+
+    // Update active water ripples (zero-GC swap-pop)
+    for (let i = this.waterRippleCount - 1; i >= 0; i--) {
+      const r = this.waterRipples[i];
+      r.life -= dt;
+      if (r.life <= 0) {
+        const last = --this.waterRippleCount;
+        if (i !== last) {
+          const tmp = this.waterRipples[i];
+          this.waterRipples[i] = this.waterRipples[last];
+          this.waterRipples[last] = tmp;
+        }
+      }
     }
 
     // 2. Spawning waves & bosses
@@ -1357,6 +1417,10 @@ export class GameEngine {
     this._spawnNova(e.x, e.z, blastR * 1.05);
     this._spawnNova(e.x, e.z, blastR * 0.55);
     this._spawnBolt(e.x, e.z);
+    if (this.world.isWater) {
+      this._spawnWaterRipple(e.x, e.z, 1.0, blastR * 1.3, 1.15, 16);
+      this._spawnWaterRipple(e.x, e.z, 0.6, blastR * 0.85, 0.85, 0);
+    }
 
     // 360-degree bomb explosion fireballs + outward roaring wind-gust dust clouds
     const gustCount = isSuper ? 56 : 40;
@@ -1989,6 +2053,37 @@ export class GameEngine {
           }
         }
       }
+    }
+  }
+
+  _spawnWaterRipple(x: number, z: number, startScale: number, endScale: number, maxLife: number, splashCount = 0) {
+    let slot = this.waterRippleCount;
+    if (slot >= this.waterRipples.length) {
+      slot = 0;
+    } else {
+      this.waterRippleCount++;
+    }
+    const r = this.waterRipples[slot];
+    r.x = x;
+    r.z = z;
+    r.startScale = startScale;
+    r.endScale = endScale;
+    r.maxLife = maxLife;
+    r.life = maxLife;
+    for (let i = 0; i < splashCount; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const spd = 1.6 + Math.random() * 2.8;
+      this._spawnParticle(
+        x,
+        0.1,
+        z,
+        Math.cos(a) * spd,
+        2.6 + Math.random() * 2.4,
+        Math.sin(a) * spd,
+        0.26 + Math.random() * 0.16,
+        0.55 + Math.random() * 0.35,
+        i % 2 === 0 ? 0xf0fdff : 0x67e8f9
+      );
     }
   }
 
@@ -3519,7 +3614,8 @@ export class GameEngine {
     const bob = Math.abs(Math.sin(p.walkPhase)) * 0.13 * runAmt;
     const idleBreath = Math.sin(this.elapsed * 3.8) * 0.03 * (1 - runAmt);
 
-    this.playerMesh.position.set(p.x, bob + p.airY, p.z);
+    const waterSink = this.world.isWater && p.airY <= 0.02 ? -0.09 : 0;
+    this.playerMesh.position.set(p.x, bob + p.airY + waterSink, p.z);
     // Legs face movement direction; upper body smoothly turns to aim at shot target while strafing!
     this.playerMesh.rotation.y = p.yaw;
     this.playerMesh.rotation.x = p.airY > 0.08 ? -Math.min(0.65, p.airY * 0.25) : p.dashTime > 0 ? 0.32 : runAmt * 0.08;
@@ -3603,8 +3699,8 @@ export class GameEngine {
         ud.heroRingMat.opacity = 0.78;
         ud.heroRing.scale.set(1, 1, 1);
       }
-      // Keep ground ring anchored cleanly at y=0.07 even when Hero hops or gets launched airborne!
-      ud.heroRing.position.y = 0.07 - (bob + p.airY);
+      // Keep ground ring anchored cleanly at y=0.07 even when Hero hops, wades in water, or gets launched airborne!
+      ud.heroRing.position.y = 0.07 - (bob + p.airY + waterSink);
     }
 
     // 1b. League-of-Legends-style overhead bar (Level crest + segmented HP + XP bar)
@@ -3942,6 +4038,25 @@ export class GameEngine {
     uploadInstanced(rgMesh, rgC, true);
     uploadInstanced(bmMesh, bmC, true);
 
+    // 9b. Shallow Water Footstep & Splash Ripples (0 GPU cost when not on water!)
+    const wrMesh = this.pools.waterRipples;
+    const wrArr = wrMesh.instanceMatrix.array;
+    let wrC = 0;
+    if (this.waterRippleCount > 0) {
+      for (let i = 0; i < this.waterRippleCount; i++) {
+        const r = this.waterRipples[i];
+        const t = 1 - Math.max(0, r.life / r.maxLife);
+        const eased = 1 - Math.pow(1 - t, 2.2);
+        const sc = r.startScale + (r.endScale - r.startScale) * eased;
+        writeScalePos(wrArr, wrC, r.x, 0.065, r.z, sc, 1, sc);
+        // Bright seafoam white on foot press -> smoothly fades into deep turquoise as ripple expands!
+        const fade = Math.max(0.08, 1 - t);
+        this._color.setRGB(0.92 * fade + 0.08, 0.99 * fade + 0.34 * (1 - fade), 1.0 * fade + 0.48 * (1 - fade));
+        wrMesh.setColorAt(wrC++, this._color);
+      }
+    }
+    uploadInstanced(wrMesh, wrC, true);
+
     // 10. PUBG Airdrop Supply Crates
     for (let i = 0; i < this.airdrops.length; i++) {
       const ad = this.airdrops[i];
@@ -3969,17 +4084,17 @@ export class GameEngine {
       }
     }
 
-    // 12. Boss enemy orbs & ground telegraph rings (per-instance tinted!)
+    // 12. Hostile Boss & Elite energy spikes (aimed strictly along velocity vector + menacing red-hot blink!)
     const eoMesh = this.pools.enemyOrbs;
+    const eoArr = eoMesh.instanceMatrix.array;
     for (let i = 0; i < this.enemyOrbCount; i++) {
       const o = this.enemyOrbs[i];
-      const pulse = 0.92 + Math.sin(this.elapsed * 16 + i) * 0.14;
-      d.position.set(o.x, 0.9, o.z);
-      d.rotation.set(this.elapsed * 6, this.elapsed * 5, 0);
-      d.scale.set(pulse, pulse, pulse);
-      d.updateMatrix();
-      eoMesh.setMatrixAt(i, d.matrix);
-      this._color.setHex(o.color || 0xff2a6d);
+      const pulse = 0.95 + Math.sin(this.elapsed * 18 + i) * 0.12;
+      const yaw = Math.atan2(o.vx, o.vz);
+      writeYRotScale(eoArr, i, o.x, 0.92, o.z, yaw, pulse, pulse, pulse);
+      // Always bias hostile projectiles toward danger crimson-orange so they never look like blue/gold/purple pickups!
+      const blink = ((Math.floor(this.elapsed * 14 + i) & 1) === 0);
+      this._color.setHex(blink ? 0xff1e4d : o.color || 0xff4d00);
       eoMesh.setColorAt(i, this._color);
     }
     uploadInstanced(eoMesh, this.enemyOrbCount, true);

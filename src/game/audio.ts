@@ -216,6 +216,48 @@ export class SoundEngine {
     this._tone('sine', 180, 90, 0.12, 0.06, 0.02);
   }
 
+  waterStep(big = false) {
+    if (!this._canPlay(big ? 'wstepBig' : 'wstep', big ? 120 : 175)) return;
+    if (!this.ctx || this.activeVoices >= 16) return;
+    const buf = this._getNoiseBuffer();
+    if (buf) {
+      const t = this.ctx.currentTime;
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf;
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(big ? 950 : 1450, t);
+      filter.Q.setValueAtTime(1.4, t);
+      const gain = this.ctx.createGain();
+      const dur = big ? 0.16 : 0.065;
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.linearRampToValueAtTime(big ? 0.07 : 0.032, t + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.ctx.destination);
+      this.activeVoices++;
+      src.onended = () => {
+        this.activeVoices = Math.max(0, this.activeVoices - 1);
+        try {
+          src.disconnect();
+          filter.disconnect();
+          gain.disconnect();
+        } catch {
+          // Ignore
+        }
+      };
+      src.start(t);
+      src.stop(t + dur + 0.02);
+    }
+    if (big) {
+      this._tone('sine', 240, 520, 0.09, 0.055, 0);
+    } else {
+      const pitch = 340 + Math.random() * 140;
+      this._tone('sine', pitch, pitch * 1.45, 0.055, 0.026, 0.01);
+    }
+  }
+
   lightning() {
     if (!this._canPlay('lightning', 140)) return;
     this._tone('sawtooth', 980, 140, 0.14, 0.05);

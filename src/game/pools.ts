@@ -641,9 +641,14 @@ export function createRenderPools(scene, textures, gunModels) {
   });
   const gems = makeDynamicInstanced(gemGeo, gemMat, LIMITS.gems, true);
 
-  // Healing hearts / orbs
-  const heartGeo = new THREE.IcosahedronGeometry(0.36, 0);
-  const heartMat = new THREE.MeshBasicMaterial({ color: PALETTE.heart });
+  // Healing Cross Pickups: crisp glowing emerald-green "+" with white center -> NEVER confused with red enemy projectiles!
+  const hcA = new THREE.BoxGeometry(0.56, 0.2, 0.2);
+  const hcB = new THREE.BoxGeometry(0.2, 0.56, 0.2);
+  const hcCore = new THREE.BoxGeometry(0.24, 0.24, 0.24);
+  const hcParts = [tintedPart(hcA, 0x22c55e), tintedPart(hcB, 0x22c55e), tintedPart(hcCore, 0xf0fdf4)];
+  const heartGeo = mergeGeometries(hcParts, false);
+  hcParts.forEach((p) => p.dispose());
+  const heartMat = new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true });
   const hearts = makeDynamicInstanced(heartGeo, heartMat, LIMITS.hearts, false);
 
   // Hit / death / dash particles
@@ -1145,19 +1150,47 @@ export function createRenderPools(scene, textures, gunModels) {
   levelUpGroup.visible = false;
   scene.add(levelUpGroup);
 
-  // Boss enemy orbs (per-instance tinted energy spheres, 0 draw calls when count=0)
-  const eOrbGeo = new THREE.IcosahedronGeometry(0.42, 0);
-  const eOrbMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  // Hostile Boss & Elite Projectiles: unmistakable dark-rimmed crimson/white barbed ENERGY SPIKES aimed along flight direction!
+  // (Never looks like round collectible XP gems or healing pickups!)
+  const eTip = new THREE.ConeGeometry(0.34, 1.12, 4);
+  eTip.rotateX(Math.PI / 2);
+  eTip.translate(0, 0, 0.22);
+  const eTail = new THREE.ConeGeometry(0.28, 0.56, 4);
+  eTail.rotateX(-Math.PI / 2);
+  eTail.translate(0, 0, -0.58);
+  const eFin = new THREE.BoxGeometry(0.76, 0.1, 0.34);
+  eFin.translate(0, 0, -0.22);
+  const eCore = new THREE.OctahedronGeometry(0.26, 0);
+  eCore.translate(0, 0.04, 0.05);
+  const eOrbParts = [
+    tintedPart(eTip, 0xffffff),
+    tintedPart(eTail, 0x24060d),
+    tintedPart(eFin, 0x1a0409),
+    tintedPart(eCore, 0xfff5f5),
+  ];
+  const eOrbGeo = mergeGeometries(eOrbParts, false);
+  eOrbParts.forEach((p) => p.dispose());
+  const eOrbMat = new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true });
   const enemyOrbs = makeDynamicInstanced(eOrbGeo, eOrbMat, LIMITS.enemyOrbs, true);
-  enemyOrbs.renderOrder = 4;
+  enemyOrbs.renderOrder = 5;
 
-  // Boss ground telegraph rings (per-instance tinted outer border + expanding inner fill disc)
-  const mOuterGeo = new THREE.RingGeometry(0.9, 1.0, 28);
-  mOuterGeo.rotateX(-Math.PI / 2);
+  // Boss ground danger telegraph rings: sharp outer border + bold interior "×" hazard crosshair (instant "DODGE THIS!" readability!)
+  const mRing = new THREE.RingGeometry(0.88, 1.0, 28);
+  mRing.rotateX(-Math.PI / 2);
+  const mCrossA = new THREE.PlaneGeometry(0.54, 0.075);
+  mCrossA.rotateX(-Math.PI / 2);
+  mCrossA.rotateY(Math.PI / 4);
+  const mCrossB = new THREE.PlaneGeometry(0.54, 0.075);
+  mCrossB.rotateX(-Math.PI / 2);
+  mCrossB.rotateY(-Math.PI / 4);
+  const mOuterParts = [tintedPart(mRing, 0xffffff), tintedPart(mCrossA, 0xffffff), tintedPart(mCrossB, 0xffffff)];
+  const mOuterGeo = mergeGeometries(mOuterParts, false);
+  mOuterParts.forEach((p) => p.dispose());
   const mOuterMat = new THREE.MeshBasicMaterial({
     color: 0xffffff,
+    vertexColors: true,
     transparent: true,
-    opacity: 0.92,
+    opacity: 0.94,
     depthWrite: false,
   });
   const meteorOuters = makeDynamicInstanced(mOuterGeo, mOuterMat, LIMITS.meteors, true);
@@ -1173,6 +1206,19 @@ export function createRenderPools(scene, textures, gunModels) {
   });
   const meteorInners = makeDynamicInstanced(mInnerGeo, mInnerMat, LIMITS.meteors, true);
   meteorInners.renderOrder = 2;
+
+  // Water footstep & splash ripples (1 InstancedMesh, 0 draw calls when off water!)
+  const waterRippleGeo = new THREE.PlaneGeometry(2, 2);
+  waterRippleGeo.rotateX(-Math.PI / 2);
+  const waterRippleMat = new THREE.MeshBasicMaterial({
+    map: textures.ring,
+    color: 0xffffff,
+    transparent: true,
+    opacity: 0.85,
+    depthWrite: false,
+  });
+  const waterRipples = makeDynamicInstanced(waterRippleGeo, waterRippleMat, 64, true);
+  waterRipples.renderOrder = 2;
 
   scene.add(
     ...enemies,
@@ -1193,7 +1239,8 @@ export function createRenderPools(scene, textures, gunModels) {
     lootBeams,
     enemyOrbs,
     meteorOuters,
-    meteorInners
+    meteorInners,
+    waterRipples
   );
 
   return {
@@ -1224,6 +1271,7 @@ export function createRenderPools(scene, textures, gunModels) {
     enemyOrbs,
     meteorOuters,
     meteorInners,
+    waterRipples,
     dispose() {
       enemyMat.dispose();
       slimeGeo.dispose();
@@ -1288,6 +1336,8 @@ export function createRenderPools(scene, textures, gunModels) {
       eOrbMat.dispose();
       mOuterGeo.dispose();
       mOuterMat.dispose();
+      waterRippleGeo.dispose();
+      waterRippleMat.dispose();
       mInnerGeo.dispose();
       mInnerMat.dispose();
       for (const n of novas) n.material.dispose();

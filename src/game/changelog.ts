@@ -6,10 +6,21 @@ import type { ChangelogEntry } from '../types/game';
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.39',
+    date: '21/12/2026',
+    title: 'Màn Đi Trên Mặt Nước Có Dấu Chân Lan Sóng, Tách Bạch Đạn Địch & Loading Cập Nhật Mượt',
+    latest: true,
+    items: [
+      { type: 'new', text: 'Nâng cấp Màn 2 (02:00) thành 🌊 Biển Nông Bão Tố (đi trên mặt nước thật sự): mặt nước xanh ngọc phản chiếu ánh sáng trôi chảy liên tục, chân nhân vật lội nhẹ dưới nước, mỗi bước chân trái/phải đè xuống tạo vòng sóng đồng tâm lan tỏa + bắn giọt bọt nước & tiếng lội nước êm dịu (Dash & Boss đáp đất tạo sóng lớn!).' },
+      { type: 'new', text: 'Tách bạch 100% đòn đánh của Boss & Quái Tinh Anh khỏi vật phẩm thu thập: đổi đạn địch thành Mũi Lao Gai Đỏ-Đen chĩa thẳng theo hướng bay + nhấp nháy cảnh báo, thêm tâm chữ × nguy hiểm trong vòng báo nổ Boss, và đổi vật phẩm hồi máu rơi thành Chữ Thập Xanh Ngọc (+) sáng nổi bật.' },
+      { type: 'new', text: 'Tối ưu hoàn toàn trải nghiệm sau khi bấm Cập nhật phiên bản mới: giữ nguyên màn hình Placeholder Loading liền mạch qua lúc reload (triệt tiêu 100% hiện tượng chớp lại màn hình Menu bắt đầu), đợi khung hình trận đấu vẽ xong mới kéo 100% và fade-out mượt vào đúng trận đang chơi!' },
+      { type: 'fix', text: 'Kiểm toán & đồng bộ toàn bộ 10 thẻ Lên cấp + 6 Súng, 5 Phụ kiện, 6 Chỉ số Đặc biệt Hòm Thính (đảm bảo mọi nâng cấp & thẻ Thính hoạt động 100%).' },
+    ],
+  },
+  {
     version: '1.0.38',
     date: '21/12/2026',
     title: 'Đổi Hẳn Địa Hình 3D Mới Theo Từng Màn Boss (Núi Lửa, Băng Tuyết, Kim Tự Tháp, Hư Không)',
-    latest: true,
     items: [
       { type: 'new', text: 'Mỗi màn Boss không chỉ đổi màu mà biến đổi hoàn toàn bề mặt địa hình + kiến trúc 3D (0 draw call tăng thêm) kèm hiệu ứng vật thể mới trồi lên từ mặt đất: Thảo Nguyên Cỏ & Rừng Thông → Đá Phiến Bão Tố & Bia Obelisk → Sân Băng Tuyết & Cụm Băng Khổng Lồ → Đá Bazan Nứt Nham Thạch & Nón Núi Lửa → Sa Mạc Cát & Kim Tự Tháp Hoàng Kim → Sàn Cổ Ngữ & Tinh Thể Hư Không!' },
     ],

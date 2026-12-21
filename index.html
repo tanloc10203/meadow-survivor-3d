@@ -42,10 +42,43 @@
     />
     <meta name="twitter:image" content="https://meadow.tanloc.online/og-thumb.png" />
     <style>
-      html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #1e293b; }
+      html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #0f172a; }
       .hidden { display: none !important; }
       #game-canvas { opacity: 0; transition: opacity 0.22s ease-out; }
+      /* Seamless post-update placeholder: prevents flashing the Start Menu while reloading into the new version! */
+      html.boot-updating #overlay-menu { display: none !important; }
+      html.boot-updating #update-loader {
+        display: flex !important;
+        position: fixed;
+        inset: 0;
+        z-index: 9500;
+        align-items: center;
+        justify-content: center;
+        background: radial-gradient(circle at 50% 40%, rgba(14, 165, 233, 0.24), #080d18 70%);
+        color: #f8fafc;
+        font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+      }
+      html.boot-updating #update-loader .ul-bar-fill { transform: scaleX(0.92); }
     </style>
+    <script>
+      (function () {
+        try {
+          var raw = sessionStorage.getItem('meadowfall_post_update');
+          if (raw) {
+            var info = JSON.parse(raw);
+            if (info && Date.now() - (info.ts || 0) < 20000) {
+              document.documentElement.classList.add('boot-updating');
+              return;
+            }
+            sessionStorage.removeItem('meadowfall_post_update');
+          }
+          var sess = localStorage.getItem('meadowfall_session_v1');
+          if (sess && sess.indexOf('"autoResume":true') !== -1) {
+            document.documentElement.classList.add('boot-updating');
+          }
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <canvas id="game-canvas"></canvas>

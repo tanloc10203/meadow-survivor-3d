@@ -211,19 +211,44 @@ export function createTerrainTexture(kind: TerrainTexKind): THREE.CanvasTexture 
       ctx.stroke();
     }
   } else {
-    // Storm Valley: fractured slate stone + glowing arcane wind veins
-    ctx.fillStyle = '#4e4482';
+    // Shallow Lagoon Water Arena: crystal turquoise water + shimmering sunlit caustic webs + gentle ripples
+    ctx.fillStyle = '#1b8fb5';
     ctx.fillRect(0, 0, size, size);
-    for (let i = 0; i < 40; i++) {
-      ctx.fillStyle = i % 2 === 0 ? 'rgba(124, 110, 196, 0.34)' : 'rgba(42, 32, 82, 0.38)';
-      ctx.fillRect(rand() * size, rand() * size, 22 + rand() * 34, 16 + rand() * 28);
-    }
-    ctx.strokeStyle = 'rgba(196, 181, 253, 0.38)';
-    ctx.lineWidth = 1.8;
-    for (let i = 0; i < 18; i++) {
+    for (let i = 0; i < 34; i++) {
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(62, 198, 224, 0.28)' : 'rgba(12, 96, 134, 0.24)';
       const x = rand() * size;
       const y = rand() * size;
-      wrapStroke(x, y, x + 28 + rand() * 36, y + (rand() - 0.5) * 18);
+      const r = 18 + rand() * 34;
+      for (let ox = -size; ox <= size; ox += size) {
+        for (let oy = -size; oy <= size; oy += size) {
+          if (x + ox + r < 0 || x + ox - r > size || y + oy + r < 0 || y + oy - r > size) continue;
+          ctx.beginPath();
+          ctx.arc(x + ox, y + oy, r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+    // Sunlit shimmering caustic rings & wave streaks
+    ctx.strokeStyle = 'rgba(204, 247, 255, 0.42)';
+    ctx.lineWidth = 2.0;
+    for (let i = 0; i < 24; i++) {
+      const cx = rand() * size;
+      const cy = rand() * size;
+      const rx = 12 + rand() * 20;
+      const ry = 7 + rand() * 12;
+      for (let ox = -size; ox <= size; ox += size) {
+        for (let oy = -size; oy <= size; oy += size) {
+          if (cx + ox + rx < 0 || cx + ox - rx > size || cy + oy + ry < 0 || cy + oy - ry > size) continue;
+          ctx.beginPath();
+          ctx.ellipse(cx + ox, cy + oy, rx, ry, 0.3, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+    }
+    // Sparkling surface foam flecks
+    for (let i = 0; i < 90; i++) {
+      ctx.fillStyle = 'rgba(240, 253, 255, 0.55)';
+      ctx.fillRect(rand() * size, rand() * size, 2 + rand() * 3, 1.5);
     }
   }
 
