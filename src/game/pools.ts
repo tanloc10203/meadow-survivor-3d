@@ -1150,8 +1150,7 @@ export function createRenderPools(scene, textures, gunModels) {
   levelUpGroup.visible = false;
   scene.add(levelUpGroup);
 
-  // Hostile Boss & Elite Projectiles: unmistakable dark-rimmed crimson/white barbed ENERGY SPIKES aimed along flight direction!
-  // (Never looks like round collectible XP gems or healing pickups!)
+  // Hostile Boss & Elite Projectiles: unified single bullet-hell danger palette (neon magenta-crimson + black fins + pure white core)
   const eTip = new THREE.ConeGeometry(0.34, 1.12, 4);
   eTip.rotateX(Math.PI / 2);
   eTip.translate(0, 0, 0.22);
@@ -1160,18 +1159,18 @@ export function createRenderPools(scene, textures, gunModels) {
   eTail.translate(0, 0, -0.58);
   const eFin = new THREE.BoxGeometry(0.76, 0.1, 0.34);
   eFin.translate(0, 0, -0.22);
-  const eCore = new THREE.OctahedronGeometry(0.26, 0);
-  eCore.translate(0, 0.04, 0.05);
+  const eCore = new THREE.OctahedronGeometry(0.28, 0);
+  eCore.translate(0, 0.06, 0.05);
   const eOrbParts = [
-    tintedPart(eTip, 0xffffff),
-    tintedPart(eTail, 0x24060d),
-    tintedPart(eFin, 0x1a0409),
-    tintedPart(eCore, 0xfff5f5),
+    tintedPart(eTip, 0xff006e),
+    tintedPart(eTail, 0x16040b),
+    tintedPart(eFin, 0x16040b),
+    tintedPart(eCore, 0xffffff),
   ];
   const eOrbGeo = mergeGeometries(eOrbParts, false);
   eOrbParts.forEach((p) => p.dispose());
   const eOrbMat = new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true });
-  const enemyOrbs = makeDynamicInstanced(eOrbGeo, eOrbMat, LIMITS.enemyOrbs, true);
+  const enemyOrbs = makeDynamicInstanced(eOrbGeo, eOrbMat, LIMITS.enemyOrbs, false);
   enemyOrbs.renderOrder = 5;
 
   // Boss ground danger telegraph rings: sharp outer border + bold interior "×" hazard crosshair (instant "DODGE THIS!" readability!)

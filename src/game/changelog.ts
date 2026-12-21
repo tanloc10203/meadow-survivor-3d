@@ -6,10 +6,18 @@ import type { ChangelogEntry } from '../types/game';
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.41',
+    date: '21/12/2026',
+    title: 'Thống nhất 1 màu duy nhất cho toàn bộ đạn Boss & Quái Tinh Anh (hết rối nhiều màu)',
+    latest: true,
+    items: [
+      { type: 'fix', text: 'Đồng bộ toàn bộ đạn của mọi bậc Boss & Quái Tinh Anh về duy nhất 1 tông màu Hồng Đỏ Neon (#ff006e) + lõi trắng + cánh đen sắc nét (bỏ nhấp nháy đổi màu theo từng Boss), nổi bật trên cả 6 loại địa hình và nhìn phát nhận ra ngay!' },
+    ],
+  },
+  {
     version: '1.0.40',
     date: '21/12/2026',
     title: 'Chống Quái Sinh Dồn & Bao Vây Oan Khi Chọn Nâng Cấp / Mở Thính',
-    latest: true,
     items: [
       { type: 'fix', text: 'Tạm ngưng sinh quái mới trong 0.45s hiệu ứng cột sáng Lên cấp và giữ nhịp nghỉ 1.35s sau khi vừa bấm chọn thẻ (đồng thời đẩy lùi Đợt Tập Kích nếu sắp nổ ngay lúc đó).' },
       { type: 'balance', text: 'Bổ sung sóng đẩy nhẹ quái áp sát trong 5.5m + 0.7s miễn thương ngay khi đóng bảng chọn thẻ Lên cấp / Hòm Thính để bạn luôn kịp bấm phím di chuyển mượt mà.' },

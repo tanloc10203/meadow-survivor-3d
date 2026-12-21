@@ -4109,20 +4109,16 @@ export class GameEngine {
       }
     }
 
-    // 12. Hostile Boss & Elite energy spikes (aimed strictly along velocity vector + menacing red-hot blink!)
+    // 12. Hostile Boss & Elite energy spikes (unified single magenta-crimson danger palette — zero color clutter!)
     const eoMesh = this.pools.enemyOrbs;
     const eoArr = eoMesh.instanceMatrix.array;
     for (let i = 0; i < this.enemyOrbCount; i++) {
       const o = this.enemyOrbs[i];
-      const pulse = 0.95 + Math.sin(this.elapsed * 18 + i) * 0.12;
+      const pulse = 0.96 + Math.sin(this.elapsed * 14 + i) * 0.08;
       const yaw = Math.atan2(o.vx, o.vz);
       writeYRotScale(eoArr, i, o.x, 0.92, o.z, yaw, pulse, pulse, pulse);
-      // Always bias hostile projectiles toward danger crimson-orange so they never look like blue/gold/purple pickups!
-      const blink = ((Math.floor(this.elapsed * 14 + i) & 1) === 0);
-      this._color.setHex(blink ? 0xff1e4d : o.color || 0xff4d00);
-      eoMesh.setColorAt(i, this._color);
     }
-    uploadInstanced(eoMesh, this.enemyOrbCount, true);
+    uploadInstanced(eoMesh, this.enemyOrbCount, false);
 
     const moMesh = this.pools.meteorOuters;
     const miMesh = this.pools.meteorInners;
