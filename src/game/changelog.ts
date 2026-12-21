@@ -6,10 +6,18 @@ import type { ChangelogEntry } from '../types/game';
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.44',
+    date: '21/12/2026',
+    title: 'Thiết kế lại thanh cuộn tối siêu mảnh đồng bộ giao diện game',
+    latest: true,
+    items: [
+      { type: 'fix', text: 'Thay thanh cuộn trắng mặc định của Windows bằng thanh cuộn tối bán trong suốt siêu mảnh (6px, bo tròn, phát sáng vàng hổ phách khi di chuột, bỏ hẳn 2 nút mũi tên thô) trên toàn bộ cửa sổ Changelogs, Kho súng, Hướng dẫn và Cài đặt.' },
+    ],
+  },
+  {
     version: '1.0.43',
     date: '21/12/2026',
     title: 'Cân bằng (Nerf) chỉ số & tỉ lệ mở Thùng Thính để giữ độ kịch tính về cuối trận',
-    latest: true,
     items: [
       { type: 'balance', text: 'Giảm ~50% sức mạnh 6 chỉ số Đặc biệt Thính: Đạn Diệt Thần (+30% → +15% DMG Boss), Xung Kích Chí Mạng (+45%/+8% → +20%/+4%), Lõi Quá Tải (bỏ cộng +1 tia vô hạn, đổi thành +12% tốc bắn & +8% DMG), Đạn Xuyên Phá (+2/+20% → +1/+10%), Huyết Thanh Titan (+55 Max HP hồi đầy → +25 Max HP hồi +40 HP & +0.5/s), Lõi Thời Gian (-15%/+14% → -8%/+7%).' },
       { type: 'balance', text: 'Giảm Cường hóa trùng súng (+12%/+5% → +8% DMG & +3% tốc bắn), hạ tỉ lệ rơi Huyền Thoại/Thần Thoại sớm từ Thính (44% → 24% trước 03:00; 68% → 44% từ 03:00+) và giãn chu kỳ thả Thính thành 00:30 rồi mỗi 50 giây.' },
