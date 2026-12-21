@@ -6,7 +6,7 @@ import type { ChangelogEntry } from '../types/game';
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
-    version: '1.0.34',
+    version: '1.0.35',
     date: '21/12/2026',
     title: 'Sửa & Đồng bộ chỉ số Giảm Hồi Chiêu Dash (Space) theo Nhịp Gió, Cấp độ & Băng đạn',
     latest: true,

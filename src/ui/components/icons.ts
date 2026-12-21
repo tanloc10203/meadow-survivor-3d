@@ -148,14 +148,14 @@ export function getGameIconName(id: string): string {
     case 'vest':
     case 'orbit':
     case 'nova':
-    case 'might':
     case 'damage':
-      return 'damage';
     case 'haste':
     case 'magnet':
     case 'lifesteal':
     case 'medkit':
       return id;
+    case 'might':
+      return 'damage';
     case 'lightning':
       return 'bolt';
     case 'speed':
