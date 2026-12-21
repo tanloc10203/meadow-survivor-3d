@@ -180,7 +180,7 @@ export function restoreEngineSession(engine: any, data: any, bannerText = 'â–¶ï¸
   if (sp.weapons) Object.assign(p.weapons, sp.weapons);
   if (sp.upgradeLevels) p.upgradeLevels = Object.assign(Object.create(null), sp.upgradeLevels);
   if (sp.stats) Object.assign(p.stats, sp.stats);
-  p.stats.lifesteal = Math.max(0, Math.min(0.05, Number(p.stats.lifesteal) || 0));
+  p.stats.lifesteal = Math.max(0, Math.min(0.03, Number(p.stats.lifesteal) || 0));
   p.dashMaxCd = Math.max(0.65, Number(sp.dashMaxCd) || 2.2 * p.stats.cooldownMult);
 
   if (Array.isArray(data.loot)) {

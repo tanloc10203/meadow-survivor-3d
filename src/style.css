@@ -105,9 +105,12 @@ body {
 
 #xp-fill {
   height: 100%;
-  width: 0%;
+  width: 100%;
+  transform-origin: left center;
+  transform: scaleX(0);
+  will-change: transform;
   background: linear-gradient(90deg, var(--xp-a), var(--xp-b));
-  transition: width 0.12s linear;
+  transition: transform 0.12s linear;
 }
 
 /* Gameplay HUD */
@@ -386,7 +389,21 @@ body {
     0 0 36px rgba(255, 0, 85, 0.95);
 }
 
+.sc-num.pop-a {
+  animation: scPop 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.15) forwards;
+}
+
+.sc-num.pop-b {
+  animation: scPopB 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.15) forwards;
+}
+
 @keyframes scPop {
+  0% { transform: scale(1.65); opacity: 0; }
+  30% { transform: scale(0.94); opacity: 1; }
+  100% { transform: scale(1); opacity: 0.95; }
+}
+
+@keyframes scPopB {
   0% { transform: scale(1.65); opacity: 0; }
   30% { transform: scale(0.94); opacity: 1; }
   100% { transform: scale(1); opacity: 0.95; }
@@ -617,6 +634,40 @@ body {
   font-family: var(--font-display);
   color: #ffffff;
   font-variant-numeric: tabular-nums;
+}
+
+.online-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(34, 197, 94, 0.15);
+  border: 1px solid rgba(74, 222, 128, 0.45);
+  color: #bbf7d0;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.online-chip strong {
+  font-family: var(--font-display);
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+
+.online-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #4ade80;
+  box-shadow: 0 0 8px rgba(74, 222, 128, 0.95);
+  animation: onlinePulse 1.6s ease-in-out infinite;
+}
+
+@keyframes onlinePulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.35); opacity: 0.55; }
 }
 
 .menu-selectors {
@@ -1757,8 +1808,28 @@ kbd {
   font-size: 18px;
 }
 
-.float-pop.show {
+.float-pop.show,
+.float-pop.show-a {
   animation: floatRise 1.05s cubic-bezier(0.16, 0.84, 0.44, 1) forwards;
+}
+
+.float-pop.show-b {
+  animation: floatRiseB 1.05s cubic-bezier(0.16, 0.84, 0.44, 1) forwards;
+}
+
+@keyframes floatRiseB {
+  0% {
+    opacity: 0;
+    transform: translate3d(calc(-50% + var(--fx, 0px)), calc(var(--fy, 0px) + 12px), 0) scale(0.75);
+  }
+  18% {
+    opacity: 1;
+    transform: translate3d(calc(-50% + var(--fx, 0px)), var(--fy, 0px), 0) scale(1.06);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(calc(-50% + var(--fx, 0px)), calc(var(--fy, 0px) - 46px), 0) scale(0.95);
+  }
 }
 
 @keyframes floatRise {
@@ -2080,6 +2151,68 @@ kbd {
 
 .visits-tag strong {
   color: #ffffff;
+}
+
+.online-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
+  color: #bbf7d0;
+  background: rgba(15, 23, 42, 0.58);
+  border: 1px solid rgba(74, 222, 128, 0.38);
+  padding: 2px 8px;
+  border-radius: 6px;
+  pointer-events: auto;
+}
+
+.online-tag strong {
+  color: #ffffff;
+}
+
+/* Custom Game-UI Floating Tooltip (replaces native browser tooltips) */
+.game-tooltip {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 9999;
+  max-width: 260px;
+  padding: 8px 11px;
+  border-radius: 10px;
+  background: rgba(11, 18, 32, 0.96);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  border-top: 2px solid var(--gt-accent, #38bdf8);
+  box-shadow: 0 12px 28px rgba(2, 6, 23, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.05) inset;
+  color: #e2e8f0;
+  font-size: 12px;
+  line-height: 1.42;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.14s ease, visibility 0.14s ease;
+  will-change: transform, opacity;
+}
+
+.game-tooltip.visible {
+  opacity: 1;
+  visibility: visible;
+}
+
+.gt-title {
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 700;
+  color: #ffffff;
+  letter-spacing: 0.02em;
+  margin-bottom: 3px;
+}
+
+.gt-body {
+  color: #cbd5e1;
+  font-weight: 500;
 }
 
 .version-tag.has-update {

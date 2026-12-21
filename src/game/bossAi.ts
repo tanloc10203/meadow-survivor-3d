@@ -171,7 +171,7 @@ export function updateBossSkills(engine: any, dt: number): void {
   if (engine._kindAlive[ENEMY_KIND.BOSS] > 0) {
     for (let i = 0; i < engine.enemyCount; i++) {
       const e = engine.enemies[i];
-      if (e.kind !== ENEMY_KIND.BOSS) continue;
+      if (e.dead || e.kind !== ENEMY_KIND.BOSS) continue;
       if (e.dropDelay > 0 || e.dropY > 0) continue; // Still plummeting from the sky!
       const bt = BOSS_TIERS[e.bossTier] || BOSS_TIERS[0];
       if (e.armorTimer > 0) e.armorTimer = Math.max(0, e.armorTimer - dt);
@@ -193,7 +193,11 @@ export function updateBossSkills(engine: any, dt: number): void {
           const dz = p.z - e.z;
           if (dx * dx + dz * dz <= e.tpRadius * e.tpRadius) {
             const d = Math.hypot(dx, dz) || 1;
-            engine._hurtPlayer(e.tpDmg, (dx / d) * 11, (dz / d) * 11, true);
+            engine._hurtPlayer(e.tpDmg, (dx / d) * 18, (dz / d) * 18, true, {
+              bypassIFrames: true,
+              kbDur: 0.32,
+              launchY: 5.8,
+            });
             if (e.tpStun > 0 && engine.state === 'playing') engine._stunPlayer(e.tpStun);
           }
           if (e.tpOrbs > 0) {
@@ -426,9 +430,14 @@ export function updateBossSkills(engine: any, dt: number): void {
         const dz = p.z - mt.z;
         if (dx * dx + dz * dz <= mt.radius * mt.radius) {
           const d = Math.hypot(dx, dz) || 1;
-          const kx = mt.kb ? (dx / d) * mt.kb : 0;
-          const kz = mt.kb ? (dz / d) * mt.kb : 0;
-          engine._hurtPlayer(mt.damage, kx, kz, true);
+          const kbForce = mt.kb ? Math.max(14, mt.kb * 1.4) : 11;
+          const kx = (dx / d) * kbForce;
+          const kz = (dz / d) * kbForce;
+          engine._hurtPlayer(mt.damage, kx, kz, true, {
+            bypassIFrames: true,
+            kbDur: mt.slam ? 0.36 : 0.26,
+            launchY: mt.slam ? 7.2 : 4.5,
+          });
           if (mt.stun > 0 && engine.state === 'playing') engine._stunPlayer(mt.stun);
         }
         if (mt.orbs > 0) {
@@ -457,7 +466,7 @@ export function updateBossSkills(engine: any, dt: number): void {
       const dz = p.z - o.z;
       const hitR = p.radius + 0.36;
       if (dx * dx + dz * dz <= hitR * hitR) {
-        engine._hurtPlayer(o.damage, o.vx * 0.45, o.vz * 0.45, true);
+        engine._hurtPlayer(o.damage, o.vx * 0.75, o.vz * 0.75, true, { bypassIFrames: true, kbDur: 0.18 });
         if (o.stun > 0 && engine.state === 'playing') engine._stunPlayer(o.stun);
         engine._spawnBurst(o.x, 0.8, o.z, o.color, 5, 4.5);
         remove = true;

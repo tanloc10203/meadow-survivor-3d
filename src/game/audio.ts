@@ -20,6 +20,8 @@ export class SoundEngine {
   lastGemTime: number;
   planeLoop: PlaneLoopNodes | null;
   announcerVoice: SpeechSynthesisVoice | null;
+  noiseBuffer: AudioBuffer | null;
+  activeVoices: number;
 
   constructor(initialMuted = false) {
     this.ctx = null;
@@ -29,6 +31,8 @@ export class SoundEngine {
     this.lastGemTime = 0;
     this.planeLoop = null;
     this.announcerVoice = null;
+    this.noiseBuffer = null;
+    this.activeVoices = 0;
     this._initVoices();
   }
 
@@ -114,6 +118,7 @@ export class SoundEngine {
   }
 
   _tone(type, f0, f1, duration, volume, delay = 0) {
+    if (!this.ctx || this.activeVoices >= 16) return;
     const t = this.ctx.currentTime + delay;
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
@@ -127,27 +132,44 @@ export class SoundEngine {
     gain.gain.exponentialRampToValueAtTime(0.0001, t + duration);
     osc.connect(gain);
     gain.connect(this.ctx.destination);
+    this.activeVoices++;
+    osc.onended = () => {
+      this.activeVoices = Math.max(0, this.activeVoices - 1);
+    };
     osc.start(t);
     osc.stop(t + duration + 0.015);
   }
 
+  _getNoiseBuffer() {
+    if (this.noiseBuffer || !this.ctx) return this.noiseBuffer;
+    const sampleRate = this.ctx.sampleRate;
+    const length = Math.floor(sampleRate * 0.9);
+    const buffer = this.ctx.createBuffer(1, length, sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < length; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, 1.25);
+    }
+    this.noiseBuffer = buffer;
+    return buffer;
+  }
+
   shoot() {
-    if (!this._canPlay('shoot', 70)) return;
-    this._tone('triangle', 620, 290, 0.075, 0.06);
+    if (!this._canPlay('shoot', 88)) return;
+    this._tone('triangle', 620, 290, 0.075, 0.058);
   }
 
   hit() {
-    if (!this._canPlay('hit', 48)) return;
-    this._tone('square', 220, 120, 0.045, 0.025);
+    if (!this._canPlay('hit', 70)) return;
+    this._tone('square', 220, 120, 0.042, 0.022);
   }
 
   kill() {
-    if (!this._canPlay('kill', 55)) return;
-    this._tone('sine', 300, 520, 0.08, 0.045);
+    if (!this._canPlay('kill', 75)) return;
+    this._tone('sine', 300, 520, 0.075, 0.042);
   }
 
   gem() {
-    if (!this._canPlay('gem', 38)) return;
+    if (!this._canPlay('gem', 58)) return;
     const now = performance.now();
     if (now - this.lastGemTime < 420) {
       this.gemCombo = Math.min(12, this.gemCombo + 1);
@@ -224,8 +246,8 @@ export class SoundEngine {
   }
 
   crit() {
-    if (!this._canPlay('crit', 55)) return;
-    this._tone('triangle', 880, 1320, 0.07, 0.055);
+    if (!this._canPlay('crit', 85)) return;
+    this._tone('triangle', 880, 1320, 0.07, 0.052);
   }
 
   loot(tier = 0) {
@@ -395,49 +417,42 @@ export class SoundEngine {
   }
 
   /**
-   * Diving aircraft / meteor whistle as a Boss plunges from the sky.
+   * Falling bomb / orbital strike whistle as a Boss plunges from high altitude.
    */
   bossDrop() {
     if (!this._canPlay('bossDrop', 120)) return;
-    this._tone('sine', 920, 140, 0.72, 0.085, 0);
-    this._tone('triangle', 480, 78, 0.74, 0.065, 0.02);
+    this._tone('sine', 1280, 155, 1.15, 0.095, 0);
+    this._tone('triangle', 640, 82, 1.18, 0.07, 0.03);
   }
 
   /**
-   * Heavy touchdown shockwave + outward rushing wind gust (filtered noise burst).
+   * Heavy bomb-drop detonation + outward rushing wind gust (reuses pre-built noise buffer).
    */
   bossLand(isSuper = false) {
     if (!this._canPlay('bossLand', 110)) return;
-    const boost = isSuper ? 1.3 : 1.0;
-    // Deep earth-shaking sub-bass impact
-    this._tone('triangle', 145, 28, 0.48, 0.2 * boost, 0);
-    this._tone('sine', 92, 24, 0.58, 0.22 * boost, 0.01);
-    this._tone('sawtooth', 76, 22, 0.36, 0.09 * boost, 0.015);
+    const boost = isSuper ? 1.32 : 1.05;
+    // Deep bomb sub-bass explosion
+    this._tone('triangle', 160, 26, 0.56, 0.22 * boost, 0);
+    this._tone('sine', 98, 22, 0.68, 0.24 * boost, 0.01);
+    this._tone('sawtooth', 84, 20, 0.42, 0.1 * boost, 0.015);
 
-    // Filtered noise burst for rushing wind / dust gust spreading outward
-    if (!this.ctx) return;
+    const buffer = this._getNoiseBuffer();
+    if (!this.ctx || !buffer) return;
     try {
-      const dur = isSuper ? 0.85 : 0.62;
-      const sampleRate = this.ctx.sampleRate;
-      const length = Math.floor(sampleRate * dur);
-      const buffer = this.ctx.createBuffer(1, length, sampleRate);
-      const data = buffer.getChannelData(0);
-      for (let i = 0; i < length; i++) {
-        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, 1.35);
-      }
+      const dur = isSuper ? 0.88 : 0.68;
       const src = this.ctx.createBufferSource();
       src.buffer = buffer;
 
       const filter = this.ctx.createBiquadFilter();
       filter.type = 'bandpass';
       const now = this.ctx.currentTime;
-      filter.frequency.setValueAtTime(isSuper ? 980 : 820, now);
-      filter.frequency.exponentialRampToValueAtTime(160, now + dur);
-      filter.Q.setValueAtTime(0.9, now);
+      filter.frequency.setValueAtTime(isSuper ? 1120 : 920, now);
+      filter.frequency.exponentialRampToValueAtTime(140, now + dur);
+      filter.Q.setValueAtTime(0.85, now);
 
       const gain = this.ctx.createGain();
       gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(0.18 * boost, now + 0.035);
+      gain.gain.linearRampToValueAtTime(0.22 * boost, now + 0.025);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
 
       src.connect(filter);

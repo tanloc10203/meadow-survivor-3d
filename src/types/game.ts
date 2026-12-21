@@ -162,6 +162,10 @@ export interface PlayerState {
   hp: number;
   maxHp: number;
   iFrames: number;
+  bossHitCd: number;
+  kbTimer: number;
+  airY: number;
+  airVy: number;
   stunTimer: number;
   stunImmunity: number;
   walkPhase: number;
@@ -174,6 +178,7 @@ export interface PlayerState {
   lsBudget: number;
   lsAccum: number;
   lsFloatCd: number;
+  lsBlockTimer: number;
   aimYaw: number;
   aimHoldTimer: number;
   gunRecoil: number;

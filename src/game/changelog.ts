@@ -6,10 +6,22 @@ import type { ChangelogEntry } from '../types/game';
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.24',
+    date: '21/12/2026',
+    title: 'Tối ưu FPS cấp cao, Boss thả bom có Vùng Bay, Realtime Online & Tooltip UI Game',
+    latest: true,
+    items: [
+      { type: 'fix', text: 'Triệt tiêu giật lag ở cấp cao: bỏ forced reflow khi nhặt ngọc XP, gom xử lý hạ quái 1 lần/frame (bỏ rebuild SpatialHash giữa frame), đánh chỉ mục SpatialHash cho toàn bộ vật cản (nhanh gấp 50×), frustum-cull quái/ngọc/hạt ngoài màn hình và giới hạn upload CanvasTexture + giọng Web Audio.' },
+      { type: 'new', text: 'Nâng cấp Boss đáp đất kiểu Thả Bom từ trên cao: hiện rõ Vùng Bay / Vùng Nổ 2 lớp màu đỏ-vàng trên mặt đất, tiếng còi bom rơi, nổ 3 tầng sóng xung kích hất tung quái lên không trung & thổi bay người chơi nếu không kịp né hoặc Dash (Space)!' },
+      { type: 'balance', text: 'Cân bằng lại Huyết Ấn Hút Máu (0.6% → 3%, trần tối đa 11 HP/giây và tạm ngưng 0.48s sau khi dính đòn) để súng cấp cao không còn cảm giác bất tử; chiêu Boss & đáp đất xuyên iFrames quái thường và tạo lực đẩy văng rõ rệt.' },
+      { type: 'new', text: 'Thêm bộ đếm Realtime người đang online (/api/online) với chấm xanh nhấp nháy tại Menu & góc dưới trái.' },
+      { type: 'new', text: 'Thay toàn bộ tooltip mặc định của trình duyệt bằng Tooltip UI phong cách game tối giản, tự căn chỉnh mép màn hình.' },
+    ],
+  },
+  {
     version: '1.0.23',
     date: '21/12/2026',
     title: 'Gỡ súng bắn tỉa (Kar98k & AWM) — tập trung kho súng trường & xả đạn cơ động',
-    latest: true,
     items: [
       { type: 'balance', text: 'Gỡ 2 khẩu bắn tỉa bắn chậm (Kar98k, AWM) khỏi kho súng, Boss drop và Thùng Thính — giữ lại 6 khẩu thực chiến nhất: M416, AKM, Vector, UMP45, S12K và DP-28.' },
       { type: 'balance', text: 'Cân bằng lại tỉ lệ rớt súng của cả 6 bậc Boss & Thùng Thính (tăng mạnh tỉ lệ rơi DP-28, AKM và S12K ở các màn Boss cuối).' },

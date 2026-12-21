@@ -44,11 +44,11 @@ export const LIMITS = {
   gems: 340,
   hearts: 12,
   particles: 360,
-  bolts: 10,
-  novas: 8,
+  bolts: 12,
+  novas: 14,
   loot: 28,
   enemyOrbs: 140,
-  meteors: 20,
+  meteors: 28,
   // Dynamic shadows only (static world shadows are baked into their own InstancedMesh once)
   dynamicShadows: 580,
 };
@@ -346,13 +346,13 @@ export const UPGRADES: UpgradeDef[] = [
     accent: '#e11d48',
     maxLevel: 5,
     describe: (lv) => {
-      const total = Math.min(5, lv);
-      return `+1% hút máu (tổng ${total}%) theo sát thương thực gây ra & hồi ngay +10 HP.`;
+      const total = +(Math.min(3.0, lv * 0.6)).toFixed(1);
+      return `+0.6% hút máu (tổng ${total}%, có trần hồi/giây) & hồi ngay +8 HP.`;
     },
     apply: (p) => {
       const cur = p.stats.lifesteal || 0;
-      p.stats.lifesteal = Math.min(0.05, Math.round((cur + 0.01) * 100) / 100);
-      p.hp = Math.min(p.maxHp, p.hp + 10);
+      p.stats.lifesteal = Math.min(0.03, Math.round((cur + 0.006) * 1000) / 1000);
+      p.hp = Math.min(p.maxHp, p.hp + 8);
     },
   },
 ];

@@ -7,7 +7,8 @@ import { createArmoryModal } from './ui/armoryModal';
 import { createChangelogModal } from './ui/changelogModal';
 import { createGuideModal } from './ui/guideModal';
 import { createUpdateService } from './ui/updateService';
-import { initVisitCounter } from './ui/visitCounter';
+import { initOnlineCounter, initVisitCounter } from './ui/visitCounter';
+import { initTooltips } from './ui/components/tooltip';
 import { bindTouchControls } from './ui/touchInput';
 
 const QUALITY_ORDER: QualityId[] = ['low', 'medium', 'high'];
@@ -36,8 +37,10 @@ $('version-tag').textContent = APP_VERSION;
 $('menu-eyebrow').textContent = `THREE.JS · INSTANCED 3D · ${APP_VERSION}`;
 $('pause-version').textContent = `Meadowfall ${APP_VERSION}`;
 
-// Public website visit counter
+// Public website visit counter, realtime online presence & custom game UI tooltips
+initTooltips();
 initVisitCounter();
+initOnlineCounter();
 
 let engine!: GameEngine;
 let armoryModal: ReturnType<typeof createArmoryModal>;

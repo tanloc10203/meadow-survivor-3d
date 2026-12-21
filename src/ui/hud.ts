@@ -112,6 +112,13 @@ export function createHudController(
   let bannerTimer = 0;
   let lastWeaponKey = '';
   let lastLoadoutKey = '';
+  let lastHpText = '';
+  let lastDashText = '';
+  let lastStageText = '';
+  let lastLevelText = '';
+  let lastTimerText = '';
+  let lastKillsText = '';
+  let scPopFlip = false;
   let minimapTick = -1;
   let mapOpen = false;
   let selectedCardIdx = 0;
@@ -188,35 +195,60 @@ export function createHudController(
       const eng = getEngine();
       const hpRatio = Math.max(0, Math.min(1, data.hp / Math.max(1, data.maxHp)));
       hpFill.style.transform = `scaleX(${hpRatio.toFixed(3)})`;
-      hpText.textContent = `${data.hp} / ${data.maxHp}`;
+      const hpStr = `${data.hp} / ${data.maxHp}`;
+      if (hpStr !== lastHpText) {
+        lastHpText = hpStr;
+        hpText.textContent = hpStr;
+      }
 
       const isPlaying = Boolean(eng && eng.state === 'playing');
       const isCrit = isPlaying && hpRatio > 0 && hpRatio <= 0.15;
       const isWarn = isPlaying && hpRatio > 0.15 && hpRatio <= 0.3;
-      lowHpVignette.className = isCrit ? 'critical' : isWarn ? 'warn' : '';
+      const vigCls = isCrit ? 'critical' : isWarn ? 'warn' : '';
+      if (lowHpVignette.className !== vigCls) lowHpVignette.className = vigCls;
       hpBarEl.classList.toggle('low', isCrit || isWarn);
       lowHpAlert.classList.toggle('hidden', !(isCrit || isWarn));
 
       const dashR = Math.max(0, Math.min(1, data.dashRatio));
       dashFill.style.transform = `scaleX(${dashR.toFixed(3)})`;
       if (dashKeyEl) {
-        dashKeyEl.textContent =
+        const dStr =
           data.dashCd > 0.05 ? `· ${data.dashCd.toFixed(1)}s` : `· ${data.dashMaxCd.toFixed(1)}s [Space]`;
+        if (dStr !== lastDashText) {
+          lastDashText = dStr;
+          dashKeyEl.textContent = dStr;
+        }
       }
       dashAlert.classList.toggle('hidden', !(data.surrounded && !data.stunned && isPlaying));
       if (stunAlert) stunAlert.classList.toggle('hidden', !(data.stunned && isPlaying));
 
-      const xpPct = Math.max(0, Math.min(100, (data.xp / Math.max(1, data.xpToNext)) * 100));
-      xpFill.style.width = `${xpPct.toFixed(1)}%`;
+      const xpRatio = Math.max(0, Math.min(1, data.xp / Math.max(1, data.xpToNext)));
+      xpFill.style.transform = `scaleX(${xpRatio.toFixed(3)})`;
 
       if (stageBadge && data.stage) {
-        stageBadge.textContent = `M${data.stage}`;
-        stageBadge.classList.toggle('super', data.stage === 'Ω');
-        stageBadge.classList.toggle('legend', data.stage === '★');
+        const sStr = `M${data.stage}`;
+        if (sStr !== lastStageText) {
+          lastStageText = sStr;
+          stageBadge.textContent = sStr;
+          stageBadge.classList.toggle('super', data.stage === 'Ω');
+          stageBadge.classList.toggle('legend', data.stage === '★');
+        }
       }
-      levelBadge.textContent = `Lv.${data.level}`;
-      timerVal.textContent = formatTime(data.elapsed);
-      killsVal.textContent = String(data.kills);
+      const lvStr = `Lv.${data.level}`;
+      if (lvStr !== lastLevelText) {
+        lastLevelText = lvStr;
+        levelBadge.textContent = lvStr;
+      }
+      const tStr = formatTime(data.elapsed);
+      if (tStr !== lastTimerText) {
+        lastTimerText = tStr;
+        timerVal.textContent = tStr;
+      }
+      const kStr = String(data.kills);
+      if (kStr !== lastKillsText) {
+        lastKillsText = kStr;
+        killsVal.textContent = kStr;
+      }
 
       if (data.airdrop) {
         airdropPill.classList.remove('hidden');
@@ -308,7 +340,10 @@ export function createHudController(
           const accentColor = tier >= 0 ? RARITIES[tier].css : sv.active ? '#f59e0b' : '#cbd5e1';
           slot.style.setProperty('--slot-color', accentColor);
           slot.innerHTML = `<span class="gs-top">${def.icon}${tier >= 0 ? `<em>${tier >= 4 ? 'THẦN' : tier === 3 ? 'MAX' : `L${tier + 1}`}</em>` : ''}</span><small>${sv.val}</small>`;
-          slot.title = sv.tip;
+          slot.dataset.tipTitle = `${def.icon} ${def.name}`;
+          slot.dataset.tip = sv.tip;
+          slot.dataset.tipAccent = accentColor;
+          slot.dataset.tipPos = 'top';
           gearSlots.appendChild(slot);
         }
       }
@@ -345,7 +380,10 @@ export function createHudController(
           const lsChip = document.createElement('span');
           lsChip.className = 'weapon-chip ls';
           lsChip.textContent = `🩸 ${s.lifestealPct}%`;
-          lsChip.title = `Hút máu ${s.lifestealPct}% theo sát thương thực gây ra`;
+          lsChip.dataset.tipTitle = '🩸 Huyết Ấn Hút Máu';
+          lsChip.dataset.tip = `Hút ${s.lifestealPct}% sát thương thực gây ra (tối đa 11 HP/giây, tạm dừng 0.48s sau khi dính đòn).`;
+          lsChip.dataset.tipAccent = '#f43f5e';
+          lsChip.dataset.tipPos = 'bottom';
           weaponRow.appendChild(lsChip);
         }
       }
@@ -433,9 +471,8 @@ export function createHudController(
       scLabel.textContent = info.label;
       scNum.textContent = String(info.sec);
       stageCountdown.classList.remove('hidden');
-      scNum.style.animation = 'none';
-      void scNum.offsetWidth;
-      scNum.style.animation = '';
+      scPopFlip = !scPopFlip;
+      scNum.className = scPopFlip ? 'sc-num pop-a' : 'sc-num pop-b';
     },
 
     onFloat(payload: FloatPayload) {

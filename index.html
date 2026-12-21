@@ -79,7 +79,7 @@
           <span class="kills-val">💀 <strong id="kills-val">0</strong></span>
         </div>
         <!-- Centered PUBG-Style Minimap (click or press M to expand) -->
-        <button id="minimap-wrap" class="minimap-wrap" type="button" title="Mở rộng bản đồ (M)">
+        <button id="minimap-wrap" class="minimap-wrap" type="button" data-tip-title="🗺️ Bản đồ chiến thuật" data-tip="Bấm hoặc nhấn phím M để mở rộng bản đồ toàn màn hình." data-tip-pos="bottom">
           <canvas id="minimap" width="128" height="128"></canvas>
           <span class="minimap-n">N</span>
           <span class="minimap-key">M</span>
@@ -102,9 +102,9 @@
 
       <div class="hud-right">
         <div class="hud-actions">
-          <button class="icon-btn" id="btn-perf" title="Hiện/ẩn thông số GPU">FPS</button>
-          <button class="icon-btn" id="btn-mute" title="Bật/tắt âm thanh">🔊</button>
-          <button class="icon-btn" id="btn-pause" title="Tạm dừng (P)">⏸</button>
+          <button class="icon-btn" id="btn-perf" data-tip-title="⚡ Thông số GPU" data-tip="Bật/tắt bảng theo dõi FPS, draw calls và số quái." data-tip-pos="bottom">FPS</button>
+          <button class="icon-btn" id="btn-mute" data-tip-title="🔊 Âm thanh" data-tip="Bật/tắt toàn bộ hiệu ứng âm thanh & giọng đếm ngược." data-tip-pos="bottom">🔊</button>
+          <button class="icon-btn" id="btn-pause" data-tip-title="⏸ Tạm dừng [P]" data-tip="Tạm dừng trận đấu hoặc chuyển mức đồ họa." data-tip-pos="bottom">⏸</button>
         </div>
         <div class="perf-pill" id="perf-pill">60 FPS · 0 calls · 0 quái</div>
       </div>
@@ -149,10 +149,11 @@
       </div>
     </div>
 
-    <!-- Subtle App Version & Live Visitor Badge -->
+    <!-- Subtle App Version, Realtime Online & Live Visitor Badges -->
     <div class="corner-meta">
-      <button id="version-tag" class="version-tag" type="button">v1.0.0</button>
-      <span id="visits-tag" class="visits-tag hidden" title="Tổng lượt truy cập website">👁️ <strong id="visits-corner-val">0</strong></span>
+      <button id="version-tag" class="version-tag" type="button" data-tip-title="📜 Phiên bản game" data-tip="Bấm để xem lịch sử cập nhật (Changelogs)." data-tip-pos="top">v1.0.0</button>
+      <span id="online-tag" class="online-tag hidden" data-tip-title="🟢 Trực tuyến Realtime" data-tip="Số người đang mở & chơi Meadowfall ngay lúc này." data-tip-accent="#22c55e" data-tip-pos="top"><i class="online-dot"></i><strong id="online-corner-val">1</strong></span>
+      <span id="visits-tag" class="visits-tag hidden" data-tip-title="👁️ Tổng lượt truy cập" data-tip="Tổng lượt ghé thăm Meadowfall từ trước đến nay." data-tip-accent="#38bdf8" data-tip-pos="top">👁️ <strong id="visits-corner-val">0</strong></span>
     </div>
 
     <!-- New Version Available Popup -->
@@ -205,25 +206,26 @@
 
         <div class="menu-badges">
           <div id="menu-record" class="record-chip hidden"></div>
-          <div id="menu-visits" class="visits-chip hidden">👁️ <strong id="menu-visits-val">0</strong> lượt truy cập</div>
+          <div id="menu-online" class="online-chip hidden" data-tip-title="🟢 Đang trực tuyến" data-tip="Cập nhật realtime số người đang chơi trên web." data-tip-accent="#22c55e"><i class="online-dot"></i><strong id="menu-online-val">1</strong> đang online</div>
+          <div id="menu-visits" class="visits-chip hidden" data-tip-title="👁️ Lượt truy cập" data-tip="Tổng số lượt truy cập website." data-tip-accent="#38bdf8">👁️ <strong id="menu-visits-val">0</strong> lượt truy cập</div>
         </div>
 
         <div class="menu-selectors">
           <div class="quality-block">
             <div class="quality-label">Độ khó</div>
             <div class="quality-group" data-difficulty-group>
-              <button class="q-btn" data-difficulty="normal">Thường</button>
-              <button class="q-btn" data-difficulty="hard">Khó</button>
-              <button class="q-btn danger" data-difficulty="nightmare">Ác Mộng 💀</button>
+              <button class="q-btn" data-difficulty="normal" data-tip-title="Độ khó: Thường (1.0×)" data-tip="Nhịp độ cân bằng, phù hợp làm quen cơ chế lút đồ & né Boss.">Thường</button>
+              <button class="q-btn" data-difficulty="hard" data-tip-title="Độ khó: Khó (1.35×)" data-tip="Quái trâu hơn 35%, nhiều Quái Tinh Anh bắn đạn & +10% XP." data-tip-accent="#38bdf8">Khó</button>
+              <button class="q-btn danger" data-difficulty="nightmare" data-tip-title="Độ khó: Ác Mộng 💀 (1.85×)" data-tip="Quái cực đông, sát thương 1.75×, nhiều Tinh Anh & +25% XP!" data-tip-accent="#f43f5e">Ác Mộng 💀</button>
             </div>
           </div>
 
           <div class="quality-block">
             <div class="quality-label">Mức đồ họa</div>
             <div class="quality-group" data-quality-group>
-              <button class="q-btn" data-quality="low">Siêu nhẹ</button>
-              <button class="q-btn" data-quality="medium">Cân bằng</button>
-              <button class="q-btn" data-quality="high">Đẹp</button>
+              <button class="q-btn" data-quality="low" data-tip-title="Siêu nhẹ (60 FPS)" data-tip="Tối ưu tối đa cho máy yếu / laptop văn phòng, tự giảm DPR khi cần.">Siêu nhẹ</button>
+              <button class="q-btn" data-quality="medium" data-tip-title="Cân bằng (Khuyên dùng)" data-tip="Đẹp sắc nét & mượt ổn định 60 FPS với Dynamic DPR.">Cân bằng</button>
+              <button class="q-btn" data-quality="high" data-tip-title="Đẹp (Tối đa)" data-tip="Đầy đủ cỏ thảo nguyên, hiệu ứng hạt tối đa & độ phân giải cao.">Đẹp</button>
             </div>
           </div>
         </div>
@@ -256,7 +258,7 @@
             <h2 class="modal-title" style="margin:0">📖 Hướng dẫn chơi</h2>
           </div>
           <div id="guide-steps" class="guide-steps"></div>
-          <button id="btn-guide-close" class="icon-btn" type="button" title="Đóng (Esc)">✕</button>
+          <button id="btn-guide-close" class="icon-btn" type="button" data-tip="Đóng [Esc]" data-tip-pos="left">✕</button>
         </div>
         <div id="guide-body" class="guide-body"></div>
         <div class="guide-foot">
@@ -275,7 +277,7 @@
             <div class="eyebrow">PATCH NOTES</div>
             <h2 class="modal-title" style="margin:0">📜 Changelogs</h2>
           </div>
-          <button id="btn-changelog-close" class="icon-btn" type="button" title="Đóng (Esc)">✕</button>
+          <button id="btn-changelog-close" class="icon-btn" type="button" data-tip="Đóng [Esc]" data-tip-pos="left">✕</button>
         </div>
         <div class="cl-layout">
           <div id="changelog-sidebar" class="cl-sidebar"></div>
@@ -296,7 +298,7 @@
             <button class="a-tab active" data-tab="guns" type="button">Kho súng (6)</button>
             <button class="a-tab" data-tab="bosses" type="button">Boss &amp; Tỉ lệ</button>
           </div>
-          <button id="btn-armory-close" class="icon-btn" type="button" title="Đóng (Esc)">✕</button>
+          <button id="btn-armory-close" class="icon-btn" type="button" data-tip="Đóng [Esc]" data-tip-pos="left">✕</button>
         </div>
 
         <div id="armory-guns" class="armory-split">

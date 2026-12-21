@@ -98,8 +98,8 @@ export function createGuideModal(engine: GameEngine, onVisibilityChange: (open: 
           ${guideItemCardHtml(pv.bosses[5], 'rgba(255,0,85,0.42)', '6 Bậc Boss (I → Ω) & Màn Huyền Thoại', 'Mỗi Boss có bộ chiêu thức & vòng báo màu riêng (Dịch chuyển, Choáng, Thiên thạch...). Phút 06:00 xuất hiện Siêu Boss Ω và 07:30 hồi sinh cả 5 Boss Huyền Thoại!')}
         </div>
         <div class="g-tips">
-          <div class="g-tip">💨 <strong>Mẹo Dash &amp; Giải Choáng:</strong> Bấm <strong>Space</strong> khi đang bị Boss làm choáng (💫) để giải choáng ngay lập tức!</div>
-          <div class="g-tip">🩸 <strong>Huyết Ấn Hút Máu:</strong> Lên cấp chọn thẻ Hút Máu (tối đa 5%) để trụ vững trong các màn Boss dài hơi.</div>
+          <div class="g-tip">💣 <strong>Boss Thả Bom Đáp Đất:</strong> Khi thấy vòng báo đỏ lớn trên đất, hãy chạy khỏi Vùng Bay hoặc bấm <strong>Space (Dash)</strong> để né nổ &amp; không bị thổi bay!</div>
+          <div class="g-tip">🩸 <strong>Huyết Ấn Hút Máu:</strong> Lên cấp chọn thẻ Hút Máu (0.6% → 3%, có trần hồi/giây) giúp trụ giao tranh nhưng vẫn cần né chiêu Boss.</div>
           <div class="g-tip">❤️ <strong>Máu báo động:</strong> Khi máu ≤ 30%, viền đỏ nhấp nháy &amp; nghe nhịp tim — nhìn minimap tìm chấm trắng-đỏ (Medkit) ngay!</div>
         </div>
       `;

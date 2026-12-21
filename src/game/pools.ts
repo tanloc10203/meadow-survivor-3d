@@ -868,17 +868,21 @@ export function createRenderPools(scene, textures, gunModels) {
     mesh.visible = false;
     scene.add(mesh);
     let lastKey = '';
+    let lastDrawAt = 0;
     return {
       mesh,
       tex,
       mat,
       update(label, hp, maxHp, cssColor, isLegend, isSuper, armored) {
         const ratio = Math.max(0, Math.min(1, hp / Math.max(1, maxHp)));
-        const bucket = Math.round(ratio * 80);
+        const bucket = Math.round(ratio * 48);
         const hpStr = `${fmtHp(hp)}/${fmtHp(maxHp)}`;
-        const key = `${label}|${bucket}|${hpStr}|${isLegend ? 1 : 0}|${isSuper ? 1 : 0}|${armored ? 1 : 0}`;
+        const key = `${label}|${bucket}|${isLegend ? 1 : 0}|${isSuper ? 1 : 0}|${armored ? 1 : 0}`;
         if (key === lastKey) return;
+        const now = performance.now();
+        if (now - lastDrawAt < 110 && lastKey !== '' && bucket > 0) return;
         lastKey = key;
+        lastDrawAt = now;
         ctx.clearRect(0, 0, 256, 54);
         // Dark pill backdrop
         ctx.fillStyle = isSuper ? 'rgba(30, 6, 18, 0.88)' : isLegend ? 'rgba(34, 20, 4, 0.88)' : 'rgba(15, 23, 42, 0.86)';
@@ -923,13 +927,19 @@ export function createRenderPools(scene, textures, gunModels) {
   });
 
   let lastOhKey = '';
+  let lastOhAt = 0;
+  let lastOhLevel = -1;
   const updateOverheadBar = (level, hp, maxHp, xpRatio) => {
     const hpClamped = Math.max(0, Math.min(1, hp / Math.max(1, maxHp)));
-    const hpBucket = Math.round(hpClamped * 60);
-    const xpBucket = Math.round(Math.max(0, Math.min(1, xpRatio)) * 50);
+    const hpBucket = Math.round(hpClamped * 44);
+    const xpBucket = Math.round(Math.max(0, Math.min(1, xpRatio)) * 36);
     const key = `${level}|${hpBucket}|${xpBucket}`;
     if (key === lastOhKey) return;
+    const now = performance.now();
+    if (level === lastOhLevel && now - lastOhAt < 95 && hpBucket > 0) return;
     lastOhKey = key;
+    lastOhLevel = level;
+    lastOhAt = now;
 
     const ctx = ohCtx;
     ctx.clearRect(0, 0, 256, 64);

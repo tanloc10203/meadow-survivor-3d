@@ -35,7 +35,7 @@ export function computeCombatSummary(p: PlayerState, level: number): CombatSumma
   const pierce = gun.pierce + lvPierce + apPierce;
   const armorPct = Math.round(vestRed * 100);
   const cdrPct = Math.round((1 - p.stats.cooldownMult) * 100);
-  const lifestealPct = Math.round((p.stats.lifesteal || 0) * 100);
+  const lifestealPct = Math.round((p.stats.lifesteal || 0) * 1000) / 10;
 
   return { gunDmg, dmgBonusPct, rateBonusPct, extraPellets, critPct, pierce, armorPct, cdrPct, lifestealPct };
 }
