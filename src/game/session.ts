@@ -1,7 +1,7 @@
 import { ENEMY_KIND, LIMITS, UPGRADES } from './config';
 import { GUNS, RARITIES } from './lootConfig';
 import { BOSS_TIER_BIOME } from './biomes';
-import { calcXpToNext } from './combatMath';
+import { calcXpToNext, computeDashCooldown } from './combatMath';
 import { clearSessionRaw, readSessionRaw, writeSessionRaw } from './storage';
 import type { GunId } from '../types/game';
 
@@ -182,7 +182,8 @@ export function restoreEngineSession(engine: any, data: any, bannerText = 'â–¶ï¸
   if (sp.upgradeLevels) p.upgradeLevels = Object.assign(Object.create(null), sp.upgradeLevels);
   if (sp.stats) Object.assign(p.stats, sp.stats);
   p.stats.lifesteal = Math.max(0, Math.min(0.03, Number(p.stats.lifesteal) || 0));
-  p.dashMaxCd = Math.max(0.65, Number(sp.dashMaxCd) || 2.2 * p.stats.cooldownMult);
+  p.stats.cooldownMult = Math.max(0.3, Math.min(1, Number(p.stats.cooldownMult) || 1));
+  p.dashMaxCd = computeDashCooldown(p, engine.level).dashMaxCd;
 
   if (Array.isArray(data.loot)) {
     for (const row of data.loot) {

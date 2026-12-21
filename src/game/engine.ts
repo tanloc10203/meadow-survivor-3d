@@ -33,7 +33,7 @@ import {
   rollWeightedKey,
 } from './lootConfig';
 import { clearSessionRaw, loadSave, writeSave } from './storage';
-import { calcXpToNext, computeCombatSummary } from './combatMath';
+import { calcXpToNext, computeCombatSummary, computeDashCooldown } from './combatMath';
 import { spawnEnemyOrb, spawnTelegraph, updateBossSkills } from './bossAi';
 import { drawTacticalMinimap } from './minimap';
 import { getSavedSessionMeta, restoreEngineSession, saveEngineSession } from './session';
@@ -566,7 +566,7 @@ export class GameEngine {
       walkPhase: 0,
       dashTime: 0,
       dashCd: 0,
-      dashMaxCd: 2.3,
+      dashMaxCd: 2.2,
       dashDirX: 0,
       dashDirZ: 1,
       boostTimer: 0,
@@ -833,7 +833,8 @@ export class GameEngine {
       this.cb.onFloat?.({ text: '💨 Giải choáng!', color: '#38bdf8' });
     }
     p.dashTime = 0.16;
-    p.dashMaxCd = Math.max(0.65, 2.2 * p.stats.cooldownMult);
+    const { dashMaxCd } = computeDashCooldown(p, this.level);
+    p.dashMaxCd = dashMaxCd;
     p.dashCd = p.dashMaxCd;
     p.iFrames = Math.max(p.iFrames, 0.28);
     this.sound.dash();
@@ -870,6 +871,9 @@ export class GameEngine {
       choice.def.apply(p);
       const nextLv = (p.upgradeLevels[choice.id] || 0) + 1;
       p.upgradeLevels[choice.id] = nextLv;
+      const dashInfo = computeDashCooldown(p, this.level);
+      p.dashMaxCd = dashInfo.dashMaxCd;
+      p.dashCd = Math.min(p.dashCd, p.dashMaxCd);
       const orbCounts = [2, 3, 4, 5, 6, 8];
       const boltCounts = [1, 2, 2, 3, 3, 5];
       const shortBonus = {
@@ -878,11 +882,11 @@ export class GameEngine {
         lightning: `⚡ Sét ${boltCounts[Math.min(nextLv - 1, 5)]} tia!`,
         nova: `☀️ Sóng Xung Kích Lv.${nextLv}`,
         might: '+18% Sát thương',
-        haste: '-14% Hồi chiêu',
+        haste: `-14% Hồi chiêu · Dash ${dashInfo.dashMaxCd.toFixed(1)}s`,
         speed: '+12% Tốc chạy',
         vitality: '+25 Max HP · +35 HP',
         magnet: '+40% Hút · +10% XP',
-        lifesteal: `🩸 Hút máu ${Math.round((p.stats.lifesteal || 0) * 100)}% (+10 HP)`,
+        lifesteal: `🩸 Hút máu ${Math.round((p.stats.lifesteal || 0) * 1000) / 10}% (+8 HP)`,
       }[choice.id] || `${choice.icon} ${choice.name} Lv.${nextLv}`;
       this.cb.onFloat?.({ text: shortBonus, color: choice.accent || '#fde047', big: true });
     }
@@ -3191,12 +3195,15 @@ export class GameEngine {
     this.xpToNext = this._calcXpToNext(this.level);
     this.levelUpCd = 1.6; // Prevent back-to-back modal spam
 
-    // Passive RPG per-level growth (+4% dmg, +8 max HP & heal, +0.08 speed)
+    // Passive RPG per-level growth (+4% dmg, +8 max HP & heal, +0.08 speed, -1.5% Dash CD)
     const p = this.player;
     p.stats.damageMult += 0.04;
     p.maxHp += 8;
     p.hp = Math.min(p.maxHp, p.hp + 8);
     p.stats.moveSpeed += 0.08;
+    const { dashMaxCd: lvDashCd } = computeDashCooldown(p, this.level);
+    p.dashMaxCd = lvDashCd;
+    p.dashCd = Math.min(p.dashCd, p.dashMaxCd);
     p.iFrames = Math.max(p.iFrames, 0.85); // Brief shield while celebrating
 
     // Launch League-of-Legends-style golden pillar + fanfare + upward sparks
@@ -4054,6 +4061,10 @@ export class GameEngine {
       airdrop = { dist: Math.round(Math.hypot(dx, dz)), angle: Math.atan2(dz, dx), status: 'plane' };
     }
 
+    const { dashMaxCd, dashCdrPct } = computeDashCooldown(p, this.level);
+    p.dashMaxCd = dashMaxCd;
+    if (p.dashCd > dashMaxCd) p.dashCd = dashMaxCd;
+
     this.cb.onHud?.({
       hp: Math.ceil(p.hp),
       maxHp: p.maxHp,
@@ -4063,9 +4074,10 @@ export class GameEngine {
       stage: boss && boss.isSuper ? 'Ω' : boss && boss.isLegend ? '★' : String(this.bossCountSpawned + 1),
       elapsed: this.elapsed,
       kills: this.kills,
-      dashRatio: p.dashMaxCd > 0 ? 1 - p.dashCd / p.dashMaxCd : 1,
+      dashRatio: dashMaxCd > 0 ? 1 - p.dashCd / dashMaxCd : 1,
       dashCd: p.dashCd,
-      dashMaxCd: Math.max(0.65, 2.2 * p.stats.cooldownMult),
+      dashMaxCd,
+      dashCdrPct,
       summary: this._computeCombatSummary(),
       surrounded: this.surroundedTimer > 0 && p.dashCd <= 0,
       stunned: p.stunTimer > 0,

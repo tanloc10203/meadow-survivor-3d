@@ -4,6 +4,20 @@ import type { CombatSummary, PlayerState } from '../types/game';
 export const WEAPON_ORB_COUNTS = [2, 3, 4, 5, 6, 8] as const;
 export const WEAPON_BOLT_COUNTS = [1, 2, 2, 3, 3, 5] as const;
 
+export const DASH_BASE_CD = 2.2;
+export const DASH_MIN_CD = 0.55;
+const MAG_DASH_CDR = [0.03, 0.06, 0.09, 0.12, 0.15] as const;
+
+export function computeDashCooldown(p: PlayerState, level: number): { dashMaxCd: number; dashCdrPct: number } {
+  const hasteMult = Math.max(0.3, p.stats.cooldownMult || 1);
+  const levelRed = Math.min(0.18, Math.max(0, level - 1) * 0.015);
+  const magRed = p.gear.mag >= 0 ? MAG_DASH_CDR[Math.min(p.gear.mag, 4)] : 0;
+  const rawCd = DASH_BASE_CD * hasteMult * (1 - levelRed) * (1 - magRed);
+  const dashMaxCd = Math.max(DASH_MIN_CD, Math.round(rawCd * 100) / 100);
+  const dashCdrPct = Math.max(0, Math.round((1 - dashMaxCd / DASH_BASE_CD) * 100));
+  return { dashMaxCd, dashCdrPct };
+}
+
 export function calcXpToNext(level: number): number {
   return Math.round(85 + (level - 1) * 80 + Math.pow(level - 1, 1.82) * 20);
 }

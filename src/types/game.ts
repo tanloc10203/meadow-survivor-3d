@@ -273,6 +273,7 @@ export interface HudSnapshot {
   dashRatio: number;
   dashCd: number;
   dashMaxCd: number;
+  dashCdrPct: number;
   summary: CombatSummary;
   surrounded: boolean;
   stunned: boolean;

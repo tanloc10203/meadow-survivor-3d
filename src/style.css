@@ -156,8 +156,9 @@ body {
 }
 
 .dash-bar {
-  height: 20px;
-  max-width: 192px;
+  height: 21px;
+  max-width: 236px;
+  pointer-events: auto;
 }
 
 .stat-bar-fill {
@@ -230,6 +231,14 @@ body {
   background: rgba(159, 18, 57, 0.72);
   border-color: rgba(251, 113, 133, 0.75);
   color: #ffe4e6;
+  pointer-events: auto;
+}
+
+.weapon-chip.cdr {
+  background: rgba(88, 28, 135, 0.74);
+  border-color: rgba(192, 132, 252, 0.75);
+  color: #f3e8ff;
+  pointer-events: auto;
 }
 
 .hud-center {
@@ -2838,8 +2847,8 @@ kbd {
     max-width: 172px;
   }
   .dash-bar {
-    height: 16px;
-    max-width: 138px;
+    height: 17px;
+    max-width: 172px;
   }
   .stat-bar-label {
     font-size: 10.5px;

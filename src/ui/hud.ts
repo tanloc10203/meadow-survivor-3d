@@ -41,6 +41,7 @@ export function createHudController(
   const xpFill = $('xp-fill');
   const hud = $('hud');
   const hpBarEl = document.querySelector<HTMLElement>('.hp-bar')!;
+  const dashBarEl = document.querySelector<HTMLElement>('.dash-bar')!;
   const hpFill = $('hp-fill');
   const hpText = $('hp-text');
   const dashKeyEl = $('dash-key');
@@ -224,15 +225,23 @@ export function createHudController(
       dashFill.style.transform = `scaleX(${dashR.toFixed(3)})`;
       if (dashKeyEl) {
         const compact = window.innerWidth <= 720;
+        const cdrTag = data.dashCdrPct > 0 ? ` (-${data.dashCdrPct}%)` : '';
         const dStr =
           data.dashCd > 0.05
-            ? `· ${data.dashCd.toFixed(1)}s`
+            ? `· ${data.dashCd.toFixed(1)}s / ${data.dashMaxCd.toFixed(1)}s`
             : compact
-              ? `· ${data.dashMaxCd.toFixed(1)}s`
-              : `· ${data.dashMaxCd.toFixed(1)}s [Space]`;
+              ? `· ${data.dashMaxCd.toFixed(1)}s${cdrTag}`
+              : `· ${data.dashMaxCd.toFixed(1)}s${cdrTag} [Space]`;
         if (dStr !== lastDashText) {
           lastDashText = dStr;
           dashKeyEl.textContent = dStr;
+          dashBarEl.dataset.tipTitle = `Lướt Dash [Space] · ${data.dashMaxCd.toFixed(2)}s`;
+          dashBarEl.dataset.tip =
+            data.dashCdrPct > 0
+              ? `Đang giảm -${data.dashCdrPct}% hồi chiêu Dash (gốc 2.2s → ${data.dashMaxCd.toFixed(2)}s) từ Nhịp Gió, Cấp độ & Băng đạn.`
+              : 'Hồi chiêu gốc 2.2s. Lên cấp, chọn Nhịp Gió (-14%/cấp) hoặc nhặt Băng đạn nhanh để giảm hồi chiêu Dash!';
+          dashBarEl.dataset.tipAccent = '#38bdf8';
+          dashBarEl.dataset.tipPos = 'bottom';
         }
       }
       dashAlert.classList.toggle('hidden', !(data.surrounded && !data.stunned && isPlaying));
@@ -387,7 +396,7 @@ export function createHudController(
         bossWrap.classList.remove('super', 'legend');
       }
 
-      const wKey = `${data.weapons.bow}-${data.weapons.orbit}-${data.weapons.lightning}-${data.weapons.nova}-${s.lifestealPct || 0}`;
+      const wKey = `${data.weapons.bow}-${data.weapons.orbit}-${data.weapons.lightning}-${data.weapons.nova}-${s.lifestealPct || 0}-${s.cdrPct || 0}-${data.dashCdrPct || 0}`;
       if (wKey !== lastWeaponKey) {
         lastWeaponKey = wKey;
         weaponRow.innerHTML = '';
@@ -401,6 +410,16 @@ export function createHudController(
           else if (id === 'nova') chip.innerHTML = `${iconHtml('nova', 13)} Lv.${lv}`;
           else chip.innerHTML = `${iconHtml(getGameIconName(id), 13)} ${lv}`;
           weaponRow.appendChild(chip);
+        }
+        if (s.cdrPct > 0) {
+          const cdrChip = document.createElement('span');
+          cdrChip.className = 'weapon-chip cdr';
+          cdrChip.innerHTML = `${iconHtml('haste', 13)} -${s.cdrPct}%`;
+          cdrChip.dataset.tipTitle = 'Nhịp Gió · Giảm Hồi Chiêu';
+          cdrChip.dataset.tip = `Giảm -${s.cdrPct}% hồi chiêu toàn bộ vũ khí (Dash Space giảm tổng -${data.dashCdrPct}% → ${data.dashMaxCd.toFixed(2)}s).`;
+          cdrChip.dataset.tipAccent = '#a855f7';
+          cdrChip.dataset.tipPos = 'bottom';
+          weaponRow.appendChild(cdrChip);
         }
         if (s.lifestealPct > 0) {
           const lsChip = document.createElement('span');

@@ -303,10 +303,10 @@ export const UPGRADES: UpgradeDef[] = [
     icon: '⏱️',
     accent: '#8b5cf6',
     maxLevel: 5,
-    describe: () => '-14% hồi chiêu toàn bộ vũ khí & Dash (lướt nhanh hơn).',
+    describe: (lv) => `-14% hồi chiêu vũ khí & Dash (tổng -${Math.min(70, lv * 14)}% hồi chiêu).`,
     apply: (p) => {
-      p.stats.cooldownMult *= 0.86;
-      p.dashMaxCd = Math.max(0.65, 2.2 * p.stats.cooldownMult);
+      p.stats.cooldownMult = Math.max(0.3, Math.round((p.stats.cooldownMult - 0.14) * 1000) / 1000);
+      p.dashMaxCd = Math.max(0.55, Math.round(2.2 * p.stats.cooldownMult * 100) / 100);
       p.dashCd = Math.min(p.dashCd, p.dashMaxCd);
     },
   },

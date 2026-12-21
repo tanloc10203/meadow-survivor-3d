@@ -6,10 +6,20 @@ import type { ChangelogEntry } from '../types/game';
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.34',
+    date: '21/12/2026',
+    title: 'Sửa & Đồng bộ chỉ số Giảm Hồi Chiêu Dash (Space) theo Nhịp Gió, Cấp độ & Băng đạn',
+    latest: true,
+    items: [
+      { type: 'fix', text: 'Chuẩn hóa công thức giảm hồi chiêu Dash (Space) qua computeDashCooldown(): sửa sai lệch 2.3s/2.2s, đồng bộ khi khôi phục ván lưu và chuyển Nhịp Gió sang cộng dồn thẳng -14%/cấp (tối đa -70% ở Lv.5) thay vì giảm dần theo cấp số nhân.' },
+      { type: 'new', text: 'Cộng thêm giảm hồi chiêu Dash khi Lên cấp (-1.5%/cấp, tối đa -18%) và khi nhặt Băng đạn nhanh (-3% → -15%, sàn thấp nhất 0.55s) giúp lướt né Boss mượt mà hơn hẳn.' },
+      { type: 'new', text: 'Hiển thị trực tiếp % giảm hồi chiêu ngay trên thanh Dash (VD: Dash · 1.2s (-45%) [Space] + tooltip chi tiết) và thêm chip Nhịp Gió (-XX%) bên dưới thanh Dash.' },
+    ],
+  },
+  {
     version: '1.0.33',
     date: '21/12/2026',
     title: 'Bộ Icon Tactical SVG Thiết Kế Riêng cho Meadowfall (39 icon vector sắc nét 100%)',
-    latest: true,
     items: [
       { type: 'new', text: 'Thiết kế riêng bộ 39 icon SVG duotone phong cách chiến thuật (Meadowfall Tactical Icon Pack) thay thế toàn bộ emoji hệ điều hành trên Menu, HUD, Thanh trang bị PUBG, Thẻ nâng cấp, Thùng Thính, Tạm dừng & Cài đặt.' },
       { type: 'new', text: 'Bổ sung 4 hình dáng súng riêng biệt (Súng trường AR, SMG, Shotgun S12K, Trung liên đĩa DP-28) và 5 biểu tượng phụ kiện chuyên dụng (Nòng, Băng đạn, Ống ngắm, Đạn xuyên, Áo giáp) hiển thị sắc nét mọi độ phân giải trên cả PC & Mobile.' },
