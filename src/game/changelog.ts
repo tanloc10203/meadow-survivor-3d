@@ -6,10 +6,20 @@ import type { ChangelogEntry } from '../types/game';
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.36',
+    date: '21/12/2026',
+    title: 'Tối ưu thị giác Nhân vật, 3 loại Quái & Vật phẩm — tách bạch 100%, không còn rối mắt ở màn cao',
+    latest: true,
+    items: [
+      { type: 'new', text: 'Nâng cấp Nhân vật: thêm Vòng Định Vị Chiến Thuật + mũi tên hướng di chuyển dưới chân (tự đổi màu Cyan → Băng sáng khi Dash → Đỏ khi máu nguy hiểm → Vàng khi bị choáng) cùng cầu vai trắng-xanh nổi bật giữa đàn quái đông.' },
+      { type: 'new', text: 'Thiết kế lại toàn bộ 3 loại lính tách hẳn khỏi cỏ, đá và đồ rơi (0 draw call tăng thêm): Slime Gai (đỏ san hô + 2 sừng vàng + mắt trắng sắc nét), Dơi Ma (thân tím đậm + sải cánh đỏ thẫm rộng + mắt vàng chói), Golem Hắc Diện (đá đen + cầu vai giáp cam cháy + khe mắt đỏ rực).' },
+      { type: 'balance', text: 'Tách hẳn ngôn ngữ hình học của Vật phẩm rơi: chuyển bệ vật phẩm sang Khung Hình Thoi Xoay sắc nét, nâng cấp Phụ kiện thành Hộp Tiếp Tế có sọc trắng-vàng nổi bật, làm gọn Ngọc XP & giảm nhiễu cột sáng khi chơi lâu.' },
+    ],
+  },
+  {
     version: '1.0.35',
     date: '21/12/2026',
     title: 'Sửa & Đồng bộ chỉ số Giảm Hồi Chiêu Dash (Space) theo Nhịp Gió, Cấp độ & Băng đạn',
-    latest: true,
     items: [
       { type: 'fix', text: 'Chuẩn hóa công thức giảm hồi chiêu Dash (Space) qua computeDashCooldown(): sửa sai lệch 2.3s/2.2s, đồng bộ khi khôi phục ván lưu và chuyển Nhịp Gió sang cộng dồn thẳng -14%/cấp (tối đa -70% ở Lv.5) thay vì giảm dần theo cấp số nhân.' },
       { type: 'new', text: 'Cộng thêm giảm hồi chiêu Dash khi Lên cấp (-1.5%/cấp, tối đa -18%) và khi nhặt Băng đạn nhanh (-3% → -15%, sàn thấp nhất 0.55s) giúp lướt né Boss mượt mà hơn hẳn.' },

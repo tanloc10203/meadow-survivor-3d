@@ -27,47 +27,82 @@ function tintedPart(geo, hex) {
 }
 
 function buildSlimeGeometry() {
-  // Low-poly icosahedron (20 tris vs 80 tris -> cuts 12,000+ triangles in dense waves!)
-  const body = new THREE.IcosahedronGeometry(0.58, 0);
+  // Distinct horned coral-red combat slime (~46 tris, baked vibrant vertex colors -> zero camouflage with grass/loot!)
+  const body = new THREE.IcosahedronGeometry(0.56, 0);
   body.scale(1.08, 0.84, 1.08);
   body.translate(0, 0.44, 0);
 
-  const eyeL = new THREE.BoxGeometry(0.14, 0.16, 0.1);
-  eyeL.translate(-0.2, 0.56, 0.54);
-  const eyeR = new THREE.BoxGeometry(0.14, 0.16, 0.1);
-  eyeR.translate(0.2, 0.56, 0.54);
+  const belly = new THREE.BoxGeometry(0.68, 0.16, 0.68);
+  belly.translate(0, 0.14, 0);
 
-  const parts = [tintedPart(body, 0xffffff), tintedPart(eyeL, 0x16241b), tintedPart(eyeR, 0x16241b)];
+  // Sharp yellow-bone horns on top so top-down silhouette screams "HOSTILE MOB"
+  const hornL = new THREE.ConeGeometry(0.14, 0.38, 4);
+  hornL.rotateZ(0.32);
+  hornL.translate(-0.28, 0.86, -0.02);
+  const hornR = new THREE.ConeGeometry(0.14, 0.38, 4);
+  hornR.rotateZ(-0.32);
+  hornR.translate(0.28, 0.86, -0.02);
+
+  // High-contrast angry eyes (dark socket + bright white pupils)
+  const eyeL = new THREE.BoxGeometry(0.18, 0.17, 0.11);
+  eyeL.translate(-0.21, 0.56, 0.52);
+  const eyeR = new THREE.BoxGeometry(0.18, 0.17, 0.11);
+  eyeR.translate(0.21, 0.56, 0.52);
+  const pupilL = new THREE.BoxGeometry(0.08, 0.08, 0.06);
+  pupilL.translate(-0.21, 0.56, 0.57);
+  const pupilR = new THREE.BoxGeometry(0.08, 0.08, 0.06);
+  pupilR.translate(0.21, 0.56, 0.57);
+
+  const parts = [
+    tintedPart(body, 0xff5a36),
+    tintedPart(belly, 0xb91c1c),
+    tintedPart(hornL, 0xfef08a),
+    tintedPart(hornR, 0xfef08a),
+    tintedPart(eyeL, 0x18090c),
+    tintedPart(eyeR, 0x18090c),
+    tintedPart(pupilL, 0xffffff),
+    tintedPart(pupilR, 0xffffff),
+  ];
   const merged = mergeGeometries(parts, false);
   parts.forEach((p) => p.dispose());
   return merged;
 }
 
 function buildBatGeometry() {
-  const body = new THREE.OctahedronGeometry(0.36, 0);
-  body.scale(0.95, 0.85, 1.15);
+  // Sharp dark-violet body + wide crimson blade wings + neon-yellow eyes (distinct from Epic purple loot!)
+  const body = new THREE.OctahedronGeometry(0.35, 0);
+  body.scale(0.92, 0.82, 1.18);
 
-  const wingL = new THREE.ConeGeometry(0.32, 0.9, 3);
-  wingL.rotateZ(Math.PI / 2 - 0.18);
-  wingL.scale(1, 0.25, 1);
-  wingL.translate(-0.56, 0.08, -0.02);
+  const earL = new THREE.ConeGeometry(0.09, 0.26, 3);
+  earL.rotateZ(0.24);
+  earL.translate(-0.14, 0.32, 0.08);
+  const earR = new THREE.ConeGeometry(0.09, 0.26, 3);
+  earR.rotateZ(-0.24);
+  earR.translate(0.14, 0.32, 0.08);
 
-  const wingR = new THREE.ConeGeometry(0.32, 0.9, 3);
-  wingR.rotateZ(-Math.PI / 2 + 0.18);
-  wingR.scale(1, 0.25, 1);
-  wingR.translate(0.56, 0.08, -0.02);
+  const wingL = new THREE.ConeGeometry(0.4, 1.16, 3);
+  wingL.rotateZ(Math.PI / 2 - 0.14);
+  wingL.scale(1, 0.22, 1.05);
+  wingL.translate(-0.68, 0.1, -0.04);
 
-  const eyeL = new THREE.BoxGeometry(0.11, 0.11, 0.09);
-  eyeL.translate(-0.13, 0.08, 0.34);
-  const eyeR = new THREE.BoxGeometry(0.11, 0.11, 0.09);
-  eyeR.translate(0.13, 0.08, 0.34);
+  const wingR = new THREE.ConeGeometry(0.4, 1.16, 3);
+  wingR.rotateZ(-Math.PI / 2 + 0.14);
+  wingR.scale(1, 0.22, 1.05);
+  wingR.translate(0.68, 0.1, -0.04);
+
+  const eyeL = new THREE.BoxGeometry(0.13, 0.12, 0.1);
+  eyeL.translate(-0.14, 0.08, 0.34);
+  const eyeR = new THREE.BoxGeometry(0.13, 0.12, 0.1);
+  eyeR.translate(0.14, 0.08, 0.34);
 
   const parts = [
-    tintedPart(body, 0xffffff),
-    tintedPart(wingL, 0xd8b4fe),
-    tintedPart(wingR, 0xd8b4fe),
-    tintedPart(eyeL, 0xfff08a),
-    tintedPart(eyeR, 0xfff08a),
+    tintedPart(body, 0x3b0764),
+    tintedPart(earL, 0x581c87),
+    tintedPart(earR, 0x581c87),
+    tintedPart(wingL, 0xe11d48),
+    tintedPart(wingR, 0xe11d48),
+    tintedPart(eyeL, 0xfef08a),
+    tintedPart(eyeR, 0xfef08a),
   ];
   const merged = mergeGeometries(parts, false);
   parts.forEach((p) => p.dispose());
@@ -75,23 +110,32 @@ function buildBatGeometry() {
 }
 
 function buildGolemGeometry() {
-  const torso = new THREE.DodecahedronGeometry(0.82, 0);
-  torso.scale(1.05, 1.05, 0.88);
+  // Obsidian dark-slate armored brute + blazing orange pauldrons + glowing crimson visor & magma core (never blends with arena rocks!)
+  const torso = new THREE.DodecahedronGeometry(0.84, 0);
+  torso.scale(1.06, 1.06, 0.88);
   torso.translate(0, 0.98, 0);
 
-  const shoulderL = new THREE.BoxGeometry(0.52, 0.72, 0.56);
-  shoulderL.translate(-0.92, 1.08, 0.05);
-  const shoulderR = new THREE.BoxGeometry(0.52, 0.72, 0.56);
-  shoulderR.translate(0.92, 1.08, 0.05);
+  const shoulderL = new THREE.BoxGeometry(0.56, 0.76, 0.58);
+  shoulderL.translate(-0.96, 1.1, 0.05);
+  const shoulderR = new THREE.BoxGeometry(0.56, 0.76, 0.58);
+  shoulderR.translate(0.96, 1.1, 0.05);
 
-  const visor = new THREE.BoxGeometry(0.68, 0.18, 0.16);
-  visor.translate(0, 1.24, 0.68);
+  const core = new THREE.OctahedronGeometry(0.28, 0);
+  core.translate(0, 0.82, 0.68);
+
+  const visor = new THREE.BoxGeometry(0.76, 0.2, 0.18);
+  visor.translate(0, 1.32, 0.66);
+
+  const crest = new THREE.ConeGeometry(0.24, 0.52, 4);
+  crest.translate(0, 1.92, 0);
 
   const parts = [
-    tintedPart(torso, 0xffffff),
-    tintedPart(shoulderL, 0xd0d6de),
-    tintedPart(shoulderR, 0xd0d6de),
-    tintedPart(visor, 0xffc857),
+    tintedPart(torso, 0x1e293b),
+    tintedPart(shoulderL, 0xea580c),
+    tintedPart(shoulderR, 0xea580c),
+    tintedPart(core, 0xfbbf24),
+    tintedPart(visor, 0xff2a55),
+    tintedPart(crest, 0xf97316),
   ];
   const merged = mergeGeometries(parts, false);
   parts.forEach((p) => p.dispose());
@@ -307,12 +351,19 @@ export function buildPlayerMesh() {
   const bedroll = new THREE.CylinderGeometry(0.09, 0.09, 0.46, 6);
   bedroll.rotateZ(Math.PI / 2);
   bedroll.translate(0, 1.02, -0.3);
+  // Crisp white-cyan shoulder pads so hero silhouette reads instantly from top-down even inside 100+ mobs
+  const padL = new THREE.BoxGeometry(0.2, 0.11, 0.34);
+  padL.translate(-0.36, 1.02, 0);
+  const padR = new THREE.BoxGeometry(0.2, 0.11, 0.34);
+  padR.translate(0.36, 1.02, 0);
   const torsoParts = [
     tintedPart(chest, PALETTE.playerBody),
     tintedPart(belt, 0x1e293b),
     tintedPart(scarf, PALETTE.playerCloak),
     tintedPart(pack, 0xa16207),
-    tintedPart(bedroll, 0xd6d3d1),
+    tintedPart(bedroll, 0xf8fafc),
+    tintedPart(padL, 0xe0f2fe),
+    tintedPart(padR, 0xe0f2fe),
   ];
   const torsoMesh = new THREE.Mesh(mergeGeometries(torsoParts, false), sharedMat);
   torsoParts.forEach((p) => p.dispose());
@@ -463,6 +514,27 @@ export function buildPlayerMesh() {
   muzzleFlash.visible = false;
   gunMesh.add(muzzleFlash);
 
+  // 6. Hero Tactical Ground Locator Ring + Forward Arrow (1 draw call -> instant eye-lock inside dense crowds!)
+  const hrRing = new THREE.RingGeometry(0.72, 0.88, 24);
+  hrRing.rotateX(-Math.PI / 2);
+  const hrArrow = new THREE.ConeGeometry(0.18, 0.32, 3);
+  hrArrow.rotateX(Math.PI / 2);
+  hrArrow.scale(1, 0.15, 1);
+  hrArrow.translate(0, 0, 1.05);
+  const hrParts = [tintedPart(hrRing, 0xffffff), tintedPart(hrArrow, 0xffffff)];
+  const heroRingGeo = mergeGeometries(hrParts, false);
+  hrParts.forEach((p) => p.dispose());
+  const heroRingMat = new THREE.MeshBasicMaterial({
+    color: 0x38bdf8,
+    transparent: true,
+    opacity: 0.78,
+    depthWrite: false,
+  });
+  const heroRing = new THREE.Mesh(heroRingGeo, heroRingMat);
+  heroRing.position.y = 0.07;
+  heroRing.renderOrder = 3;
+  root.add(heroRing);
+
   root.userData = {
     bodyPivot,
     headPivot,
@@ -479,6 +551,8 @@ export function buildPlayerMesh() {
     vestMesh,
     vestMat,
     muzzleFlash,
+    heroRing,
+    heroRingMat,
     sharedMat,
     currentGunId: 'm416',
     currentVestTier: -1,
@@ -494,11 +568,13 @@ export function buildPlayerMesh() {
       vestMesh.geometry.dispose();
       scopeMesh.geometry.dispose();
       muzzleFlash.geometry.dispose();
+      heroRingGeo.dispose();
       Object.values(gunModels.geos).forEach((g) => g.dispose());
       sharedMat.dispose();
       vestMat.dispose();
       scopeMat.dispose();
       flashMat.dispose();
+      heroRingMat.dispose();
     },
   };
   return root;
@@ -551,12 +627,12 @@ export function createRenderPools(scene, textures, gunModels) {
   orbitRing.renderOrder = 2;
   orbitRing.visible = false;
 
-  // XP Gems: glowing faceted crystal + tilted energy halo ring (1 draw call, unmistakable vs grass/flowers!)
-  const gemCore = new THREE.OctahedronGeometry(0.28, 0);
-  gemCore.scale(0.84, 1.5, 0.84);
-  const gemHalo = new THREE.TorusGeometry(0.35, 0.046, 4, 10);
+  // XP Gems: crisp compact faceted diamond + thin tilted halo (cleaner in late-game crowds!)
+  const gemCore = new THREE.OctahedronGeometry(0.24, 0);
+  gemCore.scale(0.82, 1.48, 0.82);
+  const gemHalo = new THREE.TorusGeometry(0.3, 0.036, 4, 8);
   gemHalo.rotateX(Math.PI / 2 + 0.34);
-  const gemParts = [tintedPart(gemCore, 0xffffff), tintedPart(gemHalo, 0xb8d8e8)];
+  const gemParts = [tintedPart(gemCore, 0xffffff), tintedPart(gemHalo, 0xcceeff)];
   const gemGeo = mergeGeometries(gemParts, false);
   for (const part of gemParts) part.dispose();
   const gemMat = new THREE.MeshBasicMaterial({
@@ -675,35 +751,43 @@ export function createRenderPools(scene, textures, gunModels) {
   scParts.forEach((p) => p.dispose());
   const lootScopes = makeDynamicInstanced(scopeLootGeo, lootGunMat, 28, true);
 
-  // Gun Attachment Module (Muzzle / Mag / AP — sleek metallic cylinder/mag tinted by rarity)
-  const attBody = new THREE.BoxGeometry(0.28, 0.56, 0.38);
-  attBody.rotateX(0.22);
-  const attCap = new THREE.BoxGeometry(0.34, 0.12, 0.44);
-  attCap.translate(0, -0.26, -0.05);
-  const attParts = [tintedPart(attBody, 0xffffff), tintedPart(attCap, 0x1e293b)];
+  // Gun Attachment Module (Tactical Supply Pod with crisp bright white straps & core -> never resembles a mob!)
+  const attBody = new THREE.BoxGeometry(0.46, 0.34, 0.34);
+  const attBandL = new THREE.BoxGeometry(0.08, 0.38, 0.38);
+  attBandL.translate(-0.14, 0, 0);
+  const attBandR = new THREE.BoxGeometry(0.08, 0.38, 0.38);
+  attBandR.translate(0.14, 0, 0);
+  const attTop = new THREE.BoxGeometry(0.22, 0.1, 0.22);
+  attTop.translate(0, 0.2, 0);
+  const attParts = [
+    tintedPart(attBody, 0xffffff),
+    tintedPart(attBandL, 0xf8fafc),
+    tintedPart(attBandR, 0xf8fafc),
+    tintedPart(attTop, 0xfef08a),
+  ];
   const attLootGeo = mergeGeometries(attParts, false);
   attParts.forEach((p) => p.dispose());
   const lootAtts = makeDynamicInstanced(attLootGeo, lootGunMat, 56, true);
 
-  // Glowing ground rarity ring beneath every loot item (1 InstancedMesh)
-  const lootRingGeo = new THREE.RingGeometry(0.55, 0.88, 18);
+  // Crisp tactical diamond ground frame beneath loot items (4-sided geometric frame -> zero visual overlap with round mob shadows!)
+  const lootRingGeo = new THREE.RingGeometry(0.68, 0.84, 4);
   lootRingGeo.rotateX(-Math.PI / 2);
   const lootRingMat = new THREE.MeshBasicMaterial({
     color: 0xffffff,
     transparent: true,
-    opacity: 0.72,
+    opacity: 0.64,
     depthWrite: false,
   });
   const lootRings = makeDynamicInstanced(lootRingGeo, lootRingMat, LIMITS.loot, true);
   lootRings.renderOrder = 2;
 
-  // Vertical glowing loot beams (1 InstancedMesh, tinted by rarity)
-  const beamGeo = new THREE.CylinderGeometry(0.06, 0.42, 4.8, 6, 1, true);
-  beamGeo.translate(0, 2.4, 0);
+  // Slim vertical glowing loot beams (1 InstancedMesh, tinted by rarity; slimmer to keep screen clean in late waves)
+  const beamGeo = new THREE.CylinderGeometry(0.04, 0.24, 4.4, 6, 1, true);
+  beamGeo.translate(0, 2.2, 0);
   const beamMat = new THREE.MeshBasicMaterial({
     color: 0xffffff,
     transparent: true,
-    opacity: 0.28,
+    opacity: 0.22,
     depthWrite: false,
     side: THREE.DoubleSide,
   });

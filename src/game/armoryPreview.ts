@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { ENEMY_KIND, ENEMY_STATS } from './config';
+import { ENEMY_KIND } from './config';
 import { BOSS_TIERS, GUN_IDS } from './lootConfig';
 import { buildPlayerMesh } from './pools';
 import type { ArmoryPreviews } from '../types/game';
@@ -128,6 +128,7 @@ export function renderArmoryPreviews(engine: any): ArmoryPreviews {
 
   const tmpHero = buildPlayerMesh();
   tmpHero.userData.muzzleFlash.visible = false;
+  if (tmpHero.userData.heroRing) tmpHero.userData.heroRing.visible = false;
   tmpHero.userData.headPivot.rotation.x = -0.1;
   const heroUrl = capture(tmpHero, 240, 260, 2.25, 0.16, 0.38, 0);
   tmpHero.userData.dispose();
@@ -162,9 +163,9 @@ export function renderArmoryPreviews(engine: any): ArmoryPreviews {
     vest: capVColor(engine.pools.lootVests.geometry, 0xa855f7, 180, 180, 2.15, 0.2, 0.42, 0),
     scope: capVColor(engine.pools.lootScopes.geometry, 0xf59e0b, 180, 180, 1.9, 0.26, 0.72, 0.1),
     att: capVColor(engine.pools.lootAtts.geometry, 0x3b82f6, 180, 180, 2.15, 0.24, 0.55, 0.18),
-    slime: capVColor(engine.pools.enemies[ENEMY_KIND.SLIME].geometry, ENEMY_STATS[0].color, 180, 180, 2.0, 0.24, 0.38, 0),
-    bat: capVColor(engine.pools.enemies[ENEMY_KIND.BAT].geometry, ENEMY_STATS[1].color, 180, 180, 2.0, 0.26, 0.42, 0.08),
-    golem: capVColor(engine.pools.enemies[ENEMY_KIND.GOLEM].geometry, ENEMY_STATS[2].color, 180, 180, 2.1, 0.18, 0.4, 0),
+    slime: capVColor(engine.pools.enemies[ENEMY_KIND.SLIME].geometry, 0xffffff, 180, 180, 2.0, 0.24, 0.38, 0),
+    bat: capVColor(engine.pools.enemies[ENEMY_KIND.BAT].geometry, 0xffffff, 180, 180, 2.0, 0.26, 0.42, 0.08),
+    golem: capVColor(engine.pools.enemies[ENEMY_KIND.GOLEM].geometry, 0xffffff, 180, 180, 2.1, 0.18, 0.4, 0),
     airdrop: airdropUrl,
     plane: capVColor(engine.pools.planeMesh.geometry, 0xffffff, 260, 160, 1.55, 0.36, 0.65, -0.14),
   };

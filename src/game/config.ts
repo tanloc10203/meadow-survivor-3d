@@ -148,8 +148,8 @@ export const ENEMY_KIND = {
 export const ENEMY_STATS: EnemyStatDef[] = [
   {
     kind: ENEMY_KIND.SLIME,
-    name: 'Slime Xanh',
-    color: 0x3ed16b,
+    name: 'Slime Gai',
+    color: 0xff5a36,
     hp: 20,
     speed: 2.65,
     radius: 0.6,
@@ -160,8 +160,8 @@ export const ENEMY_STATS: EnemyStatDef[] = [
   },
   {
     kind: ENEMY_KIND.BAT,
-    name: 'Dơi Tím',
-    color: 0xa855f7,
+    name: 'Dơi Ma',
+    color: 0xe11d48,
     hp: 13,
     speed: 4.35,
     radius: 0.48,
@@ -172,8 +172,8 @@ export const ENEMY_STATS: EnemyStatDef[] = [
   },
   {
     kind: ENEMY_KIND.GOLEM,
-    name: 'Golem Đá',
-    color: 0x7b8794,
+    name: 'Golem Hắc Diện',
+    color: 0xf97316,
     hp: 86,
     speed: 1.95,
     radius: 1.02,

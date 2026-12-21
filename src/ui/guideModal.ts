@@ -93,9 +93,9 @@ export function createGuideModal(engine: GameEngine, onVisibilityChange: (open: 
     } else {
       bodyEl.innerHTML = `
         <div class="g-items-grid">
-          ${guideItemCardHtml(gd.slime, 'rgba(62,209,107,0.32)', 'Slime Xanh', 'Quái cơ bản, đi đông và nhún nhảy. Nguồn farm XP chính ở những phút đầu.')}
-          ${guideItemCardHtml(gd.bat, 'rgba(168,85,247,0.32)', 'Dơi Tím', 'Máu giấy nhưng <strong>bay nhanh vượt qua đá và cây</strong>. Cẩn thận bị đánh úp từ sau.')}
-          ${guideItemCardHtml(gd.golem, 'rgba(148,163,184,0.32)', 'Golem Đá', 'To, chậm và trâu. Khi bị hạ có tỉ lệ rớt phụ kiện nâng cấp hoặc súng.')}
+          ${guideItemCardHtml(gd.slime, 'rgba(255,90,54,0.38)', 'Slime Gai', 'Thân đỏ san hô có 2 sừng vàng nổi bật trên cỏ. Đi đông và nhún nhảy — nguồn farm XP chính ở những phút đầu.')}
+          ${guideItemCardHtml(gd.bat, 'rgba(225,29,72,0.36)', 'Dơi Ma', 'Cánh đỏ thẫm sải rộng, mắt vàng chói — <strong>bay nhanh vượt qua đá và cây</strong>, rất dễ nhận diện từ xa.')}
+          ${guideItemCardHtml(gd.golem, 'rgba(249,115,22,0.38)', 'Golem Hắc Diện', 'Giáp đá đen cầu vai cam cháy & mắt đỏ rực. To, chậm và trâu — khi bị hạ có tỉ lệ rớt phụ kiện hoặc súng.')}
           ${guideItemCardHtml(pv.bosses[5], 'rgba(255,0,85,0.42)', '6 Bậc Boss (I → Ω) & Màn Huyền Thoại', 'Mỗi Boss có bộ chiêu thức & vòng báo màu riêng (Dịch chuyển, Choáng, Thiên thạch...). Phút 06:00 xuất hiện Siêu Boss Ω và 07:30 hồi sinh cả 5 Boss Huyền Thoại!')}
         </div>
         <div class="g-tips">

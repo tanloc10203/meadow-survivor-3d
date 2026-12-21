@@ -209,9 +209,11 @@ export class GameEngine {
     // Reusable scratch objects (strict zero-GC in game loop)
     this._dummy = new THREE.Object3D();
     this._color = new THREE.Color();
-    this._flashColor = new THREE.Color(0xffffff);
-    this._eliteColor = new THREE.Color(0xfbbf24);
-    this._baseColors = ENEMY_STATS.map((s) => new THREE.Color(s.color));
+    this._flashColor = new THREE.Color(2.4, 2.4, 2.4);
+    this._eliteColor = new THREE.Color(0xffd54f);
+    // Normal mobs keep pure white instanceColor (0xffffff) so their baked multi-color vertex palettes
+    // stay 100% vibrant without muddy tint multiplication; Bosses keep per-tier tinting.
+    this._baseColors = ENEMY_STATS.map((s) => new THREE.Color(s.kind === ENEMY_KIND.BOSS ? s.color : 0xffffff));
     this._bossColors = BOSS_TIERS.map((b) => new THREE.Color(b.color));
     this._skyDay = new THREE.Color(PALETTE.sky);
     this._fogDay = new THREE.Color(PALETTE.fog);
@@ -3530,9 +3532,32 @@ export class GameEngine {
       ud.muzzleFlash.rotation.z = Math.random() * Math.PI;
     }
 
-    // Hurt invulnerability blink
+    // Hurt invulnerability blink + dynamic Hero Tactical Ground Locator Ring
     const hurtBlink = p.iFrames > 0 && Math.floor(p.iFrames * 22) % 2 === 0;
     ud.sharedMat.color.setHex(hurtBlink ? 0xff9999 : 0xffffff);
+    if (ud.heroRing) {
+      ud.heroRing.visible = this.state !== 'menu' && this.state !== 'gameover';
+      const hpRatioNow = p.hp / Math.max(1, p.maxHp);
+      if (p.dashTime > 0) {
+        ud.heroRingMat.color.setHex(0xe0f2fe);
+        ud.heroRingMat.opacity = 0.95;
+        ud.heroRing.scale.set(1.18, 1, 1.18);
+      } else if (p.stunTimer > 0) {
+        ud.heroRingMat.color.setHex(0xfde047);
+        ud.heroRingMat.opacity = 0.9;
+        ud.heroRing.scale.set(1.06, 1, 1.06);
+      } else if (hpRatioNow <= 0.3) {
+        ud.heroRingMat.color.setHex(0xf43f5e);
+        ud.heroRingMat.opacity = 0.65 + Math.sin(this.elapsed * 14) * 0.25;
+        ud.heroRing.scale.set(1.04, 1, 1.04);
+      } else {
+        ud.heroRingMat.color.setHex(0x38bdf8);
+        ud.heroRingMat.opacity = 0.78;
+        ud.heroRing.scale.set(1, 1, 1);
+      }
+      // Keep ground ring anchored cleanly at y=0.07 even when Hero hops or gets launched airborne!
+      ud.heroRing.position.y = 0.07 - (bob + p.airY);
+    }
 
     // 1b. League-of-Legends-style overhead bar (Level crest + segmented HP + XP bar)
     const showHpBar = this.state !== 'menu' && this.state !== 'gameover';
@@ -3785,7 +3810,7 @@ export class GameEngine {
       if (it.life < 8 && Math.floor(it.life * (it.life < 3 ? 14 : 7)) % 2 === 0) continue;
       const col = it.kind === 'medkit' ? this._medkitColor : this._rarityColors[it.tier];
       const isGun = it.kind === 'gun';
-      const hoverY = (isGun ? 0.85 : 0.62) + Math.sin(it.phase) * 0.14;
+      const hoverY = (isGun ? 0.9 : 0.74) + Math.sin(it.phase) * 0.13;
 
       if (isGun) {
         const gId = lg[it.itemId] ? it.itemId : 'm416';
@@ -3837,16 +3862,16 @@ export class GameEngine {
 
       // Skip far off-screen ground rings & vertical beams to cut transparent overdraw
       if (Math.abs(it.x - p.x) < 44 && Math.abs(it.z - p.z) < 36) {
-        const ringPulse = (isGun ? 1.28 : 0.95) + Math.sin(it.phase * 2.0) * 0.08;
+        const ringPulse = (isGun ? 1.24 : 0.92) + Math.sin(it.phase * 2.0) * 0.06;
         d.position.set(it.x, 0.08, it.z);
-        d.rotation.set(0, 0, 0);
+        d.rotation.set(0, it.phase * 0.55, 0);
         d.scale.set(ringPulse, 1, ringPulse);
         d.updateMatrix();
         rgMesh.setMatrixAt(rgC, d.matrix);
         rgMesh.setColorAt(rgC++, col);
 
-        // Only show tall vertical light beams on Medkits, Rare+ guns, or Epic+ attachments (reduces visual noise!)
-        const showBeam = it.kind === 'medkit' || (isGun && it.tier >= 1) || it.tier >= 2;
+        // Only show slim vertical light beams on Medkits, Rare+ guns, or Legendary+ attachments (zero screen clutter!)
+        const showBeam = it.kind === 'medkit' || (isGun && it.tier >= 1) || it.tier >= 3;
         if (showBeam) {
           const beamH = (isGun ? 0.95 : 0.6) + it.tier * 0.2;
           d.position.set(it.x, 0.08, it.z);
