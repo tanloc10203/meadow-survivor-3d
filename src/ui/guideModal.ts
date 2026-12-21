@@ -73,7 +73,7 @@ export function createGuideModal(engine: GameEngine, onVisibilityChange: (open: 
           <div>
             <span class="stage-kicker">BƯỚC 3 · SĂN THÍNH</span>
             <h3>Máy bay C-130 &amp; Thùng Thính</h3>
-            <p>Cứ mỗi <strong>42 giây</strong> (lần đầu ở 00:20), máy bay vận tải sẽ bay ngang bầu trời kèm tiếng động cơ liên tục và đường bay nét đứt trên minimap. Khi chạm <strong>Thùng Thính đỏ-xanh</strong>, bạn được chọn <strong>1 trong 3 trang bị hiếm</strong>!</p>
+            <p>Cứ mỗi <strong>50 giây</strong> (lần đầu ở 00:30), máy bay vận tải sẽ bay ngang bầu trời kèm tiếng động cơ liên tục và đường bay nét đứt trên minimap. Khi chạm <strong>Thùng Thính đỏ-xanh</strong>, bạn được chọn <strong>1 trong 3 trang bị hiếm</strong>!</p>
           </div>
           <div class="g-hero-dual">
             <img src="${gd.plane}" alt="Máy bay thả thính" />

@@ -434,7 +434,7 @@ export class GameEngine {
       dropDist: 0,
       totalDist: 210,
     };
-    this.nextAirdropTime = 20;
+    this.nextAirdropTime = 30;
     this.enemyOrbCount = 0;
     this.meteorCount = 0;
     this.waterRipples = Array.from({ length: 64 }, () => ({
@@ -645,7 +645,7 @@ export class GameEngine {
     this.lootCount = 0;
     this.nearbyGunIdx = -1;
     this.lootRespawnTimer = 10;
-    this.nextAirdropTime = 20;
+    this.nextAirdropTime = 30;
     this.enemyOrbCount = 0;
     this.meteorCount = 0;
     this.waterRippleCount = 0;
@@ -1894,8 +1894,8 @@ export class GameEngine {
         const apPierce = apT >= 0 ? ATTACHMENTS.ap.pierceBonus[apT] : 0;
         const apSpeed = apT >= 0 ? 1 + ATTACHMENTS.ap.speedBonus[apT] : 1;
 
-        const plusMultDmg = 1 + (p.gun.plus || 0) * 0.12;
-        const plusMultRate = 1 + (p.gun.plus || 0) * 0.05;
+        const plusMultDmg = 1 + (p.gun.plus || 0) * 0.08;
+        const plusMultRate = 1 + (p.gun.plus || 0) * 0.03;
         const perkRate = p.stats.fireRateMult || 1;
         const totalRate = rar.rateMult * lvRate * magRate * plusMultRate * perkRate;
         p.timers.bow = Math.max(0.055, (gun.cooldown * cdMult) / totalRate);
@@ -2940,7 +2940,7 @@ export class GameEngine {
     const prevTier = p.gun.tier;
     const g = GUNS[gunId];
 
-    // Same gun -> Overcharge / Infuse (+1)! Keeps the higher rarity and permanently boosts DMG +12% & Rate +5%
+    // Same gun -> Overcharge / Infuse (+1)! Keeps the higher rarity and permanently boosts DMG +8% & Rate +3%
     if (prevId === gunId) {
       const upgradedRarity = tier > prevTier;
       if (upgradedRarity) p.gun.tier = tier;
@@ -2948,11 +2948,11 @@ export class GameEngine {
       p.gunPlus[gunId] = p.gun.plus;
       const rar = RARITIES[p.gun.tier];
       const msg = upgradedRarity
-        ? `${g.icon} ${g.name} lên ${rar.name} & +${p.gun.plus}! (+12% DMG, +5% Tốc bắn)`
-        : `${g.icon} Cường hóa ${g.name} +${p.gun.plus}! (+12% DMG, +5% Tốc bắn)`;
+        ? `${g.icon} ${g.name} lên ${rar.name} & +${p.gun.plus}! (+8% DMG, +3% Tốc bắn)`
+        : `${g.icon} Cường hóa ${g.name} +${p.gun.plus}! (+8% DMG, +3% Tốc bắn)`;
       this.cb.onBanner?.(msg);
       this.cb.onFloat?.({
-        text: upgradedRarity ? `${g.icon} ${g.name} (${rar.name}) +${p.gun.plus}!` : `⚡ ${g.name} +${p.gun.plus} (+12% DMG)`,
+        text: upgradedRarity ? `${g.icon} ${g.name} (${rar.name}) +${p.gun.plus}!` : `⚡ ${g.name} +${p.gun.plus} (+8% DMG)`,
         color: rar.css,
         big: true,
       });
@@ -3057,9 +3057,9 @@ export class GameEngine {
     // Drop a bonus medkit right on the ground
     this._spawnLoot('medkit', 'medkit', 0, ad.x + 1.4, ad.z);
 
-    // Build 3 high-value Airdrop choices: guaranteed 1-2 Exclusive Special Perks + high-tier Gun/Attachment!
+    // Build 3 balanced Airdrop choices: Gun/Attachment at fairer rarity odds + 1 guaranteed Special Perk!
     const choices = [];
-    const crateWeights = this.elapsed >= 180 ? [0, 6, 26, 44, 24] : [0, 14, 42, 34, 10];
+    const crateWeights = this.elapsed >= 180 ? [0, 18, 38, 32, 12] : [0, 34, 42, 20, 4];
     const crateGunWeights: Record<GunId, number> = { m416: 14, akm: 20, vector: 14, ump45: 13, s12k: 16, dp28: 23 };
 
     const shuffledPerks = [...AIRDROP_PERKS];
@@ -3087,8 +3087,8 @@ export class GameEngine {
       });
     };
 
-    // Slot 1: High-tier Gun / Gun Upgrade (or 35% Special Perk if player already holds Legendary/Mythic gun!)
-    if (this.player.gun.tier >= 3 && Math.random() < 0.35) {
+    // Slot 1: Gun / Gun Upgrade (or 20% Special Perk if player already holds Legendary/Mythic gun)
+    if (this.player.gun.tier >= 3 && Math.random() < 0.2) {
       pushPerkChoice();
     } else {
       const gunId = rollWeightedKey(crateGunWeights);
@@ -3099,7 +3099,7 @@ export class GameEngine {
       const gunLevelText = sameGun
         ? gunTier > this.player.gun.tier
           ? `NÂNG ${gunRar.name.toUpperCase()} + CƯỜNG HÓA +${(this.player.gun.plus || 0) + 1}!`
-          : `CƯỜNG HÓA +${(this.player.gun.plus || 0) + 1}! (+12% DMG · +5% Tốc)`
+          : `CƯỜNG HÓA +${(this.player.gun.plus || 0) + 1}! (+8% DMG · +3% Tốc)`
         : `${gunRar.badge} · Sát thương ×${gunRar.dmgMult}`;
       choices.push({
         id: `crate_gun_${gunId}`,
@@ -3111,13 +3111,13 @@ export class GameEngine {
         icon: gun.icon,
         accent: gunRar.css,
         levelText: gunLevelText,
-        desc: sameGun ? 'Đã có khẩu này! Cộng dồn +12% sát thương & +5% tốc độ bắn vĩnh viễn.' : gun.desc,
+        desc: sameGun ? 'Đã có khẩu này! Cộng dồn +8% sát thương & +3% tốc độ bắn vĩnh viễn.' : gun.desc,
       });
     }
 
-    // Slot 2: Prioritize an unmaxed Attachment; if gear is already high-tier (>= Lv.4), roll a 2nd Special Perk!
+    // Slot 2: Prioritize an unmaxed Attachment; if gear is already high-tier (>= Lv.4), 30% chance for a 2nd Perk
     const upgradeableAtts = ATTACHMENT_IDS.filter((id) => this.player.gear[id] < 4);
-    if (upgradeableAtts.length > 0 && (this.player.gear[upgradeableAtts[0]] < 3 || Math.random() < 0.55)) {
+    if (upgradeableAtts.length > 0 && (this.player.gear[upgradeableAtts[0]] < 3 || Math.random() < 0.7)) {
       const attId = upgradeableAtts[Math.floor(Math.random() * upgradeableAtts.length)];
       const cur = this.player.gear[attId];
       const rolledTier = rollWeightedIndex(crateWeights);
@@ -3161,9 +3161,9 @@ export class GameEngine {
   _updateLootAndAirdrops(dt) {
     const p = this.player;
 
-    // Periodic airdrop every 42s (first at 26s)
+    // Periodic airdrop every 50s (first at 30s)
     if (this.elapsed >= this.nextAirdropTime) {
-      this.nextAirdropTime += 42;
+      this.nextAirdropTime += 50;
       this._spawnAirdrop();
     }
 

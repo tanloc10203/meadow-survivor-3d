@@ -6,10 +6,19 @@ import type { ChangelogEntry } from '../types/game';
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.43',
+    date: '21/12/2026',
+    title: 'Cân bằng (Nerf) chỉ số & tỉ lệ mở Thùng Thính để giữ độ kịch tính về cuối trận',
+    latest: true,
+    items: [
+      { type: 'balance', text: 'Giảm ~50% sức mạnh 6 chỉ số Đặc biệt Thính: Đạn Diệt Thần (+30% → +15% DMG Boss), Xung Kích Chí Mạng (+45%/+8% → +20%/+4%), Lõi Quá Tải (bỏ cộng +1 tia vô hạn, đổi thành +12% tốc bắn & +8% DMG), Đạn Xuyên Phá (+2/+20% → +1/+10%), Huyết Thanh Titan (+55 Max HP hồi đầy → +25 Max HP hồi +40 HP & +0.5/s), Lõi Thời Gian (-15%/+14% → -8%/+7%).' },
+      { type: 'balance', text: 'Giảm Cường hóa trùng súng (+12%/+5% → +8% DMG & +3% tốc bắn), hạ tỉ lệ rơi Huyền Thoại/Thần Thoại sớm từ Thính (44% → 24% trước 03:00; 68% → 44% từ 03:00+) và giãn chu kỳ thả Thính thành 00:30 rồi mỗi 50 giây.' },
+    ],
+  },
+  {
     version: '1.0.42',
     date: '21/12/2026',
     title: 'Làm sáng & nổi bật Tháp Núi Lửa, Cột & Đá trên bản đồ Dung Nham và Nhật Thực',
-    latest: true,
     items: [
       { type: 'fix', text: 'Tăng độ tương phản và thêm ánh sáng nóng nhẹ (propEmissive) cho toàn bộ Nón Núi Lửa, Cột Obelisk và Đá trên bản đồ Dung Nham & Nhật Thực — nhìn rõ đường đi và chướng ngại vật ngay lập tức, không còn bị chìm màu nâu tối vào nền đất.' },
     ],

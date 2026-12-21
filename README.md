@@ -2,8 +2,8 @@
 
 ![Meadowfall](public/og-thumb.png)
 
-> **Chơi ngay:** https://meadow.tanloc.online  
-> **Phiên bản hiện tại:** `v1.0.42` · **Công nghệ:** TypeScript + Rust/WebAssembly (`sim.wasm`) + Vite 8 + Three.js 0.187 (Zero-asset procedural WebGL, Web Audio & Meadowfall Tactical SVG Icons)
+> **Chơi ngay:** https://game.tanloc.online  
+> **Phiên bản hiện tại:** `v1.0.43` · **Công nghệ:** TypeScript + Rust/WebAssembly (`sim.wasm`) + Vite 8 + Three.js 0.187 (Zero-asset procedural WebGL, Web Audio & Meadowfall Tactical SVG Icons)
 
 **Meadowfall** là game bắn quái sinh tồn 3D low-poly trên trình duyệt, kết hợp nhịp độ **Vampire Survivors** với cơ chế **lút súng, phụ kiện & săn Thùng Thính kiểu PUBG** — được tối ưu GPU triệt để để chạy mượt **60 FPS** chỉ với **~19–30 draw calls**.
 
@@ -15,7 +15,7 @@
 - **6 khẩu súng low-poly 3D thực chiến** (xoay nổi bật trên mặt đất & cầm trực tiếp trên tay nhân vật kèm độ giật và tia lửa nòng): `M416`, `AKM`, `Vector`, `UMP45`, `S12K`, `DP-28`.
 - **5 bậc độ hiếm**: Thường, Hiếm, Sử Thi, Huyền Thoại, **Thần Thoại**.
 - **5 phụ kiện cộng dồn**: Nòng giảm giật, Băng đạn, Scope, Đạn xuyên giáp, Giáp chống đạn — **đổi súng giữ nguyên toàn bộ phụ kiện & bậc Cường hóa (`+N`)**.
-- **Cường hóa trùng súng (`+N`)**: Lút/mở Thính trúng khẩu đang cầm sẽ cộng `+1` (`+12% DMG`, `+5% tốc bắn`, cộng dồn không giới hạn).
+- **Cường hóa trùng súng (`+N`)**: Lút/mở Thính trúng khẩu đang cầm sẽ cộng `+1` (`+8% DMG`, `+3% tốc bắn`, cộng dồn không giới hạn).
 - **Máy bay thả Thùng Thính (C-130)**: Bay qua bản đồ kèm tiếng động cơ giảm dần theo khoảng cách, thả thính có khói & chỉ hướng trên minimap.
 - **Tự dọn vật phẩm**: Vật phẩm rơi trên đất sau **60 giây** không nhặt sẽ tự biến mất (nhấp nháy cảnh báo ở 8 giây cuối).
 

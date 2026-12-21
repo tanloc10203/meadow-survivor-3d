@@ -329,8 +329,8 @@ export interface AirdropPerkDef {
 }
 
 /**
- * 6 Exclusive Airdrop Special Perks — stackable permanent late-game power spikes
- * designed to make every C-130 crate exciting and give real Boss-melting power!
+ * 6 Exclusive Airdrop Special Perks — balanced stackable late-game bonuses
+ * so every C-130 crate feels rewarding without breaking late-game tension.
  */
 export const AIRDROP_PERKS: AirdropPerkDef[] = [
   {
@@ -340,10 +340,10 @@ export const AIRDROP_PERKS: AirdropPerkDef[] = [
     icon: '☠️',
     accent: '#ef4444',
     levelText: 'CỘNG DỒN VĨNH VIỄN',
-    desc: '+30% sát thương trực tiếp lên mọi Boss & Quái Tinh Anh (khắc tinh Siêu Boss Ω).',
-    floatText: '+30% Sát thương Boss!',
+    desc: '+15% sát thương trực tiếp lên mọi Boss & Quái Tinh Anh.',
+    floatText: '+15% Sát thương Boss!',
     apply: (p) => {
-      p.stats.bossDamageMult = Math.round(((p.stats.bossDamageMult || 1) + 0.3) * 100) / 100;
+      p.stats.bossDamageMult = Math.round(((p.stats.bossDamageMult || 1) + 0.15) * 100) / 100;
     },
   },
   {
@@ -353,11 +353,11 @@ export const AIRDROP_PERKS: AirdropPerkDef[] = [
     icon: '🎯',
     accent: '#f59e0b',
     levelText: 'CỘNG DỒN VĨNH VIỄN',
-    desc: '+45% sát thương Chí mạng & +8% tỉ lệ chí mạng cho toàn bộ phát bắn.',
-    floatText: '+45% DMG Chí mạng · +8% Crit!',
+    desc: '+20% sát thương Chí mạng & +4% tỉ lệ chí mạng cho toàn bộ phát bắn.',
+    floatText: '+20% DMG Chí mạng · +4% Crit!',
     apply: (p) => {
-      p.stats.critDmgBonus = Math.round(((p.stats.critDmgBonus || 0) + 0.45) * 100) / 100;
-      p.stats.critChanceBonus = Math.round(((p.stats.critChanceBonus || 0) + 0.08) * 100) / 100;
+      p.stats.critDmgBonus = Math.round(((p.stats.critDmgBonus || 0) + 0.2) * 100) / 100;
+      p.stats.critChanceBonus = Math.round(((p.stats.critChanceBonus || 0) + 0.04) * 100) / 100;
     },
   },
   {
@@ -367,11 +367,11 @@ export const AIRDROP_PERKS: AirdropPerkDef[] = [
     icon: '⚡',
     accent: '#fde047',
     levelText: 'CỘNG DỒN VĨNH VIỄN',
-    desc: '+1 tia đạn mỗi loạt bắn & +18% tốc độ bắn vĩnh viễn cho mọi khẩu súng.',
-    floatText: '+1 Tia đạn · +18% Tốc bắn!',
+    desc: '+12% tốc độ bắn & +8% sát thương vĩnh viễn cho mọi khẩu súng.',
+    floatText: '+12% Tốc bắn · +8% Sát thương!',
     apply: (p) => {
-      p.stats.extraPellets = (p.stats.extraPellets || 0) + 1;
-      p.stats.fireRateMult = Math.round(((p.stats.fireRateMult || 1) + 0.18) * 100) / 100;
+      p.stats.fireRateMult = Math.round(((p.stats.fireRateMult || 1) + 0.12) * 100) / 100;
+      p.stats.damageMult = Math.round((p.stats.damageMult + 0.08) * 100) / 100;
     },
   },
   {
@@ -381,11 +381,11 @@ export const AIRDROP_PERKS: AirdropPerkDef[] = [
     icon: '🔩',
     accent: '#a855f7',
     levelText: 'CỘNG DỒN VĨNH VIỄN',
-    desc: '+2 xuyên mục tiêu & +20% sát thương toàn bộ vũ khí (xuyên qua đàn hộ vệ tới thẳng Boss).',
-    floatText: '+2 Xuyên · +20% Sát thương!',
+    desc: '+1 xuyên mục tiêu & +10% sát thương toàn bộ vũ khí.',
+    floatText: '+1 Xuyên · +10% Sát thương!',
     apply: (p) => {
-      p.stats.extraPierce = (p.stats.extraPierce || 0) + 2;
-      p.stats.damageMult = Math.round((p.stats.damageMult + 0.2) * 100) / 100;
+      p.stats.extraPierce = (p.stats.extraPierce || 0) + 1;
+      p.stats.damageMult = Math.round((p.stats.damageMult + 0.1) * 100) / 100;
     },
   },
   {
@@ -394,13 +394,13 @@ export const AIRDROP_PERKS: AirdropPerkDef[] = [
     tag: 'Đặc biệt Thính',
     icon: '❤️',
     accent: '#f43f5e',
-    levelText: 'HỒI ĐẦY 100% MÁU',
-    desc: '+55 máu tối đa, hồi đầy 100% máu tức thì và +1.2 máu/giây suốt trận.',
-    floatText: '+55 Max HP · Hồi Đầy Máu!',
+    levelText: 'TĂNG MÁU & HỒI PHỤC',
+    desc: '+25 máu tối đa, hồi ngay +40 HP và +0.5 máu/giây suốt trận.',
+    floatText: '+25 Max HP · +40 HP!',
     apply: (p) => {
-      p.maxHp += 55;
-      p.hp = p.maxHp;
-      p.stats.regen = Math.round((p.stats.regen + 1.2) * 100) / 100;
+      p.maxHp += 25;
+      p.hp = Math.min(p.maxHp, p.hp + 40);
+      p.stats.regen = Math.round((p.stats.regen + 0.5) * 100) / 100;
     },
   },
   {
@@ -410,11 +410,11 @@ export const AIRDROP_PERKS: AirdropPerkDef[] = [
     icon: '⏱️',
     accent: '#38bdf8',
     levelText: 'CỘNG DỒN VĨNH VIỄN',
-    desc: '-15% hồi chiêu vũ khí & Dash [Space] + +14% tốc chạy thả diều Boss.',
-    floatText: '-15% Hồi chiêu · +14% Tốc chạy!',
+    desc: '-8% hồi chiêu vũ khí & Dash [Space] + +7% tốc chạy.',
+    floatText: '-8% Hồi chiêu · +7% Tốc chạy!',
     apply: (p) => {
-      p.stats.cooldownMult = Math.max(0.3, Math.round((p.stats.cooldownMult - 0.15) * 1000) / 1000);
-      p.stats.moveSpeed = Math.round(p.stats.moveSpeed * 1.14 * 100) / 100;
+      p.stats.cooldownMult = Math.max(0.3, Math.round((p.stats.cooldownMult - 0.08) * 1000) / 1000);
+      p.stats.moveSpeed = Math.round(p.stats.moveSpeed * 1.07 * 100) / 100;
     },
   },
 ];

@@ -39,8 +39,8 @@ export function computeCombatSummary(p: PlayerState, level: number): CombatSumma
   const vestRed = p.gear.vest >= 0 ? ATTACHMENTS.vest.reduction?.[p.gear.vest] ?? 0 : 0;
   const levelCrit = Math.min(0.25, Math.floor((level - 1) / 2) * 0.01);
 
-  const plusDmg = 1 + (p.gun.plus || 0) * 0.12;
-  const plusRate = 1 + (p.gun.plus || 0) * 0.05;
+  const plusDmg = 1 + (p.gun.plus || 0) * 0.08;
+  const plusRate = 1 + (p.gun.plus || 0) * 0.03;
   const perkRate = p.stats.fireRateMult || 1;
   const perkPellets = p.stats.extraPellets || 0;
   const perkCrit = p.stats.critChanceBonus || 0;
