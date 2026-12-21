@@ -139,6 +139,12 @@ export class SoundEngine {
     this.activeVoices++;
     osc.onended = () => {
       this.activeVoices = Math.max(0, this.activeVoices - 1);
+      try {
+        osc.disconnect();
+        gain.disconnect();
+      } catch {
+        // Ignore already disconnected nodes
+      }
     };
     osc.start(t);
     osc.stop(t + duration + 0.015);
@@ -462,6 +468,15 @@ export class SoundEngine {
       src.connect(filter);
       filter.connect(gain);
       gain.connect(this.ctx.destination);
+      src.onended = () => {
+        try {
+          src.disconnect();
+          filter.disconnect();
+          gain.disconnect();
+        } catch {
+          // Ignore
+        }
+      };
       src.start(now);
       src.stop(now + dur + 0.02);
     } catch {

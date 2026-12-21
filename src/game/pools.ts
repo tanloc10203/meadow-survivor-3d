@@ -27,8 +27,9 @@ function tintedPart(geo, hex) {
 }
 
 function buildSlimeGeometry() {
-  const body = new THREE.IcosahedronGeometry(0.58, 1);
-  body.scale(1.08, 0.82, 1.08);
+  // Low-poly icosahedron (20 tris vs 80 tris -> cuts 12,000+ triangles in dense waves!)
+  const body = new THREE.IcosahedronGeometry(0.58, 0);
+  body.scale(1.08, 0.84, 1.08);
   body.translate(0, 0.44, 0);
 
   const eyeL = new THREE.BoxGeometry(0.14, 0.16, 0.1);

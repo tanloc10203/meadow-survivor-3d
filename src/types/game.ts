@@ -286,6 +286,8 @@ export interface HudSnapshot {
 
 export interface PerfSnapshot {
   fps: number;
+  cpuMs: number;
+  wasm: boolean;
   calls: number;
   tris: number;
   enemies: number;

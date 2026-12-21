@@ -6,10 +6,20 @@ import type { ChangelogEntry } from '../types/game';
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.30',
+    date: '21/12/2026',
+    title: 'Tăng tốc vật lý bằng Rust + WebAssembly (🦀 WASM) & Cắt 65% tam giác quái',
+    latest: true,
+    items: [
+      { type: 'new', text: 'Tích hợp nhân mô phỏng vật lý biên dịch từ Rust sang WebAssembly (/sim.wasm ~17 KB): chạy Spatial Grid, đẩy tách đàn quái O(N) và va chạm vật cản trực tiếp trên bộ nhớ WASM không rác GC (hiển thị 🦀 + thời gian CPU ms ngay trên thanh FPS).' },
+      { type: 'fix', text: 'Giảm 65% số tam giác của Slime (80 → 20 tam giác/con, tiết kiệm hơn 12.000 tam giác lúc đông quái) và viết thẳng ma trận 4×4 cho toàn bộ đàn quái.' },
+      { type: 'fix', text: 'Ngắt kết nối (disconnect) toàn bộ node Web Audio sau khi phát xong chống nặng dần khi chơi lâu, đồng thời cache style thanh máu Boss trong HUD.' },
+    ],
+  },
+  {
     version: '1.0.29',
     date: '21/12/2026',
     title: 'Khôi phục màu Thảo Nguyên xanh gốc & Tối ưu sâu GPU Shader / Fill-Rate',
-    latest: true,
     items: [
       { type: 'fix', text: 'Khôi phục nguyên bản 100% màu cỏ xanh nắng Thảo Nguyên gốc cho Màn 1, đồng thời giữ trọn vẹn các bản đồ Bão Tố / Băng Lôi / Dung Nham / Hoàng Kim / Nhật Thực sống động khi qua Boss.' },
       { type: 'fix', text: 'Giảm ~45% tải fragment shader GPU (bỏ tính toán flatShading dFdx/dFdy thừa trên các mesh đã bake flat normal), viết trực tiếp ma trận 4×4 cho đạn/ngọc/hạt/bóng, giới hạn bóng mờ đè nhau (-75% overdraw) và khóa mức Cân bằng về DPR 1.0× siêu mượt.' },

@@ -123,6 +123,7 @@ export function createHudController(
   let lastLevelText = '';
   let lastTimerText = '';
   let lastKillsText = '';
+  let lastBossMetaKey = '';
   let scPopFlip = false;
   let minimapTick = -1;
   let mapOpen = false;
@@ -360,14 +361,19 @@ export function createHudController(
       }
 
       if (data.boss) {
-        bossWrap.classList.remove('hidden');
-        bossWrap.classList.toggle('super', Boolean(data.boss.isSuper));
-        bossWrap.classList.toggle('legend', Boolean(data.boss.isLegend));
-        bossName.textContent = data.boss.name;
-        bossWrap.style.borderColor = data.boss.isLegend ? '#fbbf24' : data.boss.css || 'rgba(244, 63, 94, 0.65)';
-        bossFill.style.background = data.boss.css || 'linear-gradient(90deg, #e11d48, #fb7185)';
+        const bKey = `${data.boss.name}|${data.boss.css}|${data.boss.isSuper ? 1 : 0}|${data.boss.isLegend ? 1 : 0}`;
+        if (bKey !== lastBossMetaKey) {
+          lastBossMetaKey = bKey;
+          bossWrap.classList.remove('hidden');
+          bossWrap.classList.toggle('super', Boolean(data.boss.isSuper));
+          bossWrap.classList.toggle('legend', Boolean(data.boss.isLegend));
+          bossName.textContent = data.boss.name;
+          bossWrap.style.borderColor = data.boss.isLegend ? '#fbbf24' : data.boss.css || 'rgba(244, 63, 94, 0.65)';
+          bossFill.style.background = data.boss.css || 'linear-gradient(90deg, #e11d48, #fb7185)';
+        }
         bossFill.style.transform = `scaleX(${Math.max(0, data.boss.hp / data.boss.maxHp).toFixed(3)})`;
-      } else {
+      } else if (lastBossMetaKey !== '') {
+        lastBossMetaKey = '';
         bossWrap.classList.add('hidden');
         bossWrap.classList.remove('super', 'legend');
       }
@@ -407,11 +413,12 @@ export function createHudController(
 
     onPerf(p: PerfSnapshot) {
       if (!showPerf) return;
+      const engTag = p.wasm ? '🦀' : 'JS';
       if (window.innerWidth <= 720) {
-        perfPill.textContent = `${p.fps} FPS · ${p.calls}d · ${p.enemies} quái`;
+        perfPill.textContent = `${p.fps} FPS · ${engTag} ${p.cpuMs.toFixed(1)}ms · ${p.enemies} quái`;
       } else {
         const trisK = p.tris >= 1000 ? `${(p.tris / 1000).toFixed(1)}k` : String(p.tris);
-        perfPill.textContent = `${p.fps} FPS · ${p.calls} draws · ${trisK} tris · ${p.enemies} quái · ${p.dpr}×`;
+        perfPill.textContent = `${p.fps} FPS · ${engTag} ${p.cpuMs.toFixed(1)}ms · ${p.calls}d · ${trisK} tris · ${p.enemies} quái`;
       }
       syncQualityButtons(p.quality);
     },

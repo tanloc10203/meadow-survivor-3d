@@ -38,6 +38,7 @@ import { spawnEnemyOrb, spawnTelegraph, updateBossSkills } from './bossAi';
 import { drawTacticalMinimap } from './minimap';
 import { getSavedSessionMeta, restoreEngineSession, saveEngineSession } from './session';
 import { renderArmoryPreviews } from './armoryPreview';
+import { loadWasmSim, type WasmSimKernel } from './wasmSim';
 import type {
   ArmoryPreviews,
   DifficultyDef,
@@ -166,6 +167,10 @@ export class GameEngine {
     };
 
     this.world = buildWorld(this.scene, this.textures);
+    this.wasmSim = null as WasmSimKernel | null;
+    loadWasmSim(this.world.colliders).then((sim) => {
+      if (sim) this.wasmSim = sim;
+    });
     this.playerMesh = buildPlayerMesh();
     this.pools = createRenderPools(this.scene, this.textures, this.playerMesh.userData.gunModels);
     this.scene.add(this.playerMesh);
@@ -460,6 +465,8 @@ export class GameEngine {
     this.warmupTimer = 2.8;
     this.perfFrames = 0;
     this.perfAccum = 0;
+    this.cpuAccum = 0;
+    this.cpuMs = 0;
     this.fps = 60;
     this.lowFpsStreak = 0;
     this.highFpsStreak = 0;
@@ -882,8 +889,10 @@ export class GameEngine {
     const dt = Math.min(Math.max(rawDt, 0.0001), 0.05);
 
     if (this.state === 'playing') {
+      const cpuT0 = performance.now();
       this._step(dt);
       this._syncInstances();
+      this.cpuAccum += performance.now() - cpuT0;
       this.hudAccum += dt;
       if (this.hudAccum >= 0.095) {
         this.hudAccum = 0;
@@ -939,8 +948,10 @@ export class GameEngine {
     this.perfAccum += rawDt;
     if (this.perfAccum >= 0.85) {
       this.fps = Math.round(this.perfFrames / this.perfAccum);
+      this.cpuMs = this.perfFrames > 0 ? +(this.cpuAccum / this.perfFrames).toFixed(2) : 0;
       this.perfFrames = 0;
       this.perfAccum = 0;
+      this.cpuAccum = 0;
       this._adaptResolution();
       this.cb.onPerf?.(this._buildPerfSnapshot());
     }
@@ -2172,7 +2183,165 @@ export class GameEngine {
   _updateEnemies(dt) {
     const p = this.player;
     const damp = Math.exp(-5.0 * dt);
+    const wasm: WasmSimKernel | null = this.wasmSim;
     let closeEnemies = 0;
+
+    // Fast path: offload spatial-grid neighbor separation, steering & obstacle collision to Rust/WASM!
+    if (wasm && this.enemyCount > 0) {
+      const ex = wasm.ex;
+      const ez = wasm.ez;
+      const evx = wasm.evx;
+      const evz = wasm.evz;
+      const erad = wasm.erad;
+      const espd = wasm.espd;
+      const eflags = wasm.eflags;
+
+      for (let i = 0; i < this.enemyCount; i++) {
+        const e = this.enemies[i];
+        if (e.dead) {
+          eflags[i] = 0;
+          continue;
+        }
+        if (e.hitFlash > 0) e.hitFlash -= dt;
+        if (e.kbTimer > 0) e.kbTimer = Math.max(0, e.kbTimer - dt);
+        if (e.orbCd > 0) e.orbCd -= dt;
+        if (e.landSquash > 0) e.landSquash = Math.max(0, e.landSquash - dt * 2.5);
+        if (e.airY > 0 || e.airVy > 0) {
+          e.airVy -= 26 * dt;
+          e.airY += e.airVy * dt;
+          if (e.airY <= 0) {
+            e.airY = 0;
+            e.airVy = 0;
+          }
+        }
+
+        if (e.dropDelay > 0) {
+          e.dropDelay -= dt;
+          if (e.dropDelay <= 0) this.sound.bossDrop();
+          eflags[i] = 0;
+          continue;
+        }
+        if (e.dropY > 0) {
+          e.dropVy -= 54 * dt;
+          e.dropY += e.dropVy * dt;
+          if (Math.random() < 0.85) {
+            const bt = BOSS_TIERS[e.bossTier] || BOSS_TIERS[0];
+            this._spawnParticle(
+              e.x + (Math.random() - 0.5) * e.radius * 1.1,
+              e.dropY + 1.4,
+              e.z + (Math.random() - 0.5) * e.radius * 1.1,
+              (Math.random() - 0.5) * 3.0,
+              9 + Math.random() * 7,
+              (Math.random() - 0.5) * 3.0,
+              0.34,
+              1.25,
+              Math.random() < 0.4 ? 0xf97316 : Math.random() < 0.65 ? 0xf8fafc : bt.color
+            );
+          }
+          if (e.dropY <= 0) {
+            e.dropY = 0;
+            e.dropVy = 0;
+            e.landSquash = 1.0;
+            const bt = BOSS_TIERS[e.bossTier] || BOSS_TIERS[0];
+            this._onBossLand(e, bt);
+          }
+          eflags[i] = 0;
+          continue;
+        }
+
+        e.phase += dt * (e.kind === ENEMY_KIND.BAT ? 13.5 : e.kind === ENEMY_KIND.SLIME ? 7.2 : 4.4);
+
+        // Boss special windup / charge states handled directly in TS
+        if (e.kind === ENEMY_KIND.BOSS && (e.tpTimer > 0 || e.chargeWindup > 0 || e.chargeTimer > 0)) {
+          eflags[i] = 0;
+          e.vx *= damp;
+          e.vz *= damp;
+          if (e.chargeTimer > 0) {
+            const lungeSpd = e.speed * 3.85;
+            e.x += e.chargeDx * lungeSpd * dt;
+            e.z += e.chargeDz * lungeSpd * dt;
+            e.yaw = Math.atan2(e.chargeDx, e.chargeDz);
+            this._resolveWorldBounds(e);
+            if (Math.random() < 0.75) {
+              const bt = BOSS_TIERS[e.bossTier] || BOSS_TIERS[0];
+              this._spawnParticle(e.x, 0.45, e.z, (Math.random() - 0.5) * 1.8, 1.2, (Math.random() - 0.5) * 1.8, 0.3, 1.15, bt.color);
+            }
+          } else {
+            e.yaw = Math.atan2(p.x - e.x, p.z - e.z);
+          }
+          continue;
+        }
+
+        ex[i] = e.x;
+        ez[i] = e.z;
+        evx[i] = e.vx;
+        evz[i] = e.vz;
+        erad[i] = e.radius;
+        espd[i] = e.speed;
+        eflags[i] = 1 | (e.kind === ENEMY_KIND.BAT ? 2 : 0) | (e.kbTimer > 0 ? 4 : 0);
+      }
+
+      // Single native Rust WebAssembly call steps ALL enemies!
+      closeEnemies = wasm.stepEnemies(this.enemyCount, dt, damp, p.x, p.z, ARENA_RADIUS);
+
+      const eyaw = wasm.eyaw;
+      for (let i = 0; i < this.enemyCount; i++) {
+        const e = this.enemies[i];
+        if (e.dead || e.dropDelay > 0 || e.dropY > 0) continue;
+        if (eflags[i] & 1) {
+          e.x = ex[i];
+          e.z = ez[i];
+          e.vx = evx[i];
+          e.vz = evz[i];
+          e.yaw = eyaw[i];
+        }
+
+        const toPx = p.x - e.x;
+        const toPz = p.z - e.z;
+        const distSq = toPx * toPx + toPz * toPz;
+
+        if (e.isElite) {
+          e.eliteShotCd -= dt;
+          if (e.eliteShotCd <= 0 && distSq < 324 && distSq > 10.24) {
+            const distP = Math.sqrt(distSq) || 1;
+            const dirX = toPx / distP;
+            const dirZ = toPz / distP;
+            e.eliteShotCd = this.difficulty.id === 'nightmare' ? 2.4 : 3.2;
+            spawnEnemyOrb(this, e.x + dirX * 0.9, e.z + dirZ * 0.9, dirX * 9.8, dirZ * 9.8, Math.round(e.damage * 0.85), 0xfbbf24, 3.2);
+            this.sound.bossShoot();
+          }
+        }
+
+        const hitDist = e.radius + p.radius - 0.08;
+        const isChargingBoss = e.kind === ENEMY_KIND.BOSS && e.chargeTimer > 0;
+        if (distSq < hitDist * hitDist && (p.iFrames <= 0 || (isChargingBoss && p.bossHitCd <= 0 && p.dashTime <= 0))) {
+          const distP = Math.sqrt(distSq) || 1;
+          const dirX = toPx / distP;
+          const dirZ = toPz / distP;
+          const dmg = isChargingBoss ? Math.round(e.damage * 1.45) : e.damage;
+          const kb = isChargingBoss ? 22 : 8.5;
+          this._hurtPlayer(
+            dmg,
+            -dirX * kb,
+            -dirZ * kb,
+            isChargingBoss,
+            isChargingBoss ? { bypassIFrames: true, kbDur: 0.34, launchY: 6.2 } : undefined
+          );
+          if (isChargingBoss && this.state === 'playing') this._stunPlayer(0.5);
+          if (this.state !== 'playing') return;
+        }
+      }
+
+      if (closeEnemies >= 5 && p.dashCd <= 0 && p.dashTime <= 0) {
+        this.surroundedTimer = 1.0;
+      } else if (this.surroundedTimer > 0) {
+        const fade = p.dashTime > 0 || closeEnemies <= 2 ? 3.5 : 1.0;
+        this.surroundedTimer = Math.max(0, this.surroundedTimer - dt * fade);
+      }
+      return;
+    }
+
+    // TypeScript fallback before WASM initializes
 
     for (let i = 0; i < this.enemyCount; i++) {
       const e = this.enemies[i];
@@ -3354,11 +3523,16 @@ export class GameEngine {
 
       const kbHop = e.kbTimer > 0 && e.kind !== ENEMY_KIND.BOSS ? e.kbTimer * 0.9 : 0;
       const launchTilt = e.airY > 0.05 ? Math.min(1.1, e.airY * 0.35) : 0;
-      d.position.set(e.x, y + kbHop + e.airY, e.z);
-      d.rotation.set(launchTilt, e.yaw, e.kind === ENEMY_KIND.GOLEM ? Math.sin(e.phase) * 0.06 : launchTilt * 0.5);
-      d.scale.set(sx, sy, sz);
-      d.updateMatrix();
-      mesh.setMatrixAt(slot, d.matrix);
+      if (launchTilt === 0 && e.kind !== ENEMY_KIND.GOLEM) {
+        // Direct flat-matrix write skips Euler->Quaternion->Matrix4.compose for 90%+ of enemies!
+        writeYRotScale(mesh.instanceMatrix.array, slot, e.x, y + kbHop + e.airY, e.z, e.yaw, sx, sy, sz);
+      } else {
+        d.position.set(e.x, y + kbHop + e.airY, e.z);
+        d.rotation.set(launchTilt, e.yaw, e.kind === ENEMY_KIND.GOLEM ? Math.sin(e.phase) * 0.06 : launchTilt * 0.5);
+        d.scale.set(sx, sy, sz);
+        d.updateMatrix();
+        mesh.setMatrixAt(slot, d.matrix);
+      }
       const baseCol = e.kind === ENEMY_KIND.BOSS ? this._bossColors[e.bossTier] : this._baseColors[e.kind];
       const windupFlash = e.kind === ENEMY_KIND.BOSS && (e.tpTimer > 0 || e.chargeWindup > 0) && Math.floor(this.elapsed * 18) % 2 === 0;
       if (e.hitFlash > 0 || windupFlash) {
@@ -3682,6 +3856,8 @@ export class GameEngine {
   _buildPerfSnapshot() {
     return {
       fps: this.fps,
+      cpuMs: this.cpuMs,
+      wasm: Boolean(this.wasmSim),
       calls: this.lastDrawCalls,
       tris: this.lastTriangles,
       enemies: this.enemyCount,
