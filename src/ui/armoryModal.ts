@@ -2,6 +2,7 @@ import { BOSS_TIERS, GUN_IDS, GUNS, RARITIES } from '../game/lootConfig';
 import type { GameEngine } from '../game/engine';
 import type { GunId } from '../types/game';
 import { $, createModalController, renderRackList, statBarHtml } from './components/dom';
+import { iconHtml } from './components/icons';
 
 /**
  * 2-column 3D-rendered Armory (6 guns + rarity preview) & Boss Dossier (6 tiers + skills + odds).
@@ -126,7 +127,9 @@ export function createArmoryModal(engine: GameEngine, onVisibilityChange: (open:
       <div class="stage-hero" style="--hero-accent:${bt.css};--hero-glow:${bt.css}55">
         <div>
           <span class="stage-kicker">${
-            bt.isSuper ? '☠️ SIÊU BOSS BẬC Ω · XUẤT HIỆN 06:00 (+3 PHÚT)' : `BOSS BẬC ${bt.roman} · XUẤT HIỆN ${bt.spawnAt}`
+            bt.isSuper
+              ? `${iconHtml('boss', 13)} SIÊU BOSS BẬC Ω · XUẤT HIỆN 06:00 (+3 PHÚT)`
+              : `BOSS BẬC ${bt.roman} · XUẤT HIỆN ${bt.spawnAt}`
           }</span>
           <div class="stage-title">${bt.name}</div>
           <div class="stage-desc">${bt.desc || ''}</div>
@@ -144,7 +147,7 @@ export function createArmoryModal(engine: GameEngine, onVisibilityChange: (open:
         <div class="odds-section-title">Kỹ năng độc quyền (Nhấn Space khi bị choáng để giải!)</div>
         <div class="boss-skills">${skillCards}</div>
       </div>
-      <div class="legend-note">👑 <strong>Màn đặc biệt 07:30 (+6 phút):</strong> Hồi sinh cả <strong>5 Boss Huyền Thoại (I → V+)</strong> cùng lúc! Hạ sạch thưởng 2 súng &amp; 3 phụ kiện Thần Thoại.</div>
+      <div class="legend-note">${iconHtml('crown', 15)} <strong>Màn đặc biệt 07:30 (+6 phút):</strong> Hồi sinh cả <strong>5 Boss Huyền Thoại (I → V+)</strong> cùng lúc! Hạ sạch thưởng 2 súng &amp; 3 phụ kiện Thần Thoại.</div>
       <div>
         <div class="odds-section-title">Tỉ lệ độ hiếm đồ rớt (khi rớt)</div>
         <div class="odds-bars">${rarityBars}</div>

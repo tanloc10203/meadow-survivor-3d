@@ -252,6 +252,7 @@ export interface AirdropHudState {
 }
 
 export interface NearbyGunHud {
+  id: GunId;
   name: string;
   label: string;
   icon: string;

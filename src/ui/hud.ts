@@ -1,4 +1,3 @@
-import { UPGRADES } from '../game/config';
 import { ATTACHMENT_IDS, ATTACHMENTS, GUNS, RARITIES } from '../game/lootConfig';
 import { WEAPON_BOLT_COUNTS, WEAPON_ORB_COUNTS } from '../game/combatMath';
 import type { GameEngine } from '../game/engine';
@@ -16,11 +15,7 @@ import type {
 } from '../types/game';
 import { $, formatTime } from './components/dom';
 import { createFloatPool } from './components/floatPool';
-
-const WEAPON_ICONS: Record<string, string> = {};
-for (const u of UPGRADES) {
-  if (u.tag === 'Vũ khí') WEAPON_ICONS[u.id] = u.icon;
-}
+import { getGameIconName, iconHtml } from './components/icons';
 
 export interface HudController {
   callbacks: EngineCallbacks;
@@ -105,7 +100,7 @@ export function createHudController(
   const touchControls = $('touch-controls');
 
   if (isTouchDevice) {
-    dashAlert.textContent = '💨 Bị bao vây! Bấm nút DASH để chạy nhanh';
+    dashAlert.innerHTML = `${iconHtml('dash', 15)} Bị bao vây! Bấm nút DASH để chạy nhanh`;
   }
 
   const spawnFloat = createFloatPool(floatLayer);
@@ -126,6 +121,9 @@ export function createHudController(
   let lastTimerText = '';
   let lastKillsText = '';
   let lastBossMetaKey = '';
+  let lastAirdropStatus = '';
+  let lastPickupGunId = '';
+  let lastRecordKey = '';
   let scPopFlip = false;
   let minimapTick = -1;
   let mapOpen = false;
@@ -156,7 +154,7 @@ export function createHudController(
   };
 
   const updateMuteIcon = (muted: boolean) => {
-    btnMute.textContent = muted ? '🔇' : '🔊';
+    btnMute.innerHTML = iconHtml(muted ? 'sound-off' : 'sound-on', 16);
     btnMute.classList.toggle('off', muted);
   };
 
@@ -270,14 +268,16 @@ export function createHudController(
 
       if (data.airdrop) {
         airdropPill.classList.remove('hidden');
+        if (data.airdrop.status !== lastAirdropStatus) {
+          lastAirdropStatus = data.airdrop.status;
+          const ico = data.airdrop.status === 'plane' ? 'plane' : data.airdrop.status === 'falling' ? 'airdrop' : 'crate';
+          airdropIcon.innerHTML = iconHtml(ico, 15);
+        }
         if (data.airdrop.status === 'plane') {
-          airdropIcon.textContent = '✈️';
           airdropText.textContent = `Máy bay · ${data.airdrop.dist}m`;
         } else if (data.airdrop.status === 'falling') {
-          airdropIcon.textContent = '🪂';
           airdropText.textContent = `Đang rơi · ${data.airdrop.dist}m`;
         } else {
-          airdropIcon.textContent = '📦';
           airdropText.textContent = `Thính · ${data.airdrop.dist}m`;
         }
         airdropArrow.style.transform = `rotate(${data.airdrop.angle.toFixed(2)}rad)`;
@@ -296,7 +296,10 @@ export function createHudController(
       if (data.nearbyGun && isPlaying) {
         pickupPrompt.classList.remove('hidden');
         pickupPrompt.style.setProperty('--pickup-color', data.nearbyGun.rarityCss);
-        pickupIcon.textContent = data.nearbyGun.icon;
+        if (data.nearbyGun.id !== lastPickupGunId) {
+          lastPickupGunId = data.nearbyGun.id;
+          pickupIcon.innerHTML = iconHtml(getGameIconName(data.nearbyGun.id), 22);
+        }
         pickupName.textContent = `${data.nearbyGun.name} (${data.nearbyGun.rarityName})`;
         pickupSub.textContent = `Đổi súng · ${data.nearbyGun.desc}`;
       } else {
@@ -315,7 +318,7 @@ export function createHudController(
         const totalPellets = Math.min(10, gunDef.pellets + s.extraPellets);
         const plusTag = g.plus > 0 ? ` +${g.plus}` : '';
         gunSlot.style.setProperty('--slot-color', gunRar.css);
-        gunIcon.textContent = gunDef.icon;
+        gunIcon.innerHTML = iconHtml(getGameIconName(g.id), 24);
         gunName.textContent = `${gunDef.name}${plusTag} · ${s.gunDmg}`;
         gunTier.textContent =
           totalPellets > 1 ? `${gunRar.name} · ${totalPellets} tia` : `${gunRar.name} · ${gunRar.badge}`;
@@ -357,8 +360,8 @@ export function createHudController(
           slot.className = 'gear-slot' + (sv.active ? ' equipped' : '');
           const accentColor = tier >= 0 ? RARITIES[tier].css : sv.active ? '#f59e0b' : '#cbd5e1';
           slot.style.setProperty('--slot-color', accentColor);
-          slot.innerHTML = `<span class="gs-top">${def.icon}${tier >= 0 ? `<em>${tier >= 4 ? 'THẦN' : tier === 3 ? 'MAX' : `L${tier + 1}`}</em>` : ''}</span><small>${sv.val}</small>`;
-          slot.dataset.tipTitle = `${def.icon} ${def.name}`;
+          slot.innerHTML = `<span class="gs-top">${iconHtml(getGameIconName(id), 15)}${tier >= 0 ? `<em>${tier >= 4 ? 'THẦN' : tier === 3 ? 'MAX' : `L${tier + 1}`}</em>` : ''}</span><small>${sv.val}</small>`;
+          slot.dataset.tipTitle = def.name;
           slot.dataset.tip = sv.tip;
           slot.dataset.tipAccent = accentColor;
           slot.dataset.tipPos = 'top';
@@ -392,18 +395,18 @@ export function createHudController(
           if (lv <= 0) continue;
           const chip = document.createElement('span');
           chip.className = 'weapon-chip';
-          if (id === 'orbit') chip.textContent = `💠 ${WEAPON_ORB_COUNTS[Math.min(lv - 1, 5)]} viên`;
-          else if (id === 'lightning') chip.textContent = `⚡ ${WEAPON_BOLT_COUNTS[Math.min(lv - 1, 5)]} tia`;
-          else if (id === 'bow') chip.textContent = `🔫 Lv.${lv}`;
-          else if (id === 'nova') chip.textContent = `☀️ Lv.${lv}`;
-          else chip.textContent = `${WEAPON_ICONS[id] || '✨'} ${lv}`;
+          if (id === 'orbit') chip.innerHTML = `${iconHtml('orbit', 13)} ${WEAPON_ORB_COUNTS[Math.min(lv - 1, 5)]} viên`;
+          else if (id === 'lightning') chip.innerHTML = `${iconHtml('bolt', 13)} ${WEAPON_BOLT_COUNTS[Math.min(lv - 1, 5)]} tia`;
+          else if (id === 'bow') chip.innerHTML = `${iconHtml(getGameIconName(g.id), 14)} Lv.${lv}`;
+          else if (id === 'nova') chip.innerHTML = `${iconHtml('nova', 13)} Lv.${lv}`;
+          else chip.innerHTML = `${iconHtml(getGameIconName(id), 13)} ${lv}`;
           weaponRow.appendChild(chip);
         }
         if (s.lifestealPct > 0) {
           const lsChip = document.createElement('span');
           lsChip.className = 'weapon-chip ls';
-          lsChip.textContent = `🩸 ${s.lifestealPct}%`;
-          lsChip.dataset.tipTitle = '🩸 Huyết Ấn Hút Máu';
+          lsChip.innerHTML = `${iconHtml('lifesteal', 13)} ${s.lifestealPct}%`;
+          lsChip.dataset.tipTitle = 'Huyết Ấn Hút Máu';
           lsChip.dataset.tip = `Hút ${s.lifestealPct}% sát thương thực gây ra (tối đa 11 HP/giây, tạm dừng 0.48s sau khi dính đòn).`;
           lsChip.dataset.tipAccent = '#f43f5e';
           lsChip.dataset.tipPos = 'bottom';
@@ -412,8 +415,12 @@ export function createHudController(
       }
 
       if (data.bestTime > 0 || data.bestKills > 0) {
-        menuRecord.classList.remove('hidden');
-        menuRecord.textContent = `🏆 Kỷ lục: ${formatTime(data.bestTime)} · ${data.bestKills} tiêu diệt`;
+        const recKey = `${Math.floor(data.bestTime)}|${data.bestKills}`;
+        if (recKey !== lastRecordKey) {
+          lastRecordKey = recKey;
+          menuRecord.classList.remove('hidden');
+          menuRecord.innerHTML = `${iconHtml('crown', 14)} Kỷ lục: ${formatTime(data.bestTime)} · ${data.bestKills} tiêu diệt`;
+        }
       }
     },
 
@@ -456,9 +463,10 @@ export function createHudController(
             : c.currentLevel === 0
               ? 'MỚI · Lv.1'
               : `Lv.${c.currentLevel} → Lv.${c.nextLevel}`);
+        const cardIcoKey = c.itemId || c.id;
         btn.innerHTML = `
           <div class="card-top">
-            <span class="card-icon">${c.icon}</span>
+            <span class="card-icon">${iconHtml(getGameIconName(cardIcoKey), 26, 'card-svg-ico')}</span>
             <span class="card-tag">${c.tag}</span>
           </div>
           <div class="card-title">${c.name}</div>

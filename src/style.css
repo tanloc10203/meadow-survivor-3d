@@ -190,6 +190,9 @@ body {
 .stat-bar-label {
   position: relative;
   z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   font-size: 12px;
   font-weight: 700;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
@@ -289,6 +292,9 @@ body {
 }
 
 .kills-val {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   font-size: 14px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -461,6 +467,9 @@ body {
   color: var(--text);
   font-size: 13px;
   font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
   transition: transform 0.1s ease, background 0.12s ease;
 }
@@ -725,7 +734,9 @@ body {
 }
 
 .record-chip {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   padding: 5px 12px;
   border-radius: 999px;
   background: rgba(251, 191, 36, 0.16);
@@ -843,6 +854,10 @@ body {
   font-weight: 700;
   background: transparent;
   color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
   cursor: pointer;
   transition: background 0.12s ease, color 0.12s ease;
 }
@@ -862,6 +877,10 @@ body {
   font-size: 16px;
   font-weight: 900;
   letter-spacing: 0.02em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
   cursor: pointer;
   transition: transform 0.1s ease, background 0.12s ease, box-shadow 0.1s ease;
 }
@@ -1422,7 +1441,16 @@ kbd {
 }
 
 .card-icon {
-  font-size: 28px;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: #0f172a;
+  border: 1.5px solid var(--card-accent, #f59e0b);
+  color: #f8fafc;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.24);
   line-height: 1;
 }
 
@@ -2698,6 +2726,91 @@ kbd {
   font-weight: 900;
   pointer-events: auto;
   touch-action: none;
+}
+
+/* Bespoke Meadowfall Tactical SVG Icon Pack utilities */
+.g-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  line-height: 1;
+  vertical-align: middle;
+}
+
+.g-ico svg {
+  display: block;
+}
+
+.title-ico {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.label-ico {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.row-ico {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 7px;
+}
+
+.low-hp-alert,
+.dash-alert,
+.stun-alert,
+.ut-title,
+.ut-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.armory-foot .g-ico,
+.legend-note .g-ico,
+.g-tip .g-ico {
+  vertical-align: -3px;
+  margin-right: 4px;
+}
+
+.ut-title {
+  justify-content: flex-start;
+}
+
+.map-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.leg-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+}
+
+.leg-dot.self {
+  background: #ffffff;
+  border: 1.5px solid #0f172a;
+}
+
+.leg-dot.rare {
+  background: linear-gradient(135deg, #38bdf8, #a855f7, #fbbf24);
+}
+
+.gun-slot-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 26px;
+  color: #f8fafc;
 }
 
 @media (max-width: 720px) {

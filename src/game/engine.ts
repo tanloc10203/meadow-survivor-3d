@@ -4023,6 +4023,7 @@ export class GameEngine {
         const g = GUNS[it.itemId];
         const rar = RARITIES[it.tier];
         nearbyGun = {
+          id: g.id,
           name: g.name,
           label: g.label,
           icon: g.icon,

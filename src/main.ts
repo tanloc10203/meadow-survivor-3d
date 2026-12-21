@@ -10,6 +10,7 @@ import { createSettingsModal } from './ui/settingsModal';
 import { createUpdateService } from './ui/updateService';
 import { initOnlineCounter, initVisitCounter } from './ui/visitCounter';
 import { initTooltips } from './ui/components/tooltip';
+import { hydrateStaticIcons, iconHtml } from './ui/components/icons';
 import { bindTouchControls } from './ui/touchInput';
 
 const QUALITY_ORDER: QualityId[] = ['turbo', 'low', 'medium', 'high'];
@@ -40,7 +41,8 @@ $('version-tag').textContent = APP_VERSION;
 $('menu-eyebrow').textContent = `THREE.JS · INSTANCED 3D · ${APP_VERSION}`;
 $('pause-version').textContent = `Meadowfall ${APP_VERSION}`;
 
-// Public website visit counter, realtime online presence & custom game UI tooltips
+// Hydrate bespoke Meadowfall Tactical SVG icon pack, custom tooltips & public visit/online badges
+hydrateStaticIcons();
 initTooltips();
 initVisitCounter();
 initOnlineCounter();
@@ -78,7 +80,7 @@ const hud = createHudController(
       const saved = engine?.getSavedSessionMeta();
       if (saved) {
         btnContinue.classList.remove('hidden');
-        btnContinue.textContent = `▶️ Tiếp tục (Lv.${saved.level} · ${formatTime(saved.elapsed)})`;
+        btnContinue.innerHTML = `${iconHtml('play', 16)} Tiếp tục (Lv.${saved.level} · ${formatTime(saved.elapsed)})`;
       }
     }
     syncModalVisibility();
@@ -135,7 +137,7 @@ if (initialSaved) {
     );
   } else {
     btnContinue.classList.remove('hidden');
-    btnContinue.textContent = `▶️ Tiếp tục (Lv.${initialSaved.level} · ${formatTime(initialSaved.elapsed)})`;
+    btnContinue.innerHTML = `${iconHtml('play', 16)} Tiếp tục (Lv.${initialSaved.level} · ${formatTime(initialSaved.elapsed)})`;
   }
 }
 

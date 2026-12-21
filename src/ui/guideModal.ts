@@ -1,6 +1,7 @@
 import { RARITIES } from '../game/lootConfig';
 import type { GameEngine } from '../game/engine';
 import { $, createModalController, guideItemCardHtml } from './components/dom';
+import { iconHtml } from './components/icons';
 
 const GUIDE_TAB_NAMES = ['01 · Cơ bản', '02 · Vật phẩm', '03 · Thính & Bậc', '04 · Quái & Boss'];
 
@@ -84,9 +85,9 @@ export function createGuideModal(engine: GameEngine, onVisibilityChange: (open: 
           <div class="g-rarity-grid">${rarCards}</div>
         </div>
         <div class="g-tips">
-          <div class="g-tip">🧭 <strong>Mũi tên đỏ trên cùng</strong> luôn chỉ hướng và khoảng cách (m) tới Thùng Thính gần nhất.</div>
-          <div class="g-tip">🔴 <strong>Thần Thoại (đỏ)</strong> xuất hiện từ Boss Bậc II+, Thùng Thính, Siêu Boss Ω và Màn Huyền Thoại.</div>
-          <div class="g-tip">💾 <strong>Tự lưu ván chơi</strong>: đóng tab hoặc bấm cập nhật bản mới đều giữ nguyên toàn bộ đồ &amp; thẻ đang chọn.</div>
+          <div class="g-tip">${iconHtml('compass', 15)} <strong>Mũi tên đỏ trên cùng</strong> luôn chỉ hướng và khoảng cách (m) tới Thùng Thính gần nhất.</div>
+          <div class="g-tip">${iconHtml('crown', 15)} <strong>Thần Thoại (đỏ)</strong> xuất hiện từ Boss Bậc II+, Thùng Thính, Siêu Boss Ω và Màn Huyền Thoại.</div>
+          <div class="g-tip">${iconHtml('save', 15)} <strong>Tự lưu ván chơi</strong>: đóng tab hoặc bấm cập nhật bản mới đều giữ nguyên toàn bộ đồ &amp; thẻ đang chọn.</div>
         </div>
       `;
     } else {
@@ -98,9 +99,9 @@ export function createGuideModal(engine: GameEngine, onVisibilityChange: (open: 
           ${guideItemCardHtml(pv.bosses[5], 'rgba(255,0,85,0.42)', '6 Bậc Boss (I → Ω) & Màn Huyền Thoại', 'Mỗi Boss có bộ chiêu thức & vòng báo màu riêng (Dịch chuyển, Choáng, Thiên thạch...). Phút 06:00 xuất hiện Siêu Boss Ω và 07:30 hồi sinh cả 5 Boss Huyền Thoại!')}
         </div>
         <div class="g-tips">
-          <div class="g-tip">💣 <strong>Boss Thả Bom Đáp Đất:</strong> Khi thấy vòng báo đỏ lớn trên đất, hãy chạy khỏi Vùng Bay hoặc bấm <strong>Space (Dash)</strong> để né nổ &amp; không bị thổi bay!</div>
-          <div class="g-tip">🩸 <strong>Huyết Ấn Hút Máu:</strong> Lên cấp chọn thẻ Hút Máu (0.6% → 3%, có trần hồi/giây) giúp trụ giao tranh nhưng vẫn cần né chiêu Boss.</div>
-          <div class="g-tip">❤️ <strong>Máu báo động:</strong> Khi máu ≤ 30%, viền đỏ nhấp nháy &amp; nghe nhịp tim — nhìn minimap tìm chấm trắng-đỏ (Medkit) ngay!</div>
+          <div class="g-tip">${iconHtml('boss', 15)} <strong>Boss Thả Bom Đáp Đất:</strong> Khi thấy vòng báo đỏ lớn trên đất, hãy chạy khỏi Vùng Bay hoặc bấm <strong>Space (Dash)</strong> để né nổ &amp; không bị thổi bay!</div>
+          <div class="g-tip">${iconHtml('lifesteal', 15)} <strong>Huyết Ấn Hút Máu:</strong> Lên cấp chọn thẻ Hút Máu (0.6% → 3%, có trần hồi/giây) giúp trụ giao tranh nhưng vẫn cần né chiêu Boss.</div>
+          <div class="g-tip">${iconHtml('heart', 15)} <strong>Máu báo động:</strong> Khi máu ≤ 30%, viền đỏ nhấp nháy &amp; nghe nhịp tim — nhìn minimap tìm chấm trắng-đỏ (Medkit) ngay!</div>
         </div>
       `;
     }

@@ -6,10 +6,20 @@ import type { ChangelogEntry } from '../types/game';
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.33',
+    date: '21/12/2026',
+    title: 'Bộ Icon Tactical SVG Thiết Kế Riêng cho Meadowfall (39 icon vector sắc nét 100%)',
+    latest: true,
+    items: [
+      { type: 'new', text: 'Thiết kế riêng bộ 39 icon SVG duotone phong cách chiến thuật (Meadowfall Tactical Icon Pack) thay thế toàn bộ emoji hệ điều hành trên Menu, HUD, Thanh trang bị PUBG, Thẻ nâng cấp, Thùng Thính, Tạm dừng & Cài đặt.' },
+      { type: 'new', text: 'Bổ sung 4 hình dáng súng riêng biệt (Súng trường AR, SMG, Shotgun S12K, Trung liên đĩa DP-28) và 5 biểu tượng phụ kiện chuyên dụng (Nòng, Băng đạn, Ống ngắm, Đạn xuyên, Áo giáp) hiển thị sắc nét mọi độ phân giải trên cả PC & Mobile.' },
+      { type: 'new', text: 'Nâng cấp biểu tượng trên thẻ Lên cấp & Mở Thính vào khung huy hiệu tối viền phát sáng theo màu hiếm, 0 HTTP request thêm và giữ nguyên 60–120 FPS.' },
+    ],
+  },
+  {
     version: '1.0.32',
     date: '21/12/2026',
-    title: 'Thêm mục ⚙️ Cài đặt (Settings) trong Tạm dừng — chỉnh Đồ họa, Độ khó & Âm thanh ngay trong trận',
-    latest: true,
+    title: 'Thêm mục Cài đặt (Settings) trong Tạm dừng — chỉnh Đồ họa, Độ khó & Âm thanh ngay trong trận',
     items: [
       { type: 'new', text: 'Làm gọn hộp Tạm dừng và bổ sung mục ⚙️ Cài đặt chuyên biệt: đổi trực tiếp Độ khó (Thường / Khó / Ác Mộng 💀), Đồ họa (⚡ 120 FPS / Siêu nhẹ / Cân bằng / Đẹp), bật/tắt Âm thanh SFX, Giọng đếm ngược Đột Kích, thanh FPS/GPU và Rung màn hình.' },
       { type: 'new', text: 'Thêm nút 🏠 Menu trong Tạm dừng để quay về màn hình chính (tự động lưu ván chơi hiện tại để Tiếp tục bất cứ lúc nào).' },
