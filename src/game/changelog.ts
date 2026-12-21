@@ -6,10 +6,18 @@ import type { ChangelogEntry } from '../types/game';
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.46',
+    date: '21/12/2026',
+    title: 'Tối giản bảng Menu chính (bỏ mô tả, 3 thẻ lặp & dãy phím thừa)',
+    latest: true,
+    items: [
+      { type: 'fix', text: 'Loại bỏ dòng mô tả dài, 3 thẻ lặp (Kỷ lục / Online / Truy cập — đã có sẵn ở góc dưới trái) và dãy phím tắt thừa ở cuối Menu chính (đã có nút Hướng dẫn), giúp màn hình bắt đầu gọn gàng và tập trung hơn.' },
+    ],
+  },
+  {
     version: '1.0.45',
     date: '21/12/2026',
     title: 'HUD chuẩn Liên Minh Huyền Thoại (Minimap góc dưới phải), tùy chỉnh vị trí trong Cài đặt & tối ưu màn nhỏ',
-    latest: true,
     items: [
       { type: 'new', text: 'Đưa Minimap về góc Dưới Phải chuẩn LMHT mặc định và thêm tùy chọn Vị trí Minimap (Dưới phải / Trên phải / Trên trái / Trên giữa / Ẩn), Cỡ Minimap (Nhỏ / Vừa / Lớn) và Vị trí Thông báo ngay trong Cài đặt (kèm nút ⚙ mở nhanh trên HUD).' },
       { type: 'fix', text: 'Xóa sạch tình trạng chữ/thông báo & Minimap đè lên nhân vật giữa màn hình: gộp đồng hồ + chỉ hướng Thính cùng 1 hàng trên đỉnh, đưa cảnh báo Máu thấp về góc trái dưới thanh HP, đẩy thông báo sự kiện về góc phải và đẩy cảnh báo Choáng/Dash/Đếm ngược ra ngoài vùng trung tâm.' },

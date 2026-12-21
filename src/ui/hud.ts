@@ -469,7 +469,7 @@ export function createHudController(
         }
       }
 
-      if (data.bestTime > 0 || data.bestKills > 0) {
+      if (menuRecord && (data.bestTime > 0 || data.bestKills > 0)) {
         const recKey = `${Math.floor(data.bestTime)}|${data.bestKills}`;
         if (recKey !== lastRecordKey) {
           lastRecordKey = recKey;

@@ -648,7 +648,8 @@ body[data-minimap-pos='top-center'][data-banner-pos='top-center'] .banner {
 }
 
 .menu-panel {
-  width: min(440px, 100%);
+  width: min(410px, 100%);
+  padding: 24px 24px 22px;
 }
 
 .compact-panel {
