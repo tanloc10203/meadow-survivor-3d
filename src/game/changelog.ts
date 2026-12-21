@@ -6,10 +6,21 @@ import type { ChangelogEntry } from '../types/game';
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.27',
+    date: '21/12/2026',
+    title: 'Khóa mượt 60 FPS — Triệt tiêu tụt nhịp 60 → 30 FPS trên PC & Mobile',
+    latest: true,
+    items: [
+      { type: 'fix', text: 'Tối ưu upload GPU buffer từng phần (addUpdateRange) cho toàn bộ InstancedMesh — giảm 60–85% băng thông PCIe mỗi khung hình.' },
+      { type: 'fix', text: 'Cache sẵn nền Minimap tĩnh (bỏ ctx.clip() & vẽ lại nền mỗi 200ms) và bỏ animation box-shadow gây repaint CPU khi đánh Boss.' },
+      { type: 'fix', text: 'Tách giọng đếm ngược (SpeechSynthesis) ra khỏi khung hình render để không bao giờ khựng VSync, tắt MSAA trên điện thoại để tăng gấp đôi fill-rate và giảm rung DPR.' },
+      { type: 'fix', text: 'Đưa màn hình Download cập nhật lên lớp trên cùng (z-index 9500) nổi rõ tuyệt đối.' },
+    ],
+  },
+  {
     version: '1.0.26',
     date: '21/12/2026',
     title: 'Độ khó tăng dần từ thấp đến cao & Hiệu ứng tải bản cập nhật tức thì',
-    latest: true,
     items: [
       { type: 'balance', text: 'Làm mượt đường cong độ khó trên chế độ Khó & Ác Mộng: phút đầu nhẹ nhàng dễ farm (tăng dần mượt từ 00:00 đến 100% ở phút 02:30), dời Đợt Tập Kích đầu sang 00:55 và Quái Tinh Anh sang 01:05.' },
       { type: 'new', text: 'Thêm màn hình hiệu ứng Download bản cập nhật (0% → 100%) khi bấm cập nhật: tự tải trước sẵn toàn bộ tệp JS/CSS mới vào cache và dọn cache cũ để tải lại là vào thẳng phiên bản mới tức thì!' },

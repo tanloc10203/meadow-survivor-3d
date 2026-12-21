@@ -60,18 +60,22 @@ export class SoundEngine {
 
   private _speak(text: string, pitch = 0.72, rate = 1.12): void {
     if (this.muted || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-    try {
-      window.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(text);
-      if (this.announcerVoice) u.voice = this.announcerVoice;
-      u.lang = this.announcerVoice?.lang || 'en-US';
-      u.pitch = pitch;
-      u.rate = rate;
-      u.volume = 0.95;
-      window.speechSynthesis.speak(u);
-    } catch {
-      // Non-blocking fallback when speech synthesis is unavailable
-    }
+    // Defer outside requestAnimationFrame so Windows Chrome TTS never causes a 60->30 FPS VSync hitch!
+    window.setTimeout(() => {
+      if (this.muted) return;
+      try {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        if (this.announcerVoice) u.voice = this.announcerVoice;
+        u.lang = this.announcerVoice?.lang || 'en-US';
+        u.pitch = pitch;
+        u.rate = rate;
+        u.volume = 0.95;
+        window.speechSynthesis.speak(u);
+      } catch {
+        // Non-blocking fallback when speech synthesis is unavailable
+      }
+    }, 0);
   }
 
   unlock(fromGesture = false): void {

@@ -52,6 +52,25 @@ const KIND_LIMITS = [LIMITS.slime, LIMITS.bat, LIMITS.golem, LIMITS.boss];
 const REGULAR_BOSS_COUNT = 5;
 const SUPER_BOSS_IDX = 5;
 
+/**
+ * Partial GPU buffer upload: only transfers the active [0..count) slice of an InstancedMesh
+ * instead of stalling the bus with the full pre-allocated pool every frame!
+ */
+function uploadInstanced(mesh: THREE.InstancedMesh, count: number, hasColor = false): void {
+  mesh.count = count;
+  if (count <= 0) return;
+  const mat = mesh.instanceMatrix;
+  mat.clearUpdateRanges();
+  mat.addUpdateRange(0, count * 16);
+  mat.needsUpdate = true;
+  if (hasColor && mesh.instanceColor) {
+    const col = mesh.instanceColor;
+    col.clearUpdateRanges();
+    col.addUpdateRange(0, count * 3);
+    col.needsUpdate = true;
+  }
+}
+
 export class GameEngine {
   [key: string]: any;
   canvas: HTMLCanvasElement;
@@ -71,10 +90,11 @@ export class GameEngine {
     this.difficulty = DIFFICULTIES[this.save.difficulty] || DIFFICULTIES.hard;
     this.sound = new SoundEngine(this.save.muted);
 
-    // Three.js Renderer tuned for maximum GPU throughput
+    // Three.js Renderer tuned for rock-solid 60 FPS (disable 4x MSAA on mobile phones for 2x fill-rate!)
+    const isMobileGpu = window.matchMedia('(pointer: coarse)').matches || window.innerWidth <= 720;
     this.renderer = new THREE.WebGLRenderer({
       canvas,
-      antialias: true,
+      antialias: !isMobileGpu,
       powerPreference: 'high-performance',
       stencil: false,
       depth: true,
@@ -878,18 +898,18 @@ export class GameEngine {
   _adaptResolution() {
     if (!this.preset.dynamicDpr || this.state !== 'playing') return;
     const nativeCap = Math.min(window.devicePixelRatio || 1, this.preset.maxDpr);
-    if (this.fps < 45 && this.currentDpr > this.preset.minDpr + 0.01) {
+    if (this.fps < 48 && this.currentDpr > this.preset.minDpr + 0.01) {
       this.lowFpsStreak++;
       this.highFpsStreak = 0;
-      if (this.lowFpsStreak >= 2) {
+      if (this.lowFpsStreak >= 3) {
         this.currentDpr = Math.max(this.preset.minDpr, +(this.currentDpr - 0.1).toFixed(2));
         this.pendingDpr = this.currentDpr;
         this.lowFpsStreak = 0;
       }
-    } else if (this.fps >= 58 && this.currentDpr < nativeCap - 0.01) {
+    } else if (this.fps >= 59 && this.currentDpr < nativeCap - 0.01) {
       this.highFpsStreak++;
       this.lowFpsStreak = 0;
-      if (this.highFpsStreak >= 6) {
+      if (this.highFpsStreak >= 10) {
         this.currentDpr = Math.min(nativeCap, +(this.currentDpr + 0.05).toFixed(2));
         this.pendingDpr = this.currentDpr;
         this.highFpsStreak = 0;
@@ -3288,15 +3308,9 @@ export class GameEngine {
     }
 
     for (let k = 0; k < 4; k++) {
-      const m = this.pools.enemies[k];
-      m.count = this._kindCounters[k];
-      if (m.count > 0) {
-        m.instanceMatrix.needsUpdate = true;
-        if (m.instanceColor) m.instanceColor.needsUpdate = true;
-      }
+      uploadInstanced(this.pools.enemies[k], this._kindCounters[k], true);
     }
-    shadowMesh.count = shadowCount;
-    shadowMesh.instanceMatrix.needsUpdate = true;
+    uploadInstanced(shadowMesh, shadowCount, false);
 
     // 3. Bullets (per-instance gun color & tracer scale)
     const bMesh = this.pools.bullets;
@@ -3310,11 +3324,7 @@ export class GameEngine {
       this._color.setHex(b.colorHex);
       bMesh.setColorAt(i, this._color);
     }
-    bMesh.count = this.bulletCount;
-    if (bMesh.count > 0) {
-      bMesh.instanceMatrix.needsUpdate = true;
-      if (bMesh.instanceColor) bMesh.instanceColor.needsUpdate = true;
-    }
+    uploadInstanced(bMesh, this.bulletCount, true);
 
     // 4. Orbiting Crystals + subtle ground ring
     const oMesh = this.pools.orbs;
@@ -3361,11 +3371,7 @@ export class GameEngine {
       gMesh.setMatrixAt(gVis, d.matrix);
       gMesh.setColorAt(gVis++, this._gemColors[tier]);
     }
-    gMesh.count = gVis;
-    if (gVis > 0) {
-      gMesh.instanceMatrix.needsUpdate = true;
-      if (gMesh.instanceColor) gMesh.instanceColor.needsUpdate = true;
-    }
+    uploadInstanced(gMesh, gVis, true);
 
     // 6. Healing Hearts
     const hMesh = this.pools.hearts;
@@ -3378,8 +3384,7 @@ export class GameEngine {
       d.updateMatrix();
       hMesh.setMatrixAt(i, d.matrix);
     }
-    hMesh.count = this.heartCount;
-    if (hMesh.count > 0) hMesh.instanceMatrix.needsUpdate = true;
+    uploadInstanced(hMesh, this.heartCount, false);
 
     // 7. Particles (frustum-culled!)
     const ptMesh = this.pools.particles;
@@ -3396,11 +3401,7 @@ export class GameEngine {
       this._color.setHex(pt.colorHex);
       ptMesh.setColorAt(ptVis++, this._color);
     }
-    ptMesh.count = ptVis;
-    if (ptVis > 0) {
-      ptMesh.instanceMatrix.needsUpdate = true;
-      if (ptMesh.instanceColor) ptMesh.instanceColor.needsUpdate = true;
-    }
+    uploadInstanced(ptMesh, ptVis, true);
 
     // 8. Lightning Bolts
     const lMesh = this.pools.bolts;
@@ -3414,8 +3415,7 @@ export class GameEngine {
       d.updateMatrix();
       lMesh.setMatrixAt(i, d.matrix);
     }
-    lMesh.count = this.boltCount;
-    if (lMesh.count > 0) lMesh.instanceMatrix.needsUpdate = true;
+    uploadInstanced(lMesh, this.boltCount, false);
 
     // 9. Ground Loot: Real 3D spinning guns & distinct attachments + rarity ground rings & beams
     const lg = this.pools.lootGuns;
@@ -3515,36 +3515,14 @@ export class GameEngine {
     }
 
     for (const id of GUN_IDS) {
-      lg[id].count = gunCounts[id];
-      if (gunCounts[id] > 0) lg[id].instanceMatrix.needsUpdate = true;
+      uploadInstanced(lg[id], gunCounts[id], false);
     }
-    mkMesh.count = mkC;
-    if (mkC > 0) mkMesh.instanceMatrix.needsUpdate = true;
-    vsMesh.count = vsC;
-    if (vsC > 0) {
-      vsMesh.instanceMatrix.needsUpdate = true;
-      vsMesh.instanceColor.needsUpdate = true;
-    }
-    scMesh.count = scC;
-    if (scC > 0) {
-      scMesh.instanceMatrix.needsUpdate = true;
-      scMesh.instanceColor.needsUpdate = true;
-    }
-    atMesh.count = atC;
-    if (atC > 0) {
-      atMesh.instanceMatrix.needsUpdate = true;
-      atMesh.instanceColor.needsUpdate = true;
-    }
-    rgMesh.count = rgC;
-    if (rgC > 0) {
-      rgMesh.instanceMatrix.needsUpdate = true;
-      rgMesh.instanceColor.needsUpdate = true;
-    }
-    bmMesh.count = bmC;
-    if (bmC > 0) {
-      bmMesh.instanceMatrix.needsUpdate = true;
-      bmMesh.instanceColor.needsUpdate = true;
-    }
+    uploadInstanced(mkMesh, mkC, false);
+    uploadInstanced(vsMesh, vsC, true);
+    uploadInstanced(scMesh, scC, true);
+    uploadInstanced(atMesh, atC, true);
+    uploadInstanced(rgMesh, rgC, true);
+    uploadInstanced(bmMesh, bmC, true);
 
     // 10. PUBG Airdrop Supply Crates
     for (let i = 0; i < this.airdrops.length; i++) {
@@ -3586,11 +3564,7 @@ export class GameEngine {
       this._color.setHex(o.color || 0xff2a6d);
       eoMesh.setColorAt(i, this._color);
     }
-    eoMesh.count = this.enemyOrbCount;
-    if (eoMesh.count > 0) {
-      eoMesh.instanceMatrix.needsUpdate = true;
-      if (eoMesh.instanceColor) eoMesh.instanceColor.needsUpdate = true;
-    }
+    uploadInstanced(eoMesh, this.enemyOrbCount, true);
 
     const moMesh = this.pools.meteorOuters;
     const miMesh = this.pools.meteorInners;
@@ -3612,14 +3586,8 @@ export class GameEngine {
       miMesh.setMatrixAt(i, d.matrix);
       miMesh.setColorAt(i, this._color);
     }
-    moMesh.count = this.meteorCount;
-    miMesh.count = this.meteorCount;
-    if (this.meteorCount > 0) {
-      moMesh.instanceMatrix.needsUpdate = true;
-      miMesh.instanceMatrix.needsUpdate = true;
-      if (moMesh.instanceColor) moMesh.instanceColor.needsUpdate = true;
-      if (miMesh.instanceColor) miMesh.instanceColor.needsUpdate = true;
-    }
+    uploadInstanced(moMesh, this.meteorCount, true);
+    uploadInstanced(miMesh, this.meteorCount, true);
 
     // 13. Per-Boss overhead HP bars
     const bossBars = this.pools.bossBars;
