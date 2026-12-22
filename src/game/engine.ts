@@ -1072,6 +1072,7 @@ export class GameEngine {
       const blink = (now * 0.001) % 3.2 < 0.1;
       ud.eyesGroup.scale.y = blink ? 0.12 : 1;
       this._syncPlayerShadowOnly();
+      this.world.updateWeather(dt, 0, 0);
     }
 
     // Apply any pending DPR change BEFORE rendering so the freshly cleared backbuffer is immediately drawn

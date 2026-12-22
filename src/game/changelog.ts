@@ -6,10 +6,19 @@ import type { ChangelogEntry } from '../types/game';
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.49',
+    date: '22/12/2026',
+    title: 'Thời Tiết Động & Thiên Nhiên Sống theo từng Bản Đồ (Bướm, Mưa Sấm, Tuyết, Tàn Lửa, Cát Bay)',
+    latest: true,
+    items: [
+      { type: 'new', text: 'Thêm hệ thống Thời tiết & Thiên nhiên động riêng cho cả 7 bản đồ (chỉ tốn đúng +1 draw call nhờ InstancedMesh): bướm & bồ công anh bay trên Thảo Nguyên, mưa chéo kèm chớp trời trên Biển Nông Bão Tố, tuyết rơi Băng Lôi, tàn lửa bay ngược Dung Nham, cát cuốn Sa Mạc và mảnh vỡ hư không trên Nhật Thực.' },
+      { type: 'fix', text: 'Tự động co giãn mật độ thời tiết theo mức đồ họa (120 FPS / Siêu nhẹ / Cân bằng / Đẹp) để giữ vững FPS mượt mà.' },
+    ],
+  },
+  {
     version: '1.0.48',
     date: '22/12/2026',
     title: 'Cân bằng Boss chuẩn Survivor-like, Thẻ Vượt Giới Hạn + Trang Bị khi lên cấp cao, Đa Boss cuối trận & làm rõ bản đồ Lửa',
-    latest: true,
     items: [
       { type: 'balance', text: 'Tăng máu Boss (1400 → 2200 nền & nhân bậc I→Ω) và cân đều DPS giữa 6 khẩu súng để Boss không còn bị bắn gục quá nhanh, mỗi trận đấu Boss kéo dài kịch tính 20–50 giây chuẩn Vampire Survivors / Brotato.' },
       { type: 'new', text: 'Không bao giờ hết thẻ ở cấp cao: khi nâng cấp cốt lõi đã gần/đã tối đa, bảng Lên cấp tự động bổ sung đủ 3 lựa chọn gồm Nâng bậc Phụ kiện chưa max, Cường hóa Súng đang cầm (+1) và 5 thẻ Đột Phá Vượt Giới Hạn cộng dồn vô hạn.' },

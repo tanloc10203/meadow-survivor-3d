@@ -527,6 +527,6 @@ export function updateBossSkills(engine: any, dt: number): void {
     }
   }
 
-  // Update active map biome transition (handled uniformly by world.updateBiome for all 7 Boss biomes!)
-  engine.world.updateBiome(dt);
+  // Update active map biome transition & dynamic weather around player (1 draw call!)
+  engine.world.updateBiome(dt, p.x, p.z);
 }

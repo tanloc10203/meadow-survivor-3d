@@ -493,6 +493,67 @@ export function buildWorld(scene, textures) {
     return terrainTexCache[kind]!;
   };
 
+  // Ambient Weather & Living Nature InstancedMesh (+1 draw call total for all 7 biomes!)
+  const MAX_WEATHER = 150;
+  let activeWeatherCount = 105;
+  const weatherGeo = new THREE.PlaneGeometry(0.32, 0.32);
+  const weatherMat = new THREE.MeshBasicMaterial({
+    color: 0xffffff,
+    side: THREE.DoubleSide,
+    transparent: true,
+    opacity: 0.86,
+    depthWrite: false,
+  });
+  const weatherMesh = new THREE.InstancedMesh(weatherGeo, weatherMat, MAX_WEATHER);
+  weatherMesh.frustumCulled = false;
+  weatherMesh.matrixAutoUpdate = false;
+  weatherMesh.renderOrder = 3;
+  const wx = new Float32Array(MAX_WEATHER);
+  const wy = new Float32Array(MAX_WEATHER);
+  const wz = new Float32Array(MAX_WEATHER);
+  const wPhase = new Float32Array(MAX_WEATHER);
+  const wSize = new Float32Array(MAX_WEATHER);
+  const wType = new Uint8Array(MAX_WEATHER);
+  const wCol = new THREE.Color();
+  const wBox = 44;
+  const wHalf = wBox * 0.5;
+  for (let i = 0; i < MAX_WEATHER; i++) {
+    wx[i] = (rand() - 0.5) * wBox;
+    wy[i] = 0.4 + rand() * 11.5;
+    wz[i] = (rand() - 0.5) * wBox;
+    wPhase[i] = rand() * Math.PI * 2;
+    wSize[i] = 0.65 + rand() * 0.85;
+    wType[i] = i % 6;
+  }
+  const recolorWeather = (id: BiomeId) => {
+    for (let i = 0; i < MAX_WEATHER; i++) {
+      const k = wType[i];
+      if (id === 'meadow') {
+        wCol.setHex(k === 0 ? 0xfef08a : k === 1 ? 0x7dd3fc : k === 2 ? 0x86efac : 0xf8fafc);
+      } else if (id === 'storm') {
+        wCol.setHex(k % 2 === 0 ? 0xbae6fd : 0xe0f2fe);
+      } else if (id === 'thunder') {
+        wCol.setHex(k % 3 === 0 ? 0x7dd3fc : 0xf0f9ff);
+      } else if (id === 'magma') {
+        wCol.setHex(k === 0 ? 0xfef08a : k <= 2 ? 0xfb923c : 0xff5a1f);
+      } else if (id === 'golden') {
+        wCol.setHex(k % 2 === 0 ? 0xfde68a : 0xf59e0b);
+      } else if (id === 'eclipse') {
+        wCol.setHex(k % 3 === 0 ? 0xf472b6 : k % 3 === 1 ? 0xc084fc : 0xfda4af);
+      } else {
+        wCol.setHex(k % 2 === 0 ? 0xfde047 : 0xd8b4fe);
+      }
+      weatherMesh.setColorAt(i, wCol);
+    }
+    if (weatherMesh.instanceColor) weatherMesh.instanceColor.needsUpdate = true;
+  };
+  recolorWeather('meadow');
+  weatherMesh.count = activeWeatherCount;
+  scene.add(weatherMesh);
+  let weatherClock = 0;
+  let stormFlashTimer = 3.5;
+  let stormFlashAlpha = 0;
+
   // Smooth real-time Biome & 3D Terrain Transformation controller (0 extra draw calls!)
   let currentBiomeId: BiomeId = 'meadow';
   let biomeProgress = 1;
@@ -534,6 +595,7 @@ export function buildWorld(scene, textures) {
     const b = BIOMES[id] || BIOMES.meadow;
     if (id === currentBiomeId && !instant) return;
     currentBiomeId = b.id;
+    recolorWeather(b.id);
 
     // 1. Swap ground surface texture to true biome terrain (Grass / Shallow Water / Glacier Ice / Magma Basalt / Desert Dunes / Void Runes)
     const nextMap = getBiomeGroundTex(b.id);
@@ -603,7 +665,116 @@ export function buildWorld(scene, textures) {
     }
   };
 
-  const updateBiome = (dt: number) => {
+  const updateWeather = (dt: number, px = 0, pz = 0) => {
+    weatherClock += dt;
+    const id = currentBiomeId;
+    const isRain = id === 'storm';
+    const isSnow = id === 'thunder';
+    const isMagma = id === 'magma';
+    const isDesert = id === 'golden';
+    const isVoid = id === 'eclipse' || id === 'legend';
+    const n = activeWeatherCount;
+
+    // Subtle distant lightning flash on Shallow Water Storm arena!
+    if (isRain) {
+      stormFlashTimer -= dt;
+      if (stormFlashTimer <= 0) {
+        stormFlashTimer = 4.5 + Math.random() * 6.5;
+        stormFlashAlpha = 1.0;
+      }
+      if (stormFlashAlpha > 0) {
+        stormFlashAlpha = Math.max(0, stormFlashAlpha - dt * 5.2);
+        hemi.intensity = targetHemiI + stormFlashAlpha * 0.85;
+      }
+    } else if (stormFlashAlpha > 0) {
+      stormFlashAlpha = 0;
+    }
+
+    for (let i = 0; i < n; i++) {
+      const ph = wPhase[i] + weatherClock;
+      const sz = wSize[i];
+      if (isRain) {
+        wx[i] -= 3.2 * dt;
+        wy[i] -= 21.5 * dt;
+        wz[i] += 2.0 * dt;
+        if (wy[i] < 0.15) wy[i] += 12.0;
+      } else if (isSnow) {
+        wx[i] += (Math.sin(ph * 1.4) * 1.4 - 1.1) * dt;
+        wy[i] -= (2.3 + sz * 0.8) * dt;
+        wz[i] += Math.cos(ph * 1.1) * 1.0 * dt;
+        if (wy[i] < 0.2) wy[i] += 11.5;
+      } else if (isMagma) {
+        wx[i] += Math.sin(ph * 2.1) * 1.35 * dt;
+        wy[i] += (1.9 + sz * 1.3) * dt;
+        wz[i] += Math.cos(ph * 1.7) * 1.1 * dt;
+        if (wy[i] > 11.5) wy[i] = 0.25 + (wy[i] % 1.2);
+      } else if (isDesert) {
+        wx[i] += (4.8 + sz * 1.8) * dt;
+        wy[i] += Math.sin(ph * 2.2) * 0.45 * dt;
+        wz[i] += 1.4 * dt;
+        if (wy[i] < 0.3) wy[i] = 0.3;
+        if (wy[i] > 7.5) wy[i] = 1.2;
+      } else if (isVoid) {
+        wx[i] += Math.sin(ph * 0.9) * 0.65 * dt;
+        wy[i] += (0.85 + sz * 0.45) * dt;
+        wz[i] += Math.cos(ph * 0.8) * 0.65 * dt;
+        if (wy[i] > 12.0) wy[i] = 0.4;
+      } else {
+        const isButterfly = wType[i] <= 1;
+        wx[i] += (isButterfly ? Math.sin(ph * 1.9) * 2.1 : 1.05 + Math.sin(ph * 1.1) * 0.6) * dt;
+        wz[i] += (isButterfly ? Math.cos(ph * 1.5) * 1.8 : 0.45 + Math.cos(ph * 0.9) * 0.5) * dt;
+        if (isButterfly) {
+          wy[i] = 0.95 + Math.abs(Math.sin(ph * 3.2)) * 1.65;
+        } else {
+          wy[i] -= 0.38 * dt;
+          if (wy[i] < 0.3) wy[i] += 9.5;
+        }
+      }
+
+      const dx = wx[i] - px;
+      const dz = wz[i] - pz;
+      if (dx > wHalf) wx[i] -= wBox;
+      else if (dx < -wHalf) wx[i] += wBox;
+      if (dz > wHalf) wz[i] -= wBox;
+      else if (dz < -wHalf) wz[i] += wBox;
+
+      dummy.position.set(wx[i], wy[i], wz[i]);
+      if (isRain) {
+        dummy.rotation.set(0.18, 0.35, -0.22);
+        dummy.scale.set(0.14 * sz, 2.7 * sz, 1);
+      } else if (isSnow) {
+        dummy.rotation.set(ph * 1.5, ph * 1.2, 0);
+        dummy.scale.set(0.55 * sz, 0.55 * sz, 1);
+      } else if (isMagma) {
+        const flicker = 0.65 + Math.sin(ph * 8.0) * 0.3;
+        dummy.rotation.set(ph * 2.0, ph * 2.4, 0);
+        dummy.scale.set(0.45 * sz * flicker, 0.65 * sz * flicker, 1);
+      } else if (isDesert) {
+        dummy.rotation.set(0.4, ph * 1.6, 0.3);
+        dummy.scale.set(0.95 * sz, 0.28 * sz, 1);
+      } else if (isVoid) {
+        dummy.rotation.set(ph * 0.9, ph * 1.3, ph * 0.7);
+        dummy.scale.set(0.55 * sz, 0.95 * sz, 1);
+      } else {
+        const isButterfly = wType[i] <= 1;
+        if (isButterfly) {
+          const flap = 0.3 + Math.abs(Math.sin(ph * 14.0)) * 0.85;
+          dummy.rotation.set(0.35, ph * 1.1, Math.sin(ph * 2.2) * 0.25);
+          dummy.scale.set(1.05 * sz * flap, 0.72 * sz, 1);
+        } else {
+          dummy.rotation.set(ph * 1.8, ph * 1.3, ph * 1.1);
+          dummy.scale.set(0.52 * sz, 0.52 * sz, 1);
+        }
+      }
+      dummy.updateMatrix();
+      weatherMesh.setMatrixAt(i, dummy.matrix);
+    }
+    weatherMesh.count = n;
+    weatherMesh.instanceMatrix.needsUpdate = true;
+  };
+
+  const updateBiome = (dt: number, px = 0, pz = 0) => {
+    updateWeather(dt, px, pz);
     // Continuously flow sunlit water caustics when fighting on the Shallow Water arena!
     if (BIOMES[currentBiomeId]?.isWater && groundMat.map) {
       groundMat.map.offset.x = (groundMat.map.offset.x + dt * 0.14) % 1;
@@ -651,10 +822,14 @@ export function buildWorld(scene, textures) {
     },
     setBiome,
     updateBiome,
+    updateWeather,
     setQuality(preset) {
       scene.fog.density = preset.fogDensity;
       grassMesh.count = Math.floor(maxGrass * preset.grassRatio);
       flowerMesh.count = Math.floor(maxFlowers * preset.grassRatio);
+      activeWeatherCount =
+        preset.id === 'high' ? MAX_WEATHER : preset.id === 'medium' ? 105 : preset.id === 'low' ? 56 : 48;
+      weatherMesh.count = activeWeatherCount;
     },
     dispose() {
       groundGeo.dispose();
@@ -687,6 +862,8 @@ export function buildWorld(scene, textures) {
       flowerMat.dispose();
       shadowGeo.dispose();
       shadowMat.dispose();
+      weatherGeo.dispose();
+      weatherMat.dispose();
     },
   };
 }
