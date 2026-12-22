@@ -1,4 +1,4 @@
-import { ATTACHMENTS, GUNS, RARITIES } from './lootConfig';
+import { ATTACHMENTS, getActiveGunEvolution, GUNS, RARITIES } from './lootConfig';
 import type { CombatSummary, PlayerState } from '../types/game';
 
 export const WEAPON_ORB_COUNTS = [2, 3, 4, 5, 6, 8] as const;
@@ -39,14 +39,16 @@ export function computeCombatSummary(p: PlayerState, level: number): CombatSumma
   const vestRed = p.gear.vest >= 0 ? ATTACHMENTS.vest.reduction?.[p.gear.vest] ?? 0 : 0;
   const levelCrit = Math.min(0.25, Math.floor((level - 1) / 2) * 0.01);
 
+  const evo = getActiveGunEvolution(p);
   const plusDmg = 1 + (p.gun.plus || 0) * 0.08;
   const plusRate = 1 + (p.gun.plus || 0) * 0.03;
-  const perkRate = p.stats.fireRateMult || 1;
-  const perkPellets = p.stats.extraPellets || 0;
-  const perkCrit = p.stats.critChanceBonus || 0;
-  const perkPierce = p.stats.extraPierce || 0;
-  const gunDmg = Math.round(gun.damage * rar.dmgMult * lvDmg * muzDmg * plusDmg * p.stats.damageMult);
-  const dmgBonusPct = Math.round((lvDmg * muzDmg * plusDmg * p.stats.damageMult - 1) * 100);
+  const perkRate = (p.stats.fireRateMult || 1) * (evo ? evo.rateMult : 1);
+  const perkPellets = (p.stats.extraPellets || 0) + (evo ? evo.extraPellets : 0);
+  const perkCrit = (p.stats.critChanceBonus || 0) + (evo ? evo.critChance : 0);
+  const perkPierce = (p.stats.extraPierce || 0) + (evo ? evo.extraPierce : 0);
+  const evoDmg = evo ? evo.dmgMult : 1;
+  const gunDmg = Math.round(gun.damage * rar.dmgMult * lvDmg * muzDmg * plusDmg * evoDmg * p.stats.damageMult);
+  const dmgBonusPct = Math.round((lvDmg * muzDmg * plusDmg * evoDmg * p.stats.damageMult - 1) * 100);
   const rateBonusPct = Math.round(((rar.rateMult * lvRate * magRate * plusRate * perkRate) / p.stats.cooldownMult - 1) * 100);
   const extraPellets = lvExtra + magExtra + perkPellets;
   const critPct = Math.round(Math.min(1, gun.critBonus + levelCrit + scpCrit + perkCrit) * 100);
@@ -55,7 +57,7 @@ export function computeCombatSummary(p: PlayerState, level: number): CombatSumma
   const cdrPct = Math.round((1 - p.stats.cooldownMult) * 100);
   const lifestealPct = Math.round((p.stats.lifesteal || 0) * 1000) / 10;
   const bossDmgPct = Math.round(((p.stats.bossDamageMult || 1) - 1) * 100);
-  const critDmgPct = Math.round((p.stats.critDmgBonus || 0) * 100);
+  const critDmgPct = Math.round(((p.stats.critDmgBonus || 0) + (evo ? evo.critDmg : 0)) * 100);
 
   return { gunDmg, dmgBonusPct, rateBonusPct, extraPellets, critPct, pierce, armorPct, cdrPct, lifestealPct, bossDmgPct, critDmgPct };
 }

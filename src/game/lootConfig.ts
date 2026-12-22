@@ -506,6 +506,129 @@ export const LIMIT_BREAK_CARDS: LimitBreakDef[] = [
   },
 ];
 
+export interface GunEvolutionDef {
+  gunId: GunId;
+  reqAtt: AttachmentId;
+  reqTier: number;
+  evoName: string;
+  bulletColor: number;
+  dmgMult: number;
+  rateMult: number;
+  extraPellets: number;
+  extraPierce: number;
+  critChance: number;
+  critDmg: number;
+  scaleMult: number;
+  desc: string;
+}
+
+/**
+ * 6 Signature Weapon Evolutions (Vampire Survivors style):
+ * Triggered automatically when the gun is paired with its matching Legendary/Mythic attachment (>= tier 3)!
+ */
+export const GUN_EVOLUTIONS: Record<GunId, GunEvolutionDef> = {
+  m416: {
+    gunId: 'm416',
+    reqAtt: 'muzzle',
+    reqTier: 3,
+    evoName: 'M416 Hỏa Thần',
+    bulletColor: 0xfde047,
+    dmgMult: 1.28,
+    rateMult: 1.12,
+    extraPellets: 0,
+    extraPierce: 1,
+    critChance: 0,
+    critDmg: 0,
+    scaleMult: 1.24,
+    desc: 'Tiến hóa từ Nòng Vàng/Thần: +28% DMG, +12% tốc bắn & +1 xuyên, đạn ánh kim rực sáng!',
+  },
+  akm: {
+    gunId: 'akm',
+    reqAtt: 'ap',
+    reqTier: 3,
+    evoName: 'AKM Phá Giáp',
+    bulletColor: 0xff4d00,
+    dmgMult: 1.3,
+    rateMult: 1.08,
+    extraPellets: 0,
+    extraPierce: 2,
+    critChance: 0,
+    critDmg: 0,
+    scaleMult: 1.28,
+    desc: 'Tiến hóa từ Xuyên Vàng/Thần: +30% DMG & +2 xuyên giáp, đạn lửa đỏ xé toạc cả hàng quái!',
+  },
+  vector: {
+    gunId: 'vector',
+    reqAtt: 'mag',
+    reqTier: 3,
+    evoName: 'Plasma Minigun',
+    bulletColor: 0x00f5ff,
+    dmgMult: 1.12,
+    rateMult: 1.32,
+    extraPellets: 1,
+    extraPierce: 0,
+    critChance: 0,
+    critDmg: 0,
+    scaleMult: 1.18,
+    desc: 'Tiến hóa từ Băng Vàng/Thần: +32% tốc bắn & +1 tia Plasma xanh ngọc siêu liên thanh!',
+  },
+  ump45: {
+    gunId: 'ump45',
+    reqAtt: 'scope',
+    reqTier: 3,
+    evoName: 'UMP45 Sát Thủ',
+    bulletColor: 0xd946ef,
+    dmgMult: 1.18,
+    rateMult: 1.1,
+    extraPellets: 0,
+    extraPierce: 1,
+    critChance: 0.15,
+    critDmg: 0.45,
+    scaleMult: 1.22,
+    desc: 'Tiến hóa từ Scope 8x/15x: +15% Crit, +45% DMG Chí mạng & đạn laser tím chí tử!',
+  },
+  s12k: {
+    gunId: 's12k',
+    reqAtt: 'muzzle',
+    reqTier: 3,
+    evoName: 'Long Hỏa Pháo',
+    bulletColor: 0xff3300,
+    dmgMult: 1.24,
+    rateMult: 1.1,
+    extraPellets: 2,
+    extraPierce: 0,
+    critChance: 0,
+    critDmg: 0,
+    scaleMult: 1.26,
+    desc: 'Tiến hóa từ Nòng Vàng/Thần: +2 tia chùm lửa rồng & +24% sát thương quét sạch cận chiến!',
+  },
+  dp28: {
+    gunId: 'dp28',
+    reqAtt: 'mag',
+    reqTier: 3,
+    evoName: 'Pháo Đài Đĩa Bay',
+    bulletColor: 0xa3e635,
+    dmgMult: 1.24,
+    rateMult: 1.15,
+    extraPellets: 1,
+    extraPierce: 1,
+    critChance: 0,
+    critDmg: 0,
+    scaleMult: 1.24,
+    desc: 'Tiến hóa từ Băng Vàng/Thần: +1 tia đạn, +1 xuyên & +24% DMG năng lượng xanh lục!',
+  },
+};
+
+export function getActiveGunEvolution(p: PlayerState): GunEvolutionDef | null {
+  const evo = GUN_EVOLUTIONS[p.gun.id];
+  if (!evo) return null;
+  return (p.gear[evo.reqAtt] ?? -1) >= evo.reqTier ? evo : null;
+}
+
+export function isOrbitEvolved(p: PlayerState): boolean {
+  return (p.weapons.orbit || 0) >= 6 && (p.stats.lifesteal || 0) > 0;
+}
+
 export function rollWeightedIndex(weights: number[]): number {
   let total = 0;
   for (let i = 0; i < weights.length; i++) total += weights[i];

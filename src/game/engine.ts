@@ -28,6 +28,8 @@ import {
   BOSS_TIERS,
   GUN_IDS,
   GUNS,
+  getActiveGunEvolution,
+  isOrbitEvolved,
   LIMIT_BREAK_CARDS,
   RARITIES,
   rollRarity,
@@ -453,6 +455,7 @@ export class GameEngine {
     this.nextShrineTime = 50;
     this.shrine = { active: false, x: 0, z: 0, progress: 0, ttl: 0 };
     this.blueZone = { active: false, radius: ARENA_RADIUS, timer: 0, tick: 0, nextTime: 330 };
+    this.announcedEvos = new Set<string>();
     this.enemyOrbCount = 0;
     this.meteorCount = 0;
     this.waterRipples = Array.from({ length: 64 }, () => ({
@@ -680,6 +683,7 @@ export class GameEngine {
     this.blueZone.active = false;
     this.blueZone.radius = ARENA_RADIUS;
     this.blueZone.nextTime = 330;
+    this.announcedEvos.clear();
     if (this.pools?.droneMesh) this.pools.droneMesh.visible = false;
     if (this.pools?.grenadeMesh) this.pools.grenadeMesh.visible = false;
     if (this.pools?.shrineFx) this.pools.shrineFx.group.visible = false;
@@ -2306,20 +2310,36 @@ export class GameEngine {
         const scpT = p.gear.scope;
         const apT = p.gear.ap;
 
+        const evo = getActiveGunEvolution(p);
+        if (evo && !this.announcedEvos.has(evo.evoName)) {
+          this.announcedEvos.add(evo.evoName);
+          this.sound.overdrive();
+          this._spawnNova(p.x, p.z, 7.2);
+          this._spawnBurst(p.x, 1.2, p.z, evo.bulletColor, 22, 9.2);
+          this.cb.onBanner?.(`🧬 TIẾN HÓA VŨ KHÍ: ${evo.evoName.toUpperCase()}!`);
+          this.cb.onFloat?.({ text: `🧬 ${evo.evoName}!`, color: '#fde047', big: true });
+        }
         const muzDmg = muzT >= 0 ? 1 + ATTACHMENTS.muzzle.dmgBonus[muzT] : 1;
         const magRate = magT >= 0 ? 1 + ATTACHMENTS.mag.rateBonus[magT] : 1;
         const magExtra = magT >= 0 ? ATTACHMENTS.mag.extraPellets[magT] : 0;
         const levelCritBonus = Math.min(0.25, Math.floor((this.level - 1) / 2) * 0.01);
         const critChance =
-          gun.critBonus + levelCritBonus + (scpT >= 0 ? ATTACHMENTS.scope.critChance[scpT] : 0) + (p.stats.critChanceBonus || 0);
-        const critMult = (scpT >= 0 ? ATTACHMENTS.scope.critMult[scpT] : 1.65) + (p.stats.critDmgBonus || 0);
+          gun.critBonus +
+          levelCritBonus +
+          (scpT >= 0 ? ATTACHMENTS.scope.critChance[scpT] : 0) +
+          (p.stats.critChanceBonus || 0) +
+          (evo ? evo.critChance : 0);
+        const critMult =
+          (scpT >= 0 ? ATTACHMENTS.scope.critMult[scpT] : 1.65) +
+          (p.stats.critDmgBonus || 0) +
+          (evo ? evo.critDmg : 0);
         const range = gun.range + (scpT >= 0 ? ATTACHMENTS.scope.rangeBonus[scpT] : 0);
         const apPierce = apT >= 0 ? ATTACHMENTS.ap.pierceBonus[apT] : 0;
         const apSpeed = apT >= 0 ? 1 + ATTACHMENTS.ap.speedBonus[apT] : 1;
 
         const plusMultDmg = 1 + (p.gun.plus || 0) * 0.08;
         const plusMultRate = 1 + (p.gun.plus || 0) * 0.03;
-        const perkRate = (p.stats.fireRateMult || 1) * (odActive ? 1.75 : 1);
+        const perkRate = (p.stats.fireRateMult || 1) * (odActive ? 1.75 : 1) * (evo ? evo.rateMult : 1);
         const totalRate = rar.rateMult * lvRate * magRate * plusMultRate * perkRate;
         p.timers.bow = Math.max(0.042, (gun.cooldown * cdMult) / totalRate);
 
@@ -2330,12 +2350,19 @@ export class GameEngine {
           aimAngle = Math.atan2(t.x - p.x, t.z - p.z);
         }
 
-        const n = Math.min(12, gun.pellets + lvExtra + magExtra + (p.stats.extraPellets || 0));
+        const n = Math.min(12, gun.pellets + lvExtra + magExtra + (p.stats.extraPellets || 0) + (evo ? evo.extraPellets : 0));
         const spread = n === 1 ? 0 : gun.spread;
-        const baseDmg = gun.damage * rar.dmgMult * lvDmg * muzDmg * plusMultDmg * dmgMult;
+        const baseDmg = gun.damage * rar.dmgMult * lvDmg * muzDmg * plusMultDmg * (evo ? evo.dmgMult : 1) * dmgMult;
         const speed = gun.speed * lvSpeed * apSpeed;
-        const pierce = gun.pierce + lvPierce + apPierce + (p.stats.extraPierce || 0);
+        const pierce = gun.pierce + lvPierce + apPierce + (p.stats.extraPierce || 0) + (evo ? evo.extraPierce : 0);
         const life = Math.max(0.5, range / speed);
+        const scMult = evo ? evo.scaleMult : 1;
+        const bScale: [number, number, number] = [
+          gun.bulletScale[0] * scMult,
+          gun.bulletScale[1] * scMult,
+          gun.bulletScale[2] * scMult,
+        ];
+        const bColor = odActive ? 0xfde047 : evo ? evo.bulletColor : gun.bulletColor;
 
         for (let i = 0; i < n; i++) {
           const offset = (i - (n - 1) * 0.5) * spread + (Math.random() - 0.5) * 0.02;
@@ -2349,8 +2376,8 @@ export class GameEngine {
             pierce,
             gun.knockback,
             isCrit,
-            odActive ? 0xfde047 : isCrit ? 0xfef08a : gun.bulletColor,
-            gun.bulletScale,
+            isCrit ? 0xfef08a : bColor,
+            bScale,
             life
           );
         }
@@ -2372,10 +2399,22 @@ export class GameEngine {
       const knockbacks = [12.5, 13.8, 15.0, 17.5, 18.8, 21.0];
       const idx = Math.min(orbLv - 1, 5);
 
-      this.orbitAngle += (rotSpeeds[idx] / Math.sqrt(cdMult)) * dt;
+      const orbEvo = isOrbitEvolved(p);
+      if (orbEvo && !this.announcedEvos.has('Vòng Huyết Kiếm')) {
+        this.announcedEvos.add('Vòng Huyết Kiếm');
+        this.sound.overdrive();
+        this._spawnNova(p.x, p.z, 7.0);
+        this.cb.onBanner?.('🩸 TIẾN HÓA TINH THỂ: VÒNG HUYẾT KIẾM (+40% DMG & BÁN KÍNH RỘNG)!');
+        this.cb.onFloat?.({ text: '🩸 VÒNG HUYẾT KIẾM!', color: '#f43f5e', big: true });
+      }
+      this.orbitAngle += ((rotSpeeds[idx] * (orbEvo ? 1.18 : 1)) / Math.sqrt(cdMult)) * dt;
       const n = counts[idx];
-      const r = radii[idx];
-      const orbDmg = dmgs[idx] * dmgMult;
+      const r = radii[idx] + (orbEvo ? 0.65 : 0);
+      const orbDmg = dmgs[idx] * (orbEvo ? 1.4 : 1) * dmgMult;
+      if (this.pools?.orbs?.material) {
+        (this.pools.orbs.material as THREE.MeshLambertMaterial).color.setHex(orbEvo ? 0xf43f5e : 0x38bdf8);
+        (this.pools.orbs.material as THREE.MeshLambertMaterial).emissive.setHex(orbEvo ? 0x881337 : 0x0369a1);
+      }
       const kb = knockbacks[idx];
       const orbHitR = 0.62 + idx * 0.06;
 
@@ -4387,7 +4426,7 @@ export class GameEngine {
       const radii = [2.65, 2.85, 3.25, 3.55, 3.85, 4.25];
       const idx = Math.min(orbLv - 1, 5);
       const n = counts[idx];
-      const r = radii[idx];
+      const r = radii[idx] + (isOrbitEvolved(p) ? 0.65 : 0);
       const sc = 0.96 + idx * 0.12;
       for (let i = 0; i < n; i++) {
         const a = this.orbitAngle + (i * Math.PI * 2) / n;

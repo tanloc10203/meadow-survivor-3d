@@ -1,4 +1,4 @@
-import { ATTACHMENT_IDS, ATTACHMENTS, GUNS, RARITIES } from '../game/lootConfig';
+import { ATTACHMENT_IDS, ATTACHMENTS, GUN_EVOLUTIONS, GUNS, RARITIES } from '../game/lootConfig';
 import { WEAPON_BOLT_COUNTS, WEAPON_ORB_COUNTS } from '../game/combatMath';
 import type { GameEngine } from '../game/engine';
 import type {
@@ -416,11 +416,16 @@ export function createHudController(
         const gunRar = RARITIES[g.tier] || RARITIES[0];
         const totalPellets = Math.min(12, gunDef.pellets + s.extraPellets);
         const plusTag = g.plus > 0 ? ` +${g.plus}` : '';
-        gunSlot.style.setProperty('--slot-color', gunRar.css);
+        const evoDef = GUN_EVOLUTIONS[g.id];
+        const isEvo = Boolean(evoDef && (gr[evoDef.reqAtt] ?? -1) >= evoDef.reqTier);
+        gunSlot.style.setProperty('--slot-color', isEvo ? '#fde047' : gunRar.css);
         gunIcon.innerHTML = iconHtml(getGameIconName(g.id), 24);
-        gunName.textContent = `${gunDef.name}${plusTag} · ${s.gunDmg}`;
-        gunTier.textContent =
-          totalPellets > 1 ? `${gunRar.name} · ${totalPellets} tia` : `${gunRar.name} · ${gunRar.badge}`;
+        gunName.textContent = `${isEvo ? `🧬 ${evoDef.evoName}` : gunDef.name}${plusTag} · ${s.gunDmg}`;
+        gunTier.textContent = isEvo
+          ? `TIẾN HÓA · ${totalPellets} tia`
+          : totalPellets > 1
+            ? `${gunRar.name} · ${totalPellets} tia`
+            : `${gunRar.name} · ${gunRar.badge}`;
 
         const slotValues = {
           muzzle: {
