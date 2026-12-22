@@ -442,6 +442,14 @@ export class GameEngine {
     this.overdriveCharge = 0;
     this.overdriveTimer = 0;
     this.overdriveMaxDur = 6.5;
+    this.droneAngle = 0;
+    this.droneFireCd = 0;
+    this.droneX = 0;
+    this.droneZ = 0;
+    this.droneActive = false;
+    this.grenadeCd = 0;
+    this.grenadeMaxCd = 9.0;
+    this.grenade = { active: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, fuse: 0, bounced: false };
     this.enemyOrbCount = 0;
     this.meteorCount = 0;
     this.waterRipples = Array.from({ length: 64 }, () => ({
@@ -658,6 +666,13 @@ export class GameEngine {
     this.maxCombo = 0;
     this.overdriveCharge = 0;
     this.overdriveTimer = 0;
+    this.droneAngle = 0;
+    this.droneFireCd = 0;
+    this.droneActive = false;
+    this.grenadeCd = 0;
+    this.grenade.active = false;
+    if (this.pools?.droneMesh) this.pools.droneMesh.visible = false;
+    if (this.pools?.grenadeMesh) this.pools.grenadeMesh.visible = false;
     this.enemyOrbCount = 0;
     this.meteorCount = 0;
     this.waterRippleCount = 0;
@@ -1037,11 +1052,172 @@ export class GameEngine {
         }
       } else if (code === 'KeyF') {
         this.interactLoot();
+      } else if (code === 'KeyQ') {
+        this.throwGrenade();
       } else if (code === 'Escape' || code === 'KeyP') {
         this.togglePause();
       }
     }
     this.keys[code] = down;
+  }
+
+  throwGrenade() {
+    if (this.state !== 'playing') return;
+    if (this.grenadeCd > 0 || this.grenade.active) return;
+    const p = this.player;
+    const cd = Math.max(3.8, Math.round(9.0 * Math.max(0.42, p.stats.cooldownMult) * 10) / 10);
+    this.grenadeMaxCd = cd;
+    this.grenadeCd = cd;
+
+    // Aim toward nearest enemy within 17m (or facing direction)
+    let dirX = p.facingX;
+    let dirZ = p.facingZ;
+    let throwDist = 9.5;
+    const nearest = this._findNearestEnemy(p.x, p.z, 17.5);
+    if (nearest !== -1) {
+      const t = this.enemies[nearest];
+      const dx = t.x - p.x;
+      const dz = t.z - p.z;
+      const d = Math.hypot(dx, dz) || 1;
+      dirX = dx / d;
+      dirZ = dz / d;
+      throwDist = Math.min(13.5, Math.max(4.5, d));
+    }
+    const gr = this.grenade;
+    gr.active = true;
+    gr.x = p.x;
+    gr.y = 1.3;
+    gr.z = p.z;
+    gr.vx = dirX * (throwDist / 0.85);
+    gr.vz = dirZ * (throwDist / 0.85);
+    gr.vy = 7.6;
+    gr.fuse = 1.05;
+    gr.bounced = false;
+    this.sound.dash();
+    this._emitHud(true);
+  }
+
+  _updateDroneAndGrenade(dt: number) {
+    const p = this.player;
+    // 1. Tactical Companion Drone (auto-unlocks at Level 5!)
+    if (!this.droneActive && this.level >= 5) {
+      this.droneActive = true;
+      this.cb.onBanner?.('🛸 DRONE HỘ TỐNG ĐÃ KÍCH HOẠT! Tự bắn tia Plasma & hút XP quanh bạn!');
+      this.cb.onFloat?.({ text: '🛸 DRONE HỘ TỐNG ONLINE!', color: '#38bdf8', big: true });
+    }
+    const dMesh = this.pools.droneMesh;
+    if (this.droneActive) {
+      this.droneAngle += dt * 1.95;
+      const tx = p.x + Math.cos(this.droneAngle) * 2.15;
+      const tz = p.z + Math.sin(this.droneAngle) * 2.15;
+      this.droneX += (tx - this.droneX) * Math.min(1, dt * 10);
+      this.droneZ += (tz - this.droneZ) * Math.min(1, dt * 10);
+      dMesh.visible = true;
+      dMesh.position.set(this.droneX, 2.35 + Math.sin(this.elapsed * 5.2) * 0.16, this.droneZ);
+      dMesh.rotation.y = -this.droneAngle + Math.PI * 0.5;
+
+      // Auto-fire cyan plasma dart at nearest enemy within 16m
+      this.droneFireCd -= dt;
+      if (this.droneFireCd <= 0) {
+        const targetIdx = this._findNearestEnemy(this.droneX, this.droneZ, 16.5);
+        if (targetIdx !== -1) {
+          this.droneFireCd = Math.max(0.24, 0.58 * p.stats.cooldownMult);
+          const t = this.enemies[targetIdx];
+          const ang = Math.atan2(t.x - this.droneX, t.z - this.droneZ);
+          dMesh.rotation.y = ang;
+          const dmg = Math.round((18 + this.level * 2.8) * p.stats.damageMult);
+          this._spawnBullet(
+            this.droneX,
+            this.droneZ,
+            ang,
+            32,
+            dmg,
+            1,
+            4.2,
+            false,
+            0x22d3ee,
+            [0.62, 0.62, 1.25],
+            0.7
+          );
+          this.sound.shoot();
+        } else {
+          this.droneFireCd = 0.15;
+        }
+      }
+
+      // Gently pull nearby XP gems within 4.8m of Drone toward Hero
+      const drR2 = 4.8 * 4.8;
+      for (let i = 0; i < this.gemCount; i++) {
+        const g = this.gems[i];
+        const dx = this.droneX - g.x;
+        const dz = this.droneZ - g.z;
+        if (dx * dx + dz * dz < drR2) {
+          const txP = p.x - g.x;
+          const tzP = p.z - g.z;
+          const dP = Math.hypot(txP, tzP) || 1;
+          g.x += (txP / dP) * 14.5 * dt;
+          g.z += (tzP / dP) * 14.5 * dt;
+        }
+      }
+    } else {
+      dMesh.visible = false;
+    }
+
+    // 2. Tactical Frag Grenade [Q]
+    if (this.grenadeCd > 0) this.grenadeCd = Math.max(0, this.grenadeCd - dt);
+    const gr = this.grenade;
+    const gMesh = this.pools.grenadeMesh;
+    if (gr.active) {
+      gr.fuse -= dt;
+      gr.vy -= 22.0 * dt;
+      gr.x += gr.vx * dt;
+      gr.y += gr.vy * dt;
+      gr.z += gr.vz * dt;
+      if (gr.y < 0.25) {
+        gr.y = 0.25;
+        gr.vy = Math.abs(gr.vy) * 0.45;
+        gr.vx *= 0.58;
+        gr.vz *= 0.58;
+        if (!gr.bounced) {
+          gr.bounced = true;
+          this._spawnBurst(gr.x, 0.35, gr.z, 0xf97316, 6, 4.2);
+          this.sound.click();
+        }
+      }
+      gMesh.visible = true;
+      gMesh.position.set(gr.x, gr.y, gr.z);
+      gMesh.rotation.x += dt * 11;
+      gMesh.rotation.z += dt * 8;
+
+      if (gr.fuse <= 0) {
+        gr.active = false;
+        gMesh.visible = false;
+        const blastR = 6.4;
+        const blastDmg = Math.round((145 + this.level * 18) * p.stats.damageMult);
+        this._spawnNova(gr.x, gr.z, blastR * 1.15);
+        this._spawnBurst(gr.x, 1.0, gr.z, 0xf97316, 24, 11.0);
+        this._spawnBurst(gr.x, 1.4, gr.z, 0xfde047, 14, 8.5);
+        this.sound.slam();
+        this.camShake = Math.max(this.camShake, 0.9);
+        for (let i = 0; i < this.enemyCount; i++) {
+          const e = this.enemies[i];
+          if (e.dead || e.dropDelay > 0 || e.dropY > 1.5) continue;
+          const dx = e.x - gr.x;
+          const dz = e.z - gr.z;
+          const d = Math.hypot(dx, dz);
+          if (d <= blastR + e.radius) {
+            const nx = d > 0.01 ? dx / d : 1;
+            const nz = d > 0.01 ? dz / d : 0;
+            this._damageEnemy(i, blastDmg, nx * 16, nz * 16);
+            if (!e.dead && e.kind !== ENEMY_KIND.BOSS) {
+              e.airVy = Math.max(e.airVy || 0, 7.2);
+            }
+          }
+        }
+      }
+    } else {
+      gMesh.visible = false;
+    }
   }
 
   triggerOverdrive() {
@@ -1388,8 +1564,9 @@ export class GameEngine {
       this.spatial.insert(i, e.x, e.z);
     }
 
-    // 4. Weapons
+    // 4. Weapons + Tactical Drone & Frag Grenade
     this._updateWeapons(dt);
+    this._updateDroneAndGrenade(dt);
 
     // 5. Bullets
     this._updateBullets(dt);
@@ -4531,6 +4708,9 @@ export class GameEngine {
       overdriveCharge: this.overdriveCharge,
       overdriveActive: this.overdriveTimer > 0,
       overdriveRatio: this.overdriveTimer > 0 ? this.overdriveTimer / this.overdriveMaxDur : this.overdriveCharge / 100,
+      grenadeCd: this.grenadeCd,
+      grenadeMaxCd: this.grenadeMaxCd,
+      droneActive: this.droneActive,
       summary: this._computeCombatSummary(),
       surrounded: this.surroundedTimer > 0 && p.dashCd <= 0,
       stunned: p.stunTimer > 0,

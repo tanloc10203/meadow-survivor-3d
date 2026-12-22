@@ -1219,6 +1219,43 @@ export function createRenderPools(scene, textures, gunModels) {
   const waterRipples = makeDynamicInstanced(waterRippleGeo, waterRippleMat, 64, true);
   waterRipples.renderOrder = 2;
 
+  // Tactical Companion Drone (single merged low-poly mesh, unlocks Lv.5+ or Engineer class!)
+  const drCore = new THREE.OctahedronGeometry(0.32, 0);
+  const drRingL = new THREE.CylinderGeometry(0.24, 0.24, 0.06, 6);
+  drRingL.translate(-0.42, 0.08, 0);
+  const drRingR = new THREE.CylinderGeometry(0.24, 0.24, 0.06, 6);
+  drRingR.translate(0.42, 0.08, 0);
+  const drEye = new THREE.BoxGeometry(0.26, 0.14, 0.14);
+  drEye.translate(0, 0, 0.26);
+  const drParts = [
+    tintedPart(drCore, 0x0f172a),
+    tintedPart(drRingL, 0x38bdf8),
+    tintedPart(drRingR, 0x38bdf8),
+    tintedPart(drEye, 0xfde047),
+  ];
+  const droneGeo = mergeGeometries(drParts, false);
+  drParts.forEach((p) => p.dispose());
+  const droneMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+  const droneMesh = new THREE.Mesh(droneGeo, droneMat);
+  droneMesh.visible = false;
+  scene.add(droneMesh);
+
+  // Tactical Frag Grenade (single merged mesh, visible while flying & bouncing!)
+  const grBody = new THREE.DodecahedronGeometry(0.28, 0);
+  const grPin = new THREE.CylinderGeometry(0.1, 0.12, 0.18, 6);
+  grPin.translate(0, 0.28, 0);
+  const grParts = [tintedPart(grBody, 0x4d7c0f), tintedPart(grPin, 0xf97316)];
+  const grenadeGeo = mergeGeometries(grParts, false);
+  grParts.forEach((p) => p.dispose());
+  const grenadeMat = new THREE.MeshLambertMaterial({
+    vertexColors: true,
+    emissive: 0x7c2d12,
+    flatShading: true,
+  });
+  const grenadeMesh = new THREE.Mesh(grenadeGeo, grenadeMat);
+  grenadeMesh.visible = false;
+  scene.add(grenadeMesh);
+
   scene.add(
     ...enemies,
     bullets,
@@ -1271,6 +1308,8 @@ export function createRenderPools(scene, textures, gunModels) {
     meteorOuters,
     meteorInners,
     waterRipples,
+    droneMesh,
+    grenadeMesh,
     dispose() {
       enemyMat.dispose();
       slimeGeo.dispose();
@@ -1337,6 +1376,10 @@ export function createRenderPools(scene, textures, gunModels) {
       mOuterMat.dispose();
       waterRippleGeo.dispose();
       waterRippleMat.dispose();
+      droneGeo.dispose();
+      droneMat.dispose();
+      grenadeGeo.dispose();
+      grenadeMat.dispose();
       mInnerGeo.dispose();
       mInnerMat.dispose();
       for (const n of novas) n.material.dispose();

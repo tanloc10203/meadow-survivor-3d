@@ -55,6 +55,10 @@ export function createHudController(
   const overdriveFill = $('overdrive-fill');
   const overdriveText = $('overdrive-text');
   const touchOverdrive = $('touch-overdrive');
+  const btnGrenade = $('btn-grenade');
+  const grenadeText = $('grenade-text');
+  const droneChip = $('drone-chip');
+  const touchGrenade = $('touch-grenade');
   const comboBadge = $('combo-badge');
   const comboVal = $('combo-val');
   const comboLabelEl = $('combo-label');
@@ -213,6 +217,16 @@ export function createHudController(
     const eng = getEngine();
     if (eng) eng.triggerOverdrive();
   });
+  btnGrenade?.addEventListener('click', () => {
+    const eng = getEngine();
+    if (eng) eng.throwGrenade();
+    btnGrenade.blur();
+  });
+  touchGrenade?.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    const eng = getEngine();
+    if (eng) eng.throwGrenade();
+  });
 
   minimapWrap.addEventListener('click', () => {
     const eng = getEngine();
@@ -281,6 +295,17 @@ export function createHudController(
       if (touchOverdrive) {
         touchOverdrive.classList.toggle('hidden', !(isTouchDevice && isPlaying && odReady));
       }
+      const grReady = (data.grenadeCd || 0) <= 0.05;
+      btnGrenade?.classList.toggle('ready', grReady);
+      if (grenadeText) {
+        grenadeText.textContent = grReady ? 'Lựu đạn [Q]' : `Lựu đạn · ${data.grenadeCd.toFixed(1)}s`;
+      }
+      if (touchGrenade) {
+        touchGrenade.classList.toggle('hidden', !(isTouchDevice && isPlaying));
+        touchGrenade.classList.toggle('cooling', !grReady);
+        touchGrenade.textContent = grReady ? '💣' : `${Math.ceil(data.grenadeCd)}s`;
+      }
+      droneChip?.classList.toggle('hidden', !data.droneActive);
       const showCombo = isPlaying && data.combo >= 5;
       comboBadge.classList.toggle('hidden', !showCombo);
       if (showCombo) {

@@ -297,6 +297,9 @@ export interface HudSnapshot {
   overdriveCharge: number;
   overdriveActive: boolean;
   overdriveRatio: number;
+  grenadeCd: number;
+  grenadeMaxCd: number;
+  droneActive: boolean;
   summary: CombatSummary;
   surrounded: boolean;
   stunned: boolean;

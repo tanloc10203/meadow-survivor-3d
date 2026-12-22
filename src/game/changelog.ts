@@ -6,10 +6,19 @@ import type { ChangelogEntry } from '../types/game';
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.51',
+    date: '22/12/2026',
+    title: 'Drone Hộ Tống 3D & Lựu Đạn Chiến Thuật [Q] (PUBG Vibe)',
+    latest: true,
+    items: [
+      { type: 'new', text: 'Drone Hộ Tống 3D (tự mở khóa từ Cấp 5): bay lượn quanh vai nhân vật, tự động khóa tia Plasma bắn hỗ trợ mục tiêu gần nhất và gom hút ngọc XP trong tầm 4.8m!' },
+      { type: 'new', text: 'Kỹ năng ném Lựu Đạn Chiến Thuật [Q] (kèm nút bấm trên PC & Mobile): ném lựu đạn nảy nhịp rồi phát nổ hất tung cả đàn quái trong bán kính 6.4m với sát thương diện rộng lớn.' },
+    ],
+  },
+  {
     version: '1.0.50',
     date: '22/12/2026',
     title: 'Hệ thống Combo Kill & Chế độ Bùng Nổ OVERDRIVE [E]',
-    latest: true,
     items: [
       { type: 'new', text: 'Chuỗi Combo Kill (×15 Spree → ×30 Dominating → ×50 Rampage → ×80 Unstoppable → ×100+ Godlike) kèm âm thanh tăng tông & huy hiệu Combo góc trên trái.' },
       { type: 'new', text: 'Thanh Nộ OVERDRIVE [E]: hạ quái & Boss để tích đầy 100%, bấm phím E (hoặc chạm nút ⚡ NỘ trên điện thoại) để bật 6.5 giây Cuồng Bạo — ×1.75 tốc bắn, +35% sát thương, đạn lửa vàng, sóng đẩy lùi đàn quái và camera zoom cận kịch tính!' },

@@ -105,6 +105,12 @@
           <div class="stat-bar-fill" id="overdrive-fill"></div>
           <span class="stat-bar-label"><i data-ico="bolt" data-size="13"></i> <strong id="overdrive-text">Nộ 0%</strong></span>
         </button>
+        <div class="tactical-row">
+          <button class="tac-chip ready" id="btn-grenade" type="button" data-tip-title="💣 Lựu Đạn Chiến Thuật [Q]" data-tip="Ném lựu đạn nổ rộng hất tung cả đàn quái (giảm hồi chiêu theo Nhịp Gió)." data-tip-accent="#f97316" data-tip-pos="bottom">
+            <span>💣</span> <strong id="grenade-text">Lựu đạn [Q]</strong>
+          </button>
+          <span class="tac-chip drone-chip hidden" id="drone-chip" data-tip-title="🛸 Drone Hộ Tống" data-tip="Tự bắn tia Plasma hỗ trợ & hút ngọc XP quanh bạn!" data-tip-accent="#38bdf8" data-tip-pos="bottom">🛸 Drone</span>
+        </div>
         <div id="combo-badge" class="combo-badge hidden">
           <strong id="combo-val">×15</strong>
           <span id="combo-label">COMBO</span>
@@ -258,6 +264,7 @@
           <div id="joy-knob" class="joy-knob"></div>
         </div>
       </div>
+      <button id="touch-grenade" class="touch-grenade hidden" type="button">💣</button>
       <button id="touch-overdrive" class="touch-overdrive hidden" type="button">⚡ NỘ</button>
       <button id="touch-dash" class="touch-dash">DASH</button>
     </div>
