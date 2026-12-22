@@ -107,6 +107,37 @@ export function drawTacticalMinimap(engine: any, ctx: CanvasRenderingContext2D, 
   ctx.clearRect(0, 0, size, size);
   ctx.drawImage(getStaticMinimapBg(engine, size), 0, 0);
 
+  // Temporary Shrinking Blue Zone ring on Minimap
+  if (engine.blueZone?.active) {
+    ctx.save();
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = Math.max(2, 2.2 * k);
+    ctx.beginPath();
+    ctx.arc(half, half, engine.blueZone.radius * scale, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Active Ancient Shrine marker (pulsing cyan-gold diamond)
+  if (engine.shrine?.active) {
+    const sx = toX(engine.shrine.x);
+    const sy = toY(engine.shrine.z);
+    const sr = isLarge ? 7 : 4.5;
+    ctx.save();
+    ctx.fillStyle = '#fde047';
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = Math.max(1.5, 1.4 * k);
+    ctx.beginPath();
+    ctx.moveTo(sx, sy - sr);
+    ctx.lineTo(sx + sr, sy);
+    ctx.lineTo(sx, sy + sr);
+    ctx.lineTo(sx - sr, sy);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
   const pl = engine.plane;
   if (pl.active) {
     ctx.save();

@@ -6,10 +6,19 @@ import type { ChangelogEntry } from '../types/game';
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.52',
+    date: '22/12/2026',
+    title: 'Sự kiện Bản đồ Ngẫu nhiên: Đài Tế Cổ Đại & Vòng Bo Điện Xanh PUBG',
+    latest: true,
+    items: [
+      { type: 'new', text: 'Đài Tế Cổ Đại (xuất hiện từ 00:50, lặp mỗi 75s, hiển thị sao vàng-xanh trên Minimap): đứng trong vòng sáng 3.5s để nhận 1 trong 3 Phước Lành cực mạnh — 8s Bất Tử & Tăng tốc, Hút sạch toàn bộ XP + 100% Nộ, hoặc Mưa Pháo Kích quét quái!' },
+      { type: 'new', text: 'Vòng Bo Điện Xanh PUBG: trước Siêu Boss Ω (05:30), vòng điện xanh thu hẹp dần vào trung tâm trong 24 giây (hiện cả trong 3D lẫn trên Minimap), tăng kịch tính sinh tồn.' },
+    ],
+  },
+  {
     version: '1.0.51',
     date: '22/12/2026',
     title: 'Drone Hộ Tống 3D & Lựu Đạn Chiến Thuật [Q] (PUBG Vibe)',
-    latest: true,
     items: [
       { type: 'new', text: 'Drone Hộ Tống 3D (tự mở khóa từ Cấp 5): bay lượn quanh vai nhân vật, tự động khóa tia Plasma bắn hỗ trợ mục tiêu gần nhất và gom hút ngọc XP trong tầm 4.8m!' },
       { type: 'new', text: 'Kỹ năng ném Lựu Đạn Chiến Thuật [Q] (kèm nút bấm trên PC & Mobile): ném lựu đạn nảy nhịp rồi phát nổ hất tung cả đàn quái trong bán kính 6.4m với sát thương diện rộng lớn.' },

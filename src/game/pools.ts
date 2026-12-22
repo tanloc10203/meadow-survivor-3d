@@ -1256,6 +1256,61 @@ export function createRenderPools(scene, textures, gunModels) {
   grenadeMesh.visible = false;
   scene.add(grenadeMesh);
 
+  // Ancient Shrine Map Event (glowing crystal pedestal + 4m capture ring + progress fill)
+  const shrineGroup = new THREE.Group();
+  const shPed = new THREE.CylinderGeometry(0.65, 0.92, 0.95, 6);
+  shPed.translate(0, 0.48, 0);
+  const shCrys = new THREE.OctahedronGeometry(0.62, 0);
+  shCrys.scale(0.8, 1.65, 0.8);
+  shCrys.translate(0, 1.95, 0);
+  const shParts = [tintedPart(shPed, 0x334155), tintedPart(shCrys, 0x38bdf8)];
+  const shrineGeo = mergeGeometries(shParts, false);
+  shParts.forEach((p) => p.dispose());
+  const shrineMat = new THREE.MeshLambertMaterial({
+    vertexColors: true,
+    emissive: 0x0c4a6e,
+    flatShading: true,
+  });
+  const shrineBody = new THREE.Mesh(shrineGeo, shrineMat);
+  const shOuterGeo = new THREE.RingGeometry(3.75, 4.05, 36);
+  shOuterGeo.rotateX(-Math.PI / 2);
+  const shOuterMat = new THREE.MeshBasicMaterial({
+    color: 0xfde047,
+    transparent: true,
+    opacity: 0.78,
+    depthWrite: false,
+  });
+  const shOuter = new THREE.Mesh(shOuterGeo, shOuterMat);
+  shOuter.position.y = 0.08;
+  const shFillGeo = new THREE.CircleGeometry(3.85, 32);
+  shFillGeo.rotateX(-Math.PI / 2);
+  const shFillMat = new THREE.MeshBasicMaterial({
+    color: 0x38bdf8,
+    transparent: true,
+    opacity: 0.28,
+    depthWrite: false,
+  });
+  const shFill = new THREE.Mesh(shFillGeo, shFillMat);
+  shFill.position.y = 0.06;
+  shFill.scale.set(0.01, 1, 0.01);
+  shrineGroup.add(shrineBody, shOuter, shFill);
+  shrineGroup.visible = false;
+  scene.add(shrineGroup);
+
+  // PUBG-style Temporary Shrinking Blue Zone Wall (glowing electric cylinder, 1 draw call only when active!)
+  const bzGeo = new THREE.CylinderGeometry(1, 1, 8.5, 48, 1, true);
+  bzGeo.translate(0, 4.25, 0);
+  const bzMat = new THREE.MeshBasicMaterial({
+    color: 0x38bdf8,
+    transparent: true,
+    opacity: 0.24,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+  });
+  const blueZoneMesh = new THREE.Mesh(bzGeo, bzMat);
+  blueZoneMesh.visible = false;
+  scene.add(blueZoneMesh);
+
   scene.add(
     ...enemies,
     bullets,
@@ -1310,6 +1365,8 @@ export function createRenderPools(scene, textures, gunModels) {
     waterRipples,
     droneMesh,
     grenadeMesh,
+    shrineFx: { group: shrineGroup, body: shrineBody, outer: shOuter, fill: shFill },
+    blueZoneMesh,
     dispose() {
       enemyMat.dispose();
       slimeGeo.dispose();
@@ -1380,6 +1437,14 @@ export function createRenderPools(scene, textures, gunModels) {
       droneMat.dispose();
       grenadeGeo.dispose();
       grenadeMat.dispose();
+      shrineGeo.dispose();
+      shrineMat.dispose();
+      shOuterGeo.dispose();
+      shOuterMat.dispose();
+      shFillGeo.dispose();
+      shFillMat.dispose();
+      bzGeo.dispose();
+      bzMat.dispose();
       mInnerGeo.dispose();
       mInnerMat.dispose();
       for (const n of novas) n.material.dispose();

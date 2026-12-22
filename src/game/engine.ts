@@ -450,6 +450,9 @@ export class GameEngine {
     this.grenadeCd = 0;
     this.grenadeMaxCd = 9.0;
     this.grenade = { active: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, fuse: 0, bounced: false };
+    this.nextShrineTime = 50;
+    this.shrine = { active: false, x: 0, z: 0, progress: 0, ttl: 0 };
+    this.blueZone = { active: false, radius: ARENA_RADIUS, timer: 0, tick: 0, nextTime: 330 };
     this.enemyOrbCount = 0;
     this.meteorCount = 0;
     this.waterRipples = Array.from({ length: 64 }, () => ({
@@ -671,8 +674,16 @@ export class GameEngine {
     this.droneActive = false;
     this.grenadeCd = 0;
     this.grenade.active = false;
+    this.nextShrineTime = 50;
+    this.shrine.active = false;
+    this.shrine.progress = 0;
+    this.blueZone.active = false;
+    this.blueZone.radius = ARENA_RADIUS;
+    this.blueZone.nextTime = 330;
     if (this.pools?.droneMesh) this.pools.droneMesh.visible = false;
     if (this.pools?.grenadeMesh) this.pools.grenadeMesh.visible = false;
+    if (this.pools?.shrineFx) this.pools.shrineFx.group.visible = false;
+    if (this.pools?.blueZoneMesh) this.pools.blueZoneMesh.visible = false;
     this.enemyOrbCount = 0;
     this.meteorCount = 0;
     this.waterRippleCount = 0;
@@ -1220,6 +1231,119 @@ export class GameEngine {
     }
   }
 
+  _updateMapEvents(dt: number) {
+    const p = this.player;
+    const sh = this.shrine;
+    const shFx = this.pools.shrineFx;
+
+    // 1. Ancient Shrine Event (every 75s, first at 00:50)
+    if (!sh.active && this.elapsed >= this.nextShrineTime) {
+      this.nextShrineTime = this.elapsed + 75;
+      const pt = this._findOpenPoint(18, 34, p.x, p.z);
+      sh.active = true;
+      sh.x = pt.x;
+      sh.z = pt.z;
+      sh.progress = 0;
+      sh.ttl = 45;
+      shFx.group.position.set(sh.x, 0, sh.z);
+      shFx.group.visible = true;
+      shFx.fill.scale.set(0.01, 1, 0.01);
+      this.sound.airdrop();
+      this.cb.onBanner?.('🏛️ ĐÀI TẾ CỔ ĐẠI XUẤT HIỆN! Đứng vào vòng sáng 3.5s để nhận Phước Lành!');
+    }
+
+    if (sh.active) {
+      sh.ttl -= dt;
+      shFx.body.rotation.y += dt * 1.4;
+      const dist = Math.hypot(p.x - sh.x, p.z - sh.z);
+      if (dist <= 4.15) {
+        sh.progress = Math.min(1, sh.progress + dt / 3.5);
+        const sc = Math.max(0.05, sh.progress);
+        shFx.fill.scale.set(sc, 1, sc);
+        if (Math.random() < dt * 12) {
+          this._spawnParticle(sh.x + (Math.random() - 0.5) * 3, 0.4, sh.z + (Math.random() - 0.5) * 3, 0, 4.2, 0, 0.45, 0.7, 0xfde047);
+        }
+        if (sh.progress >= 1) {
+          sh.active = false;
+          shFx.group.visible = false;
+          this.sound.levelUp();
+          this.camShake = Math.max(this.camShake, 0.75);
+          this._spawnNova(sh.x, sh.z, 9.0);
+          this._spawnBurst(sh.x, 1.8, sh.z, 0xfde047, 26, 10.5);
+          const roll = Math.floor(Math.random() * 3);
+          if (roll === 0) {
+            p.iFrames = Math.max(p.iFrames, 8.0);
+            p.boostTimer = Math.max(p.boostTimer, 8.0);
+            this.cb.onBanner?.('🛡️ PHƯỚC LÀNH ĐÀI TẾ: 8 GIÂY BẤT TỬ & TĂNG TỐC!');
+            this.cb.onFloat?.({ text: '🛡️ 8s BẤT TỬ!', color: '#38bdf8', big: true });
+          } else if (roll === 1) {
+            // Pull every XP gem on the entire arena + fill Overdrive!
+            for (let i = 0; i < this.gemCount; i++) this.gems[i].magnetized = true;
+            this.overdriveCharge = 100;
+            this.cb.onBanner?.('🧲 PHƯỚC LÀNH ĐÀI TẾ: HÚT TOÀN BỘ NGỌC XP & ĐẦY 100% NỘ!');
+            this.cb.onFloat?.({ text: '🧲 HÚT SẠCH XP + 100% NỘ!', color: '#fde047', big: true });
+          } else {
+            // Orbital Artillery Barrage wiping mobs around player
+            const strikeDmg = Math.round((260 + this.level * 28) * p.stats.damageMult);
+            for (let k = 0; k < 6; k++) {
+              const a = (k / 6) * Math.PI * 2;
+              const sx = p.x + Math.cos(a) * 8.5;
+              const sz = p.z + Math.sin(a) * 8.5;
+              this._spawnBolt(sx, sz);
+              this._spawnNova(sx, sz, 6.0);
+            }
+            for (let i = 0; i < this.enemyCount; i++) {
+              const e = this.enemies[i];
+              if (e.dead || e.dropDelay > 0 || e.dropY > 1.5) continue;
+              const d = Math.hypot(e.x - p.x, e.z - p.z);
+              if (d < 18) this._damageEnemy(i, strikeDmg, 0, 0);
+            }
+            this.cb.onBanner?.('☄️ PHƯỚC LÀNH ĐÀI TẾ: MƯA PHÁO KÍCH QUÉT SẠCH QUÁI!');
+            this.cb.onFloat?.({ text: '☄️ PHÁO KÍCH THÁNH QUANG!', color: '#f97316', big: true });
+          }
+          this._emitHud(true);
+        }
+      } else if (sh.ttl <= 0) {
+        sh.active = false;
+        shFx.group.visible = false;
+      }
+    }
+
+    // 2. PUBG Temporary Shrinking Blue Zone (24s right before Super Boss Ω at 05:30, then every 3 min!)
+    const bz = this.blueZone;
+    const bzMesh = this.pools.blueZoneMesh;
+    if (!bz.active && this.elapsed >= bz.nextTime) {
+      bz.nextTime += 180;
+      bz.active = true;
+      bz.timer = 24;
+      bz.radius = ARENA_RADIUS;
+      bz.tick = 0;
+      bzMesh.visible = true;
+      this.sound.charge();
+      this.cb.onBanner?.('⚡ VÒNG BO ĐIỆN XANH THU HẸP! Di chuyển vào vùng trung tâm an toàn!');
+    }
+    if (bz.active) {
+      bz.timer -= dt;
+      const t = 1 - Math.max(0, bz.timer) / 24;
+      bz.radius = ARENA_RADIUS - t * (ARENA_RADIUS - 26);
+      bzMesh.scale.set(bz.radius, 1, bz.radius);
+      const distCenter = Math.hypot(p.x, p.z);
+      if (distCenter > bz.radius) {
+        bz.tick -= dt;
+        if (bz.tick <= 0) {
+          bz.tick = 0.75;
+          this._hurtPlayer(7, 0, 0, false);
+          this._spawnBurst(p.x, 1.1, p.z, 0x38bdf8, 8, 5.5);
+        }
+      }
+      if (bz.timer <= 0) {
+        bz.active = false;
+        bz.radius = ARENA_RADIUS;
+        bzMesh.visible = false;
+      }
+    }
+  }
+
   triggerOverdrive() {
     if (this.state !== 'playing') return;
     if (this.overdriveTimer > 0 || this.overdriveCharge < 100) return;
@@ -1564,9 +1688,10 @@ export class GameEngine {
       this.spatial.insert(i, e.x, e.z);
     }
 
-    // 4. Weapons + Tactical Drone & Frag Grenade
+    // 4. Weapons + Tactical Drone, Frag Grenade & Map Events
     this._updateWeapons(dt);
     this._updateDroneAndGrenade(dt);
+    this._updateMapEvents(dt);
 
     // 5. Bullets
     this._updateBullets(dt);
