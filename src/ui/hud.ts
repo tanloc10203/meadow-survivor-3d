@@ -509,7 +509,7 @@ export function createHudController(
       choices.forEach((c: any, idx) => {
         const btn = document.createElement('button');
         btn.type = 'button';
-        const isPerk = c.crateKind === 'perk';
+        const isPerk = c.crateKind === 'perk' || c.crateKind === 'limit';
         btn.className = 'upgrade-card' + (idx === 0 ? ' selected' : '') + (isPerk ? ' perk-card' : '');
         btn.style.setProperty('--card-accent', c.accent || '#f59e0b');
         const lvLabel =

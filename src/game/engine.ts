@@ -28,6 +28,7 @@ import {
   BOSS_TIERS,
   GUN_IDS,
   GUNS,
+  LIMIT_BREAK_CARDS,
   RARITIES,
   rollRarity,
   rollWeightedIndex,
@@ -925,6 +926,16 @@ export class GameEngine {
         this.cb.onBanner?.(`✨ ĐẶC BIỆT THÍNH: ${perk.name} (${perk.floatText})`);
       }
       this.sound.loot(4);
+    } else if (choice.crateKind === 'limit') {
+      const lb = LIMIT_BREAK_CARDS.find((card) => card.id === choice.itemId);
+      if (lb) {
+        lb.apply(p);
+        const dashInfo = computeDashCooldown(p, this.level);
+        p.dashMaxCd = dashInfo.dashMaxCd;
+        p.dashCd = Math.min(p.dashCd, p.dashMaxCd);
+        this.cb.onFloat?.({ text: lb.floatText, color: lb.accent, big: true });
+      }
+      this.sound.loot(3);
     } else {
       choice.def.apply(p);
       const nextLv = (p.upgradeLevels[choice.id] || 0) + 1;
@@ -1666,8 +1677,11 @@ export class GameEngine {
           label = `☠️ MÀN Ω · SIÊU BOSS ${bt.name.toUpperCase()}`;
           color = bt.css;
         } else {
+          const nextWave = this.bossCountSpawned + 1;
           const bt = BOSS_TIERS[Math.min(this.bossCountSpawned, REGULAR_BOSS_COUNT - 1)];
-          label = `⚔️ MÀN ${this.bossCountSpawned + 1} · ${bt.name.toUpperCase()}`;
+          const bossCount = nextWave >= 8 ? 3 : nextWave >= 5 ? 2 : 1;
+          const prefix = bossCount === 3 ? 'TAM BOSS' : bossCount === 2 ? 'SONG BOSS' : bt.name.toUpperCase();
+          label = `⚔️ MÀN ${nextWave} · ${prefix}`;
           color = bt.css;
         }
         this.sound.countdown(sec, nextIsSuper || nextIsLegend);
@@ -1703,24 +1717,45 @@ export class GameEngine {
       this._spawnHordeAmbush();
     }
 
-    // Periodic evolving Boss every 60 seconds (tiers I -> V+, transforming the 3D arena biome!)
+    // Periodic evolving Boss every 60 seconds (scales to Dual Boss at Stage 5+, Triple Boss at Stage 8+!)
     if (this.elapsed >= this.nextBossTime) {
       this.nextBossTime += 60;
       this.bossCountSpawned++;
-      const tierIdx = Math.min(this.bossCountSpawned - 1, REGULAR_BOSS_COUNT - 1);
+      const wave = this.bossCountSpawned;
+      const tierIdx = Math.min(wave - 1, REGULAR_BOSS_COUNT - 1);
       const bt = BOSS_TIERS[tierIdx];
       const biomeId = BOSS_TIER_BIOME[tierIdx] || 'meadow';
       const biome = BIOMES[biomeId];
       this._applyStageBiome(biomeId, true);
-      const a = Math.random() * Math.PI * 2;
-      const bx = this.player.x + Math.cos(a) * 12.8;
-      const bz = this.player.z + Math.sin(a) * 12.8;
-      const e = this._spawnEnemy(ENEMY_KIND.BOSS, bx, bz);
-      if (e) this._initBossSkyDrop(e, bt, 0);
-      this.sound.announceBoss(false, false);
+
+      const spawnCount = wave >= 8 ? 3 : wave >= 5 ? 2 : 1;
+      const baseAngle = Math.random() * Math.PI * 2;
+      for (let k = 0; k < spawnCount; k++) {
+        const a = baseAngle + (k / spawnCount) * Math.PI * 2;
+        const dist = spawnCount > 1 ? 13.8 : 12.8;
+        const bx = this.player.x + Math.cos(a) * dist;
+        const bz = this.player.z + Math.sin(a) * dist;
+        // Primary Boss is current tier; Escort Bosses in late stages vary across Tiers II-V for combo attacks!
+        const escortTier = k === 0 ? tierIdx : Math.min(REGULAR_BOSS_COUNT - 1, Math.max(1, tierIdx - k));
+        const e = this._spawnEnemy(ENEMY_KIND.BOSS, bx, bz, escortTier);
+        if (e) {
+          if (spawnCount > 1 && k > 0) {
+            e.maxHp = Math.round(e.maxHp * 0.72);
+            e.hp = e.maxHp;
+          }
+          this._initBossSkyDrop(e, BOSS_TIERS[escortTier], k * 0.28);
+        }
+      }
+      this.sound.announceBoss(spawnCount >= 3, false);
       this._lastCountdownSec = 0;
       this.cb.onCountdown?.(null);
-      this.cb.onBanner?.(`${biome.icon} ${biome.name.toUpperCase()} · ${bt.name} ĐANG THẢ BOM ĐÁP XUỐNG!`);
+      const waveMsg =
+        spawnCount === 3
+          ? `${biome.icon} ${biome.name.toUpperCase()} · TAM BOSS ĐANG THẢ BOM ĐÁP XUỐNG!`
+          : spawnCount === 2
+            ? `${biome.icon} ${biome.name.toUpperCase()} · SONG BOSS ${bt.name.toUpperCase()} ĐÁP XUỐNG!`
+            : `${biome.icon} ${biome.name.toUpperCase()} · ${bt.name} ĐANG THẢ BOM ĐÁP XUỐNG!`;
+      this.cb.onBanner?.(waveMsg);
     }
 
     this.spawnTimer -= dt;
@@ -1773,7 +1808,7 @@ export class GameEngine {
     const ds = this._getDifficultyScaling();
     const bossWave = this.bossCountSpawned;
     const lvBonus = Math.max(0, this.level - 1);
-    const powerScale = 1 + Math.max(0, this.level - 6) * 0.04 + (this.player?.gun?.plus || 0) * 0.07;
+    const powerScale = 1 + Math.max(0, this.level - 5) * 0.055 + (this.player?.gun?.plus || 0) * 0.09;
     const isElite =
       !isBoss &&
       this.elapsed >= 65 &&
@@ -1823,6 +1858,7 @@ export class GameEngine {
     e.shadowScale = isBoss ? base.shadowScale * bt.scale : base.shadowScale * (isElite ? 1.32 : 1);
     e.bossTier = bossIdx;
     e.bossScale = isBoss ? bt.scale : 1;
+    e.enraged = false;
     e.isLegend = false;
     e.isElite = isElite;
     e.eliteShotCd = 2.0 + Math.random() * 1.4;
@@ -2278,6 +2314,10 @@ export class GameEngine {
 
     if (isBoss) {
       const bt = BOSS_TIERS[e.bossTier] || BOSS_TIERS[0];
+      // Dramatic double shockwave & particle explosion on every Boss defeat!
+      this._spawnNova(e.x, e.z, e.radius * 3.6);
+      this._spawnBurst(e.x, 1.9, e.z, bt.color, 26, 11.0);
+      this.camShake = Math.max(this.camShake, 0.95);
       if (bt.isSuper) {
         this.superBossKills++;
         // Clear lingering enemy hazards for a clean victory moment
@@ -3435,24 +3475,7 @@ export class GameEngine {
       }
     }
 
-    // All upgrades maxed -> auto-apply endless bonus & heal WITHOUT pausing the game!
-    if (available.length === 0) {
-      let bonusLevels = 1;
-      while (this.xp >= this.xpToNext) {
-        this.xp -= this.xpToNext;
-        this.level++;
-        this.xpToNext = this._calcXpToNext(this.level);
-        bonusLevels++;
-      }
-      p.hp = Math.min(p.maxHp, p.hp + 35 * bonusLevels);
-      p.boostTimer = Math.max(p.boostTimer, 4.0);
-      p.stats.damageMult += 0.04 * (bonusLevels - 1);
-      this.cb.onBanner?.(`⭐ LEVEL UP ${this.level}! Hồi máu & +${4 * bonusLevels}% sát thương!`);
-      this._emitHud(true);
-      return;
-    }
-
-    // Shuffle and pick up to 3; wait 0.45s so the player sees the golden pillar shoot up first!
+    // Shuffle available core upgrades first
     for (let i = available.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       const tmp = available[i];
@@ -3460,7 +3483,81 @@ export class GameEngine {
       available[j] = tmp;
     }
 
-    this.pendingChoices = available.slice(0, 3);
+    const picked = available.slice(0, 3);
+
+    // Never run out of meaningful choices at high levels!
+    // Top up to 3 cards with unmaxed Gear Forge upgrades, Gun Overcharge (+1), and Endless Limit-Break cards.
+    if (picked.length < 3) {
+      const extras = [];
+
+      // 1) Offer upgrading an unmaxed Attachment (+1 tier) right on Level-Up!
+      const unmaxedAtts = ATTACHMENT_IDS.filter((id) => p.gear[id] < 4);
+      if (unmaxedAtts.length > 0) {
+        const attId = unmaxedAtts[Math.floor(Math.random() * unmaxedAtts.length)];
+        const cur = p.gear[attId];
+        const nextTier = Math.min(4, cur + 1);
+        const att = ATTACHMENTS[attId];
+        const rar = RARITIES[nextTier];
+        const curText = cur >= 0 ? `Đang có Lv.${cur + 1}` : 'Chưa lắp';
+        extras.push({
+          id: `lv_att_${attId}`,
+          crateKind: 'att',
+          itemId: attId,
+          tier: nextTier,
+          name: att.labels[nextTier],
+          tag: 'Trang bị',
+          icon: att.icon,
+          accent: rar.css,
+          levelText: `${curText} → ${rar.badge}`,
+          desc: att.describe(nextTier),
+        });
+      }
+
+      // 2) Offer Overcharging the currently equipped Gun (+1 -> +8% DMG, +3% Fire Rate)
+      const curGun = GUNS[p.gun.id] || GUNS.m416;
+      const curRar = RARITIES[p.gun.tier] || RARITIES[0];
+      extras.push({
+        id: `lv_gun_${curGun.id}`,
+        crateKind: 'gun',
+        itemId: curGun.id,
+        tier: p.gun.tier,
+        name: `${curGun.name} +${(p.gun.plus || 0) + 1}`,
+        tag: 'Cường hóa',
+        icon: curGun.icon,
+        accent: curRar.css,
+        levelText: `CƯỜNG HÓA +${(p.gun.plus || 0) + 1}`,
+        desc: 'Cường hóa trực tiếp khẩu súng đang cầm: +8% sát thương & +3% tốc độ bắn vĩnh viễn.',
+      });
+
+      // 3) Endless Limit-Break cards (Vampire Survivors / Brotato style)
+      const lbPool = [...LIMIT_BREAK_CARDS];
+      for (let i = lbPool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = lbPool[i];
+        lbPool[i] = lbPool[j];
+        lbPool[j] = tmp;
+      }
+      for (const lb of lbPool) {
+        extras.push({
+          id: `lv_${lb.id}`,
+          crateKind: 'limit',
+          itemId: lb.id,
+          name: lb.name,
+          tag: lb.tag,
+          icon: lb.icon,
+          accent: lb.accent,
+          levelText: lb.levelText,
+          desc: lb.desc,
+        });
+      }
+
+      for (let i = 0; i < extras.length && picked.length < 3; i++) {
+        picked.push(extras[i]);
+      }
+    }
+
+    this.pendingChoices = picked;
+    this.pendingModalMeta = null;
     this.pendingModalTimer = 0.45;
     this._emitHud(true);
   }
@@ -3780,6 +3877,8 @@ export class GameEngine {
       let sy = 1;
       let sz = 1;
 
+      let bossPitch = 0;
+      let bossRoll = 0;
       if (e.kind === ENEMY_KIND.SLIME) {
         const s = Math.sin(e.phase);
         y = Math.max(0, s) * 0.28;
@@ -3801,31 +3900,55 @@ export class GameEngine {
           sz *= 0.84;
           sy *= 1.24;
         } else {
-          y = Math.abs(Math.sin(e.phase)) * 0.18 * e.bossScale;
+          const isEnraged = Boolean(e.enraged || e.superPhase >= 2);
+          const stride = Math.sin(e.phase * (isEnraged ? 1.25 : 1.0));
+          y = Math.abs(stride) * 0.2 * e.bossScale;
+          bossRoll = stride * (isEnraged ? 0.095 : 0.06);
+          if (isEnraged) {
+            const ragePulse = 1 + Math.sin(this.elapsed * 11 + i) * 0.045;
+            sx *= ragePulse;
+            sz *= ragePulse;
+          }
           if (e.landSquash > 0) {
             sx *= 1 + e.landSquash * 0.34;
             sz *= 1 + e.landSquash * 0.34;
             sy *= 1 - e.landSquash * 0.36;
           } else if (e.tpTimer > 0) {
-            sx *= 0.62;
-            sz *= 0.62;
-            sy *= 1.38;
+            // Rising levitation & vortex stretch before teleport blink
+            y += 0.55 * e.bossScale;
+            sx *= 0.64;
+            sz *= 0.64;
+            sy *= 1.42;
+            bossRoll = Math.sin(this.elapsed * 26) * 0.14;
           } else if (e.chargeWindup > 0) {
-            sx *= 1.22;
-            sz *= 1.22;
-            sy *= 0.76;
+            // Tense crouch anticipation before charge lunge
+            const crouch = 1 + Math.sin(this.elapsed * 22) * 0.07;
+            sx *= 1.24 * crouch;
+            sz *= 1.24 * crouch;
+            sy *= 0.72;
+            bossPitch = -0.18;
+          } else if (e.chargeTimer > 0) {
+            // Aggressive forward lunge tilt & speed stretch
+            sx *= 0.88;
+            sy *= 0.88;
+            sz *= 1.2;
+            bossPitch = 0.32;
           }
         }
       }
 
       const kbHop = e.kbTimer > 0 && e.kind !== ENEMY_KIND.BOSS ? e.kbTimer * 0.9 : 0;
       const launchTilt = e.airY > 0.05 ? Math.min(1.1, e.airY * 0.35) : 0;
-      if (launchTilt === 0 && e.kind !== ENEMY_KIND.GOLEM) {
+      if (launchTilt === 0 && e.kind !== ENEMY_KIND.GOLEM && e.kind !== ENEMY_KIND.BOSS) {
         // Direct flat-matrix write skips Euler->Quaternion->Matrix4.compose for 90%+ of enemies!
         writeYRotScale(mesh.instanceMatrix.array, slot, e.x, y + kbHop + e.airY, e.z, e.yaw, sx, sy, sz);
       } else {
         d.position.set(e.x, y + kbHop + e.airY, e.z);
-        d.rotation.set(launchTilt, e.yaw, e.kind === ENEMY_KIND.GOLEM ? Math.sin(e.phase) * 0.06 : launchTilt * 0.5);
+        if (e.kind === ENEMY_KIND.BOSS) {
+          d.rotation.set(bossPitch, e.yaw, bossRoll, 'YXZ');
+        } else {
+          d.rotation.set(launchTilt, e.yaw, e.kind === ENEMY_KIND.GOLEM ? Math.sin(e.phase) * 0.06 : launchTilt * 0.5);
+        }
         d.scale.set(sx, sy, sz);
         d.updateMatrix();
         mesh.setMatrixAt(slot, d.matrix);

@@ -229,7 +229,7 @@ export interface UpgradeChoice {
   levelLabel?: string;
   levelText?: string;
   desc: string;
-  crateKind?: 'gun' | 'att' | 'perk';
+  crateKind?: 'gun' | 'att' | 'perk' | 'limit';
   itemId?: string;
   tier?: number;
   def?: UpgradeDef;

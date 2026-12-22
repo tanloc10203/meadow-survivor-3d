@@ -87,39 +87,36 @@ export function createTerrainTexture(kind: TerrainTexKind): THREE.CanvasTexture 
   };
 
   if (kind === 'magma') {
-    // Dark volcanic basalt stone with glowing orange-gold lava fissures!
-    ctx.fillStyle = '#2d1614';
+    // Clean warm-charcoal volcanic slate floor with subtle recessed ember veins (high contrast for mobs & bullets!)
+    ctx.fillStyle = '#3b3337';
     ctx.fillRect(0, 0, size, size);
-    for (let i = 0; i < 42; i++) {
-      ctx.fillStyle = i % 2 === 0 ? 'rgba(68, 30, 24, 0.55)' : 'rgba(24, 10, 10, 0.5)';
+    for (let i = 0; i < 36; i++) {
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(82, 70, 74, 0.42)' : 'rgba(38, 32, 36, 0.42)';
       const x = rand() * size;
       const y = rand() * size;
-      const w = 18 + rand() * 34;
-      const h = 16 + rand() * 28;
+      const w = 22 + rand() * 38;
+      const h = 20 + rand() * 32;
       ctx.fillRect(x, y, w, h);
     }
-    // Glowing lava cracks (outer ember glow + bright molten core)
+    // Subtle, wide-spaced glowing ember seams (never competes visually with red Slimes or neon-pink Boss orbs!)
     const cracks: [number, number, number, number][] = [];
-    for (let i = 0; i < 16; i++) {
+    for (let i = 0; i < 9; i++) {
       let cx = rand() * size;
       let cy = rand() * size;
-      for (let s = 0; s < 3; s++) {
-        const nx = cx + (rand() - 0.5) * 68;
-        const ny = cy + (rand() - 0.5) * 68;
+      for (let s = 0; s < 2; s++) {
+        const nx = cx + (rand() - 0.5) * 62;
+        const ny = cy + (rand() - 0.5) * 62;
         cracks.push([cx, cy, nx, ny]);
         cx = nx;
         cy = ny;
       }
     }
     ctx.lineCap = 'round';
-    ctx.strokeStyle = 'rgba(234, 88, 12, 0.55)';
-    ctx.lineWidth = 5.5;
+    ctx.strokeStyle = 'rgba(194, 65, 12, 0.36)';
+    ctx.lineWidth = 4.5;
     for (const [x1, y1, x2, y2] of cracks) wrapStroke(x1, y1, x2, y2);
-    ctx.strokeStyle = '#ff6b00';
-    ctx.lineWidth = 2.6;
-    for (const [x1, y1, x2, y2] of cracks) wrapStroke(x1, y1, x2, y2);
-    ctx.strokeStyle = '#fde047';
-    ctx.lineWidth = 1.0;
+    ctx.strokeStyle = 'rgba(249, 115, 22, 0.62)';
+    ctx.lineWidth = 1.6;
     for (const [x1, y1, x2, y2] of cracks) wrapStroke(x1, y1, x2, y2);
   } else if (kind === 'ice') {
     // Frozen tundra & fractured glacier sheet with sparkling frost highlights

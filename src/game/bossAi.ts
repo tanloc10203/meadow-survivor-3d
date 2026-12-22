@@ -186,6 +186,7 @@ export function updateBossSkills(engine: any, dt: number): void {
           engine._resolveWorldBounds(e);
           engine.sound.teleport();
           engine.camShake = Math.max(engine.camShake, 0.85);
+          e.landSquash = 0.72;
           engine._spawnNova(e.x, e.z, e.tpRadius * 1.45);
           engine._spawnBurst(e.x, 1.5, e.z, e.tpColor, 18, 9.0);
           if (e.tpBolt) engine._spawnBolt(e.x, e.z);
@@ -221,7 +222,22 @@ export function updateBossSkills(engine: any, dt: number): void {
       }
       if (e.chargeTimer > 0) {
         e.chargeTimer -= dt;
+        // Trailing dust/ember sparks during high-speed Boss lunge!
+        if (Math.random() < dt * 22) {
+          engine._spawnParticle(
+            e.x + (Math.random() - 0.5) * e.radius,
+            0.35 + Math.random() * 0.6,
+            e.z + (Math.random() - 0.5) * e.radius,
+            -e.chargeDx * 2.5 + (Math.random() - 0.5) * 1.5,
+            1.4 + Math.random() * 1.8,
+            -e.chargeDz * 2.5 + (Math.random() - 0.5) * 1.5,
+            0.35,
+            0.75,
+            bt.color
+          );
+        }
         if (e.chargeTimer <= 0 && e.chargeOrbs > 0) {
+          e.landSquash = 0.6;
           e.spiralAngle += 0.35;
           fireRadialOrbs(engine, e.x, e.z, e.chargeOrbs, 9.2, Math.round(e.damage * 0.58), bt.color, e.spiralAngle, e.radius + 0.6);
           e.chargeOrbs = 0;
@@ -239,6 +255,7 @@ export function updateBossSkills(engine: any, dt: number): void {
         if ((hpRatio <= 0.66 && e.superPhase === 1) || (hpRatio <= 0.33 && e.superPhase === 2)) {
           e.superPhase++;
           e.armorTimer = 1.6;
+          e.landSquash = 0.9;
           e.speed *= 1.15;
           engine.sound.superBoss();
           engine.camShake = 1.25;
@@ -294,9 +311,37 @@ export function updateBossSkills(engine: any, dt: number): void {
         continue;
       }
 
-      // Distinct Regular Boss Skill Kits (Tiers I -> V+)
-      e.skillA -= dt;
-      e.skillB -= dt;
+      // Regular Boss Enrage at <= 38% HP: dramatic roar burst, faster skill cadence & fiery aura!
+      const hpRatio = e.hp / Math.max(1, e.maxHp);
+      if (!e.enraged && hpRatio <= 0.38) {
+        e.enraged = true;
+        e.speed *= 1.12;
+        e.landSquash = 0.85;
+        engine.sound.charge();
+        engine.camShake = Math.max(engine.camShake, 0.72);
+        engine._spawnNova(e.x, e.z, e.radius * 3.4);
+        engine._spawnBurst(e.x, 1.8, e.z, bt.color, 18, 9.2);
+        engine.cb.onBanner?.(`🔥 ${bt.name.toUpperCase()} NỔI ĐIÊN CUỒNG NỘ!`);
+      }
+      if (e.enraged && Math.random() < dt * 10) {
+        const a = Math.random() * Math.PI * 2;
+        engine._spawnParticle(
+          e.x + Math.cos(a) * e.radius * 0.85,
+          0.4 + Math.random() * 1.4,
+          e.z + Math.sin(a) * e.radius * 0.85,
+          (Math.random() - 0.5) * 1.2,
+          2.6 + Math.random() * 2.2,
+          (Math.random() - 0.5) * 1.2,
+          0.42,
+          0.65,
+          bt.color
+        );
+      }
+
+      // Distinct Regular Boss Skill Kits (Tiers I -> V+, faster tempo when enraged)
+      const skillDt = e.enraged ? dt * 1.22 : dt;
+      e.skillA -= skillDt;
+      e.skillB -= skillDt;
 
       if (e.bossTier === 0) {
         if (e.skillA <= 0 && distP < 12) {

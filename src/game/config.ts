@@ -186,13 +186,13 @@ export const ENEMY_STATS: EnemyStatDef[] = [
     kind: ENEMY_KIND.BOSS,
     name: 'Vệ Thần Cổ Đại',
     color: 0xe11d48,
-    hp: 1400,
-    speed: 2.65,
+    hp: 2200,
+    speed: 2.75,
     radius: 1.75,
     shadowScale: 3.8,
-    damage: 28,
-    xp: 110,
-    mass: 6.0,
+    damage: 30,
+    xp: 140,
+    mass: 6.5,
   },
 ];
 

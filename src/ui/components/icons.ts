@@ -155,18 +155,23 @@ export function getGameIconName(id: string): string {
     case 'medkit':
       return id;
     case 'might':
+    case 'lb_might':
       return 'damage';
     case 'lightning':
+    case 'lb_rate':
       return 'bolt';
     case 'speed':
       return 'boots';
     case 'vitality':
     case 'heal_fallback':
     case 'titan_blood':
+    case 'lb_vital':
       return 'heart';
     case 'boss_slayer':
+    case 'lb_boss':
       return 'boss';
     case 'crit_dmg':
+    case 'lb_crit':
       return 'scope';
     case 'overclock':
       return 'bolt';

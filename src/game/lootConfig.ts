@@ -18,14 +18,14 @@ export const GUNS: Record<GunId, GunDef> = {
     name: 'M416',
     label: 'Súng trường',
     icon: '🔫',
-    damage: 21,
-    cooldown: 0.36,
+    damage: 23,
+    cooldown: 0.34,
     pellets: 1,
     spread: 0.08,
     speed: 29,
     pierce: 0,
     range: 24,
-    critBonus: 0.06,
+    critBonus: 0.07,
     knockback: 7.4,
     bulletColor: 0xffb703,
     bulletScale: [0.85, 0.85, 1.15],
@@ -36,14 +36,14 @@ export const GUNS: Record<GunId, GunDef> = {
     name: 'AKM',
     label: 'Súng trường nặng',
     icon: '🧨',
-    damage: 33,
-    cooldown: 0.48,
+    damage: 35,
+    cooldown: 0.46,
     pellets: 1,
     spread: 0.1,
     speed: 28,
     pierce: 1,
-    range: 23,
-    critBonus: 0.08,
+    range: 23.5,
+    critBonus: 0.09,
     knockback: 11.8,
     bulletColor: 0xfb923c,
     bulletScale: [0.95, 0.95, 1.35],
@@ -54,7 +54,7 @@ export const GUNS: Record<GunId, GunDef> = {
     name: 'Vector',
     label: 'Tiểu liên',
     icon: '💨',
-    damage: 14,
+    damage: 13,
     cooldown: 0.16,
     pellets: 1,
     spread: 0.13,
@@ -73,7 +73,7 @@ export const GUNS: Record<GunId, GunDef> = {
     label: 'Tiểu liên chiến thuật',
     icon: '⚡',
     damage: 20,
-    cooldown: 0.25,
+    cooldown: 0.24,
     pellets: 1,
     spread: 0.06,
     speed: 31,
@@ -90,7 +90,7 @@ export const GUNS: Record<GunId, GunDef> = {
     name: 'S12K',
     label: 'Shotgun',
     icon: '💥',
-    damage: 17,
+    damage: 15,
     cooldown: 0.74,
     pellets: 5,
     spread: 0.13,
@@ -108,7 +108,7 @@ export const GUNS: Record<GunId, GunDef> = {
     name: 'DP-28',
     label: 'Súng máy nhẹ',
     icon: '🛸',
-    damage: 26,
+    damage: 24,
     cooldown: 0.43,
     pellets: 2,
     spread: 0.09,
@@ -139,7 +139,7 @@ export const BOSS_TIERS: BossTierDef[] = [
     color: 0xe11d48,
     css: '#e11d48',
     scale: 1.0,
-    hpMult: 1.3,
+    hpMult: 1.65,
     speedMult: 1.0,
     dmgMult: 1.25,
     gunDropChance: 0.72,
@@ -160,7 +160,7 @@ export const BOSS_TIERS: BossTierDef[] = [
     color: 0x7c3aed,
     css: '#7c3aed',
     scale: 1.15,
-    hpMult: 2.5,
+    hpMult: 3.4,
     speedMult: 1.08,
     dmgMult: 1.65,
     gunDropChance: 0.8,
@@ -180,7 +180,7 @@ export const BOSS_TIERS: BossTierDef[] = [
     color: 0x0284c7,
     css: '#0284c7',
     scale: 1.3,
-    hpMult: 4.5,
+    hpMult: 6.5,
     speedMult: 1.14,
     dmgMult: 2.15,
     gunDropChance: 0.75,
@@ -200,7 +200,7 @@ export const BOSS_TIERS: BossTierDef[] = [
     color: 0xea580c,
     css: '#ea580c',
     scale: 1.45,
-    hpMult: 7.8,
+    hpMult: 11.5,
     speedMult: 1.2,
     dmgMult: 2.8,
     gunDropChance: 0.84,
@@ -220,7 +220,7 @@ export const BOSS_TIERS: BossTierDef[] = [
     color: 0xf59e0b,
     css: '#f59e0b',
     scale: 1.6,
-    hpMult: 13.5,
+    hpMult: 20.0,
     speedMult: 1.25,
     dmgMult: 3.65,
     gunDropChance: 0.92,
@@ -242,7 +242,7 @@ export const BOSS_TIERS: BossTierDef[] = [
     color: 0xff0055,
     css: '#ff0055',
     scale: 2.35,
-    hpMult: 32.0,
+    hpMult: 48.0,
     speedMult: 1.18,
     dmgMult: 4.5,
     gunDropChance: 1.0,
@@ -415,6 +415,93 @@ export const AIRDROP_PERKS: AirdropPerkDef[] = [
     apply: (p) => {
       p.stats.cooldownMult = Math.max(0.3, Math.round((p.stats.cooldownMult - 0.08) * 1000) / 1000);
       p.stats.moveSpeed = Math.round(p.stats.moveSpeed * 1.07 * 100) / 100;
+    },
+  },
+];
+
+export interface LimitBreakDef {
+  id: 'lb_might' | 'lb_rate' | 'lb_crit' | 'lb_boss' | 'lb_vital';
+  name: string;
+  tag: string;
+  icon: string;
+  accent: string;
+  levelText: string;
+  desc: string;
+  floatText: string;
+  apply: (p: PlayerState) => void;
+}
+
+/**
+ * Endless Limit-Break cards (Vampire Survivors / Brotato style) so high-level players
+ * ALWAYS have meaningful 3-card choices even after maxing out all 10 core upgrades.
+ */
+export const LIMIT_BREAK_CARDS: LimitBreakDef[] = [
+  {
+    id: 'lb_might',
+    name: 'Đột Phá Hỏa Lực',
+    tag: 'Vượt Giới Hạn',
+    icon: '🔥',
+    accent: '#f97316',
+    levelText: 'CỘNG DỒN VÔ HẠN',
+    desc: '+10% sát thương toàn bộ vũ khí & kỹ năng.',
+    floatText: '+10% Sát thương!',
+    apply: (p) => {
+      p.stats.damageMult = Math.round((p.stats.damageMult + 0.1) * 100) / 100;
+    },
+  },
+  {
+    id: 'lb_rate',
+    name: 'Đột Phá Tốc Xả',
+    tag: 'Vượt Giới Hạn',
+    icon: '⚡',
+    accent: '#fde047',
+    levelText: 'CỘNG DỒN VÔ HẠN',
+    desc: '+8% tốc độ bắn vĩnh viễn cho mọi khẩu súng.',
+    floatText: '+8% Tốc bắn!',
+    apply: (p) => {
+      p.stats.fireRateMult = Math.round(((p.stats.fireRateMult || 1) + 0.08) * 100) / 100;
+    },
+  },
+  {
+    id: 'lb_crit',
+    name: 'Đột Phá Chí Mạng',
+    tag: 'Vượt Giới Hạn',
+    icon: '🎯',
+    accent: '#f59e0b',
+    levelText: 'CỘNG DỒN VÔ HẠN',
+    desc: '+4% tỉ lệ chí mạng & +15% sát thương chí mạng.',
+    floatText: '+4% Crit · +15% DMG Crit!',
+    apply: (p) => {
+      p.stats.critChanceBonus = Math.round(((p.stats.critChanceBonus || 0) + 0.04) * 100) / 100;
+      p.stats.critDmgBonus = Math.round(((p.stats.critDmgBonus || 0) + 0.15) * 100) / 100;
+    },
+  },
+  {
+    id: 'lb_boss',
+    name: 'Đột Phá Diệt Boss',
+    tag: 'Vượt Giới Hạn',
+    icon: '☠️',
+    accent: '#ef4444',
+    levelText: 'CỘNG DỒN VÔ HẠN',
+    desc: '+12% sát thương trực tiếp lên Boss & Quái Tinh Anh.',
+    floatText: '+12% Sát thương Boss!',
+    apply: (p) => {
+      p.stats.bossDamageMult = Math.round(((p.stats.bossDamageMult || 1) + 0.12) * 100) / 100;
+    },
+  },
+  {
+    id: 'lb_vital',
+    name: 'Đột Phá Sinh Lực',
+    tag: 'Vượt Giới Hạn',
+    icon: '❤️',
+    accent: '#22c55e',
+    levelText: 'CỘNG DỒN VÔ HẠN',
+    desc: '+22 máu tối đa, hồi ngay +35 HP và +0.4 máu/giây.',
+    floatText: '+22 Max HP · +35 HP!',
+    apply: (p) => {
+      p.maxHp += 22;
+      p.hp = Math.min(p.maxHp, p.hp + 35);
+      p.stats.regen = Math.round((p.stats.regen + 0.4) * 100) / 100;
     },
   },
 ];
