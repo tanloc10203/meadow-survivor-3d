@@ -226,6 +226,88 @@ body {
   background: linear-gradient(90deg, #0284c7, #38bdf8);
 }
 
+.overdrive-bar {
+  cursor: pointer;
+  pointer-events: auto;
+  border: 1.5px solid rgba(251, 191, 36, 0.32);
+  padding: 0;
+  text-align: left;
+  font-family: inherit;
+  color: #fef3c7;
+  transition: transform 0.12s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.overdrive-bar .stat-bar-fill {
+  background: linear-gradient(90deg, #d97706, #fbbf24);
+}
+
+.overdrive-bar.ready {
+  border-color: #fde047;
+  box-shadow: 0 0 14px rgba(251, 191, 36, 0.65);
+  animation: hpBarBeat 0.8s ease-in-out infinite;
+}
+
+.overdrive-bar.active {
+  border-color: #fef08a;
+  box-shadow: 0 0 18px rgba(249, 115, 22, 0.85);
+}
+
+.overdrive-bar.active .stat-bar-fill {
+  background: linear-gradient(90deg, #ef4444, #f97316, #fde047);
+}
+
+.combo-badge {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.84);
+  border: 1.5px solid rgba(251, 191, 36, 0.55);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.35);
+}
+
+.combo-badge strong {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 900;
+  color: #fde047;
+  font-variant-numeric: tabular-nums;
+}
+
+.combo-badge span {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #fed7aa;
+}
+
+.combo-badge.hot {
+  border-color: #f97316;
+  background: rgba(124, 45, 18, 0.88);
+  box-shadow: 0 0 14px rgba(249, 115, 22, 0.55);
+}
+
+.touch-overdrive {
+  position: fixed;
+  right: 16px;
+  bottom: calc(160px + env(safe-area-inset-bottom, 0px));
+  width: 66px;
+  height: 66px;
+  border-radius: 50%;
+  border: 2px solid #fef08a;
+  background: linear-gradient(135deg, #f97316, #fbbf24);
+  color: #0f172a;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 900;
+  box-shadow: 0 0 20px rgba(251, 191, 36, 0.72);
+  pointer-events: auto;
+  z-index: 25;
+  animation: hpBarBeat 0.75s ease-in-out infinite;
+}
+
 .stat-bar-label {
   position: relative;
   z-index: 1;

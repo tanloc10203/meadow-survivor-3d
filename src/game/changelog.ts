@@ -6,10 +6,19 @@ import type { ChangelogEntry } from '../types/game';
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.50',
+    date: '22/12/2026',
+    title: 'Hệ thống Combo Kill & Chế độ Bùng Nổ OVERDRIVE [E]',
+    latest: true,
+    items: [
+      { type: 'new', text: 'Chuỗi Combo Kill (×15 Spree → ×30 Dominating → ×50 Rampage → ×80 Unstoppable → ×100+ Godlike) kèm âm thanh tăng tông & huy hiệu Combo góc trên trái.' },
+      { type: 'new', text: 'Thanh Nộ OVERDRIVE [E]: hạ quái & Boss để tích đầy 100%, bấm phím E (hoặc chạm nút ⚡ NỘ trên điện thoại) để bật 6.5 giây Cuồng Bạo — ×1.75 tốc bắn, +35% sát thương, đạn lửa vàng, sóng đẩy lùi đàn quái và camera zoom cận kịch tính!' },
+    ],
+  },
+  {
     version: '1.0.49',
     date: '22/12/2026',
     title: 'Thời Tiết Động & Thiên Nhiên Sống theo từng Bản Đồ (Bướm, Mưa Sấm, Tuyết, Tàn Lửa, Cát Bay)',
-    latest: true,
     items: [
       { type: 'new', text: 'Thêm hệ thống Thời tiết & Thiên nhiên động riêng cho cả 7 bản đồ (chỉ tốn đúng +1 draw call nhờ InstancedMesh): bướm & bồ công anh bay trên Thảo Nguyên, mưa chéo kèm chớp trời trên Biển Nông Bão Tố, tuyết rơi Băng Lôi, tàn lửa bay ngược Dung Nham, cát cuốn Sa Mạc và mảnh vỡ hư không trên Nhật Thực.' },
       { type: 'fix', text: 'Tự động co giãn mật độ thời tiết theo mức đồ họa (120 FPS / Siêu nhẹ / Cân bằng / Đẹp) để giữ vững FPS mượt mà.' },

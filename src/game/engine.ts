@@ -436,6 +436,12 @@ export class GameEngine {
       totalDist: 210,
     };
     this.nextAirdropTime = 30;
+    this.comboCount = 0;
+    this.comboTimer = 0;
+    this.maxCombo = 0;
+    this.overdriveCharge = 0;
+    this.overdriveTimer = 0;
+    this.overdriveMaxDur = 6.5;
     this.enemyOrbCount = 0;
     this.meteorCount = 0;
     this.waterRipples = Array.from({ length: 64 }, () => ({
@@ -647,6 +653,11 @@ export class GameEngine {
     this.nearbyGunIdx = -1;
     this.lootRespawnTimer = 10;
     this.nextAirdropTime = 30;
+    this.comboCount = 0;
+    this.comboTimer = 0;
+    this.maxCombo = 0;
+    this.overdriveCharge = 0;
+    this.overdriveTimer = 0;
     this.enemyOrbCount = 0;
     this.meteorCount = 0;
     this.waterRippleCount = 0;
@@ -1018,13 +1029,47 @@ export class GameEngine {
       this.sound.unlock();
       if (code === 'Space' || code === 'ShiftLeft' || code === 'ShiftRight') {
         this.triggerDash();
-      } else if (code === 'KeyF' || code === 'KeyE') {
+      } else if (code === 'KeyE') {
+        if (this.overdriveCharge >= 100 && this.overdriveTimer <= 0) {
+          this.triggerOverdrive();
+        } else {
+          this.interactLoot();
+        }
+      } else if (code === 'KeyF') {
         this.interactLoot();
       } else if (code === 'Escape' || code === 'KeyP') {
         this.togglePause();
       }
     }
     this.keys[code] = down;
+  }
+
+  triggerOverdrive() {
+    if (this.state !== 'playing') return;
+    if (this.overdriveTimer > 0 || this.overdriveCharge < 100) return;
+    const p = this.player;
+    this.overdriveCharge = 0;
+    this.overdriveTimer = this.overdriveMaxDur;
+    p.iFrames = Math.max(p.iFrames, 0.9);
+    this.camShake = Math.max(this.camShake, 0.78);
+    this.sound.overdrive();
+    this._spawnNova(p.x, p.z, 7.6);
+    this._spawnBurst(p.x, 1.1, p.z, 0xfde047, 24, 9.8);
+    for (let i = 0; i < this.enemyCount; i++) {
+      const e = this.enemies[i];
+      if (e.dead || e.kind === ENEMY_KIND.BOSS) continue;
+      const dx = e.x - p.x;
+      const dz = e.z - p.z;
+      const d = Math.hypot(dx, dz);
+      if (d > 0.01 && d < 7.2) {
+        const push = (7.2 - d) * 1.4;
+        e.vx += (dx / d) * push;
+        e.vz += (dz / d) * push;
+      }
+    }
+    this.cb.onBanner?.('⚡ OVERDRIVE KÍCH HOẠT! 6.5s Tốc bắn ×1.75 · +35% DMG · Đạn Lửa!');
+    this.cb.onFloat?.({ text: '⚡ OVERDRIVE!', color: '#fde047', big: true });
+    this._emitHud(true);
   }
 
   _loop(now) {
@@ -1147,6 +1192,28 @@ export class GameEngine {
       p.boostTimer = Math.max(0, p.boostTimer - dt);
       regenRate += 2.6;
       boostSpeedMult = 1.18;
+    }
+    if (this.comboTimer > 0) {
+      this.comboTimer = Math.max(0, this.comboTimer - dt);
+      if (this.comboTimer === 0) this.comboCount = 0;
+    }
+    if (this.overdriveTimer > 0) {
+      this.overdriveTimer = Math.max(0, this.overdriveTimer - dt);
+      boostSpeedMult = Math.max(boostSpeedMult, 1.2);
+      if (Math.random() < dt * 16) {
+        const a = Math.random() * Math.PI * 2;
+        this._spawnParticle(
+          p.x + Math.cos(a) * 0.95,
+          0.35 + Math.random() * 1.1,
+          p.z + Math.sin(a) * 0.95,
+          (Math.random() - 0.5) * 1.2,
+          2.8 + Math.random() * 2.2,
+          (Math.random() - 0.5) * 1.2,
+          0.38,
+          0.65,
+          Math.random() > 0.35 ? 0xfde047 : 0xf97316
+        );
+      }
     }
     if (p.hp < p.maxHp) {
       p.hp = Math.min(p.maxHp, p.hp + regenRate * dt);
@@ -1339,9 +1406,10 @@ export class GameEngine {
     // 8. VFX (particles, lightning bolts, nova rings)
     this._updateVfx(dt);
 
-    // 9. Smooth camera follow + screen shake
+    // 9. Smooth camera follow + screen shake + subtle Overdrive punch-in zoom!
+    const odZoom = this.overdriveTimer > 0 ? 1.5 : 0;
     const targetCamX = p.x + p.vx * 0.22;
-    const targetCamZ = p.z + 18.2 + p.vz * 0.16;
+    const targetCamZ = p.z + (18.2 - odZoom * 0.85) + p.vz * 0.16;
     const camLerp = 1 - Math.exp(-8.5 * dt);
     this.camPos.x += (targetCamX - this.camPos.x) * camLerp;
     this.camPos.z += (targetCamZ - this.camPos.z) * camLerp;
@@ -1356,8 +1424,8 @@ export class GameEngine {
       this.camShake = 0;
     }
 
-    this.camera.position.set(this.camPos.x + shakeX, 21.8, this.camPos.z + shakeZ);
-    this.camera.lookAt(this.camPos.x + shakeX * 0.4, 0.35, this.camPos.z - 18.2 + shakeZ * 0.4);
+    this.camera.position.set(this.camPos.x + shakeX, 21.8 - odZoom, this.camPos.z + shakeZ);
+    this.camera.lookAt(this.camPos.x + shakeX * 0.4, 0.35, this.camPos.z - (18.2 - odZoom * 0.85) + shakeZ * 0.4);
   }
 
   _resolveWorldBounds(entity, slideVel = false) {
@@ -1912,7 +1980,8 @@ export class GameEngine {
 
   _updateWeapons(dt) {
     const p = this.player;
-    const dmgMult = p.stats.damageMult;
+    const odActive = this.overdriveTimer > 0;
+    const dmgMult = p.stats.damageMult * (odActive ? 1.35 : 1);
     const cdMult = p.stats.cooldownMult;
 
     // 1. Primary PUBG Gun (M416 / AKM / Vector / UMP45 / S12K / DP-28) + attachments + Xạ Thủ level
@@ -1948,9 +2017,9 @@ export class GameEngine {
 
         const plusMultDmg = 1 + (p.gun.plus || 0) * 0.08;
         const plusMultRate = 1 + (p.gun.plus || 0) * 0.03;
-        const perkRate = p.stats.fireRateMult || 1;
+        const perkRate = (p.stats.fireRateMult || 1) * (odActive ? 1.75 : 1);
         const totalRate = rar.rateMult * lvRate * magRate * plusMultRate * perkRate;
-        p.timers.bow = Math.max(0.055, (gun.cooldown * cdMult) / totalRate);
+        p.timers.bow = Math.max(0.042, (gun.cooldown * cdMult) / totalRate);
 
         let aimAngle = p.yaw;
         const nearest = this._findNearestEnemy(p.x, p.z, range);
@@ -1978,7 +2047,7 @@ export class GameEngine {
             pierce,
             gun.knockback,
             isCrit,
-            isCrit ? 0xfef08a : gun.bulletColor,
+            odActive ? 0xfde047 : isCrit ? 0xfef08a : gun.bulletColor,
             gun.bulletScale,
             life
           );
@@ -2310,6 +2379,24 @@ export class GameEngine {
     this.kills++;
     const baseColor = ENEMY_STATS[e.kind].color;
     const isBoss = e.kind === ENEMY_KIND.BOSS;
+    this.comboCount++;
+    this.comboTimer = 2.8;
+    if (this.comboCount > this.maxCombo) this.maxCombo = this.comboCount;
+    if (this.overdriveTimer <= 0) {
+      const wasReady = this.overdriveCharge >= 100;
+      const gain = isBoss ? 30 : e.isElite ? 7 : 2.3;
+      this.overdriveCharge = Math.min(100, this.overdriveCharge + gain);
+      if (!wasReady && this.overdriveCharge >= 100) {
+        this.sound.combo(4);
+        this.cb.onBanner?.('⚡ THANH NỘ ĐẦY! Nhấn [E] để kích hoạt OVERDRIVE!');
+      }
+    }
+    if (this.comboCount === 15 || this.comboCount === 30 || this.comboCount === 50 || this.comboCount === 80 || (this.comboCount >= 100 && this.comboCount % 50 === 0)) {
+      const tier = this.comboCount >= 100 ? 5 : this.comboCount >= 80 ? 4 : this.comboCount >= 50 ? 3 : this.comboCount >= 30 ? 2 : 1;
+      const tag = this.comboCount >= 100 ? 'GODLIKE!' : this.comboCount >= 80 ? 'UNSTOPPABLE!' : this.comboCount >= 50 ? 'RAMPAGE!' : this.comboCount >= 30 ? 'DOMINATING!' : 'KILLING SPREE!';
+      this.sound.combo(tier);
+      this.cb.onFloat?.({ text: `🔥 ×${this.comboCount} ${tag}`, color: '#fbbf24', big: true });
+    }
     this._spawnBurst(e.x, isBoss ? 1.5 : 0.65, e.z, baseColor, isBoss ? 22 : 6, isBoss ? 9.5 : 5.2);
     this._spawnGem(e.x, e.z, e.xp);
 
@@ -4413,6 +4500,19 @@ export class GameEngine {
     p.dashMaxCd = dashMaxCd;
     if (p.dashCd > dashMaxCd) p.dashCd = dashMaxCd;
 
+    const comboLabel =
+      this.comboCount >= 100
+        ? 'GODLIKE'
+        : this.comboCount >= 80
+          ? 'UNSTOPPABLE'
+          : this.comboCount >= 50
+            ? 'RAMPAGE'
+            : this.comboCount >= 30
+              ? 'DOMINATING'
+              : this.comboCount >= 15
+                ? 'SPREE'
+                : 'COMBO';
+
     this.cb.onHud?.({
       hp: Math.ceil(p.hp),
       maxHp: p.maxHp,
@@ -4426,6 +4526,11 @@ export class GameEngine {
       dashCd: p.dashCd,
       dashMaxCd,
       dashCdrPct,
+      combo: this.comboCount,
+      comboLabel,
+      overdriveCharge: this.overdriveCharge,
+      overdriveActive: this.overdriveTimer > 0,
+      overdriveRatio: this.overdriveTimer > 0 ? this.overdriveTimer / this.overdriveMaxDur : this.overdriveCharge / 100,
       summary: this._computeCombatSummary(),
       surrounded: this.surroundedTimer > 0 && p.dashCd <= 0,
       stunned: p.stunTimer > 0,

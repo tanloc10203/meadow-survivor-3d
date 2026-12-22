@@ -101,6 +101,14 @@
           <div class="stat-bar-fill" id="dash-fill"></div>
           <span class="stat-bar-label"><i data-ico="dash" data-size="13"></i> Dash <small id="dash-key">[Space]</small></span>
         </div>
+        <button class="stat-bar overdrive-bar" id="overdrive-bar" type="button" data-tip-title="⚡ Nộ Overdrive [E]" data-tip="Hạ quái để tích đầy thanh Nộ. Bấm [E] hoặc click vào thanh để bật 6.5s Cuồng Bạo (×1.75 tốc bắn, +35% DMG, đạn lửa)!" data-tip-accent="#fbbf24" data-tip-pos="bottom">
+          <div class="stat-bar-fill" id="overdrive-fill"></div>
+          <span class="stat-bar-label"><i data-ico="bolt" data-size="13"></i> <strong id="overdrive-text">Nộ 0%</strong></span>
+        </button>
+        <div id="combo-badge" class="combo-badge hidden">
+          <strong id="combo-val">×15</strong>
+          <span id="combo-label">COMBO</span>
+        </div>
         <div id="low-hp-alert" class="low-hp-alert hidden">
           <i data-ico="warn" data-size="13"></i> MÁU THẤP! Tìm Medkit
         </div>
@@ -250,6 +258,7 @@
           <div id="joy-knob" class="joy-knob"></div>
         </div>
       </div>
+      <button id="touch-overdrive" class="touch-overdrive hidden" type="button">⚡ NỘ</button>
       <button id="touch-dash" class="touch-dash">DASH</button>
     </div>
 

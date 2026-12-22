@@ -292,6 +292,11 @@ export interface HudSnapshot {
   dashCd: number;
   dashMaxCd: number;
   dashCdrPct: number;
+  combo: number;
+  comboLabel: string;
+  overdriveCharge: number;
+  overdriveActive: boolean;
+  overdriveRatio: number;
   summary: CombatSummary;
   surrounded: boolean;
   stunned: boolean;

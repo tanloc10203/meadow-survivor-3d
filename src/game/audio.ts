@@ -310,6 +310,23 @@ export class SoundEngine {
     this._tone('sine', 520, 680, 0.045, 0.05);
   }
 
+  combo(tier = 1) {
+    if (!this._canPlay('combo', 160)) return;
+    const base = 440 + Math.min(tier, 6) * 75;
+    this._tone('triangle', base, base * 1.25, 0.14, 0.065, 0);
+    this._tone('sine', base * 1.5, base * 2.0, 0.2, 0.055, 0.055);
+  }
+
+  overdrive() {
+    if (!this._canPlay('overdrive', 350)) return;
+    this._tone('sawtooth', 160, 540, 0.36, 0.09, 0);
+    this._tone('triangle', 320, 980, 0.42, 0.085, 0.06);
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    for (let i = 0; i < notes.length; i++) {
+      this._tone('sine', notes[i], notes[i] * 1.03, 0.26, 0.07, 0.1 + i * 0.045);
+    }
+  }
+
   crit() {
     if (!this._canPlay('crit', 85)) return;
     this._tone('triangle', 880, 1320, 0.07, 0.052);

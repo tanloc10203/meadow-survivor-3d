@@ -51,6 +51,13 @@ export function createHudController(
   const dashKeyEl = $('dash-key');
   const lowHpAlert = $('low-hp-alert');
   const dashFill = $('dash-fill');
+  const overdriveBar = $('overdrive-bar');
+  const overdriveFill = $('overdrive-fill');
+  const overdriveText = $('overdrive-text');
+  const touchOverdrive = $('touch-overdrive');
+  const comboBadge = $('combo-badge');
+  const comboVal = $('combo-val');
+  const comboLabelEl = $('combo-label');
   const weaponRow = $('weapon-row');
   const stageBadge = $('stage-badge');
   const levelBadge = $('level-badge');
@@ -196,6 +203,17 @@ export function createHudController(
     minimapWrap.classList.toggle('hidden', !inRun || pos === 'off');
   };
 
+  overdriveBar.addEventListener('click', () => {
+    const eng = getEngine();
+    if (eng) eng.triggerOverdrive();
+    overdriveBar.blur();
+  });
+  touchOverdrive?.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    const eng = getEngine();
+    if (eng) eng.triggerOverdrive();
+  });
+
   minimapWrap.addEventListener('click', () => {
     const eng = getEngine();
     if (eng && eng.state === 'playing') setMapOpen(!mapOpen);
@@ -249,6 +267,27 @@ export function createHudController(
 
       const dashR = Math.max(0, Math.min(1, data.dashRatio));
       dashFill.style.transform = `scaleX(${dashR.toFixed(3)})`;
+
+      const odR = Math.max(0, Math.min(1, data.overdriveRatio || 0));
+      overdriveFill.style.transform = `scaleX(${odR.toFixed(3)})`;
+      const odReady = !data.overdriveActive && data.overdriveCharge >= 100;
+      overdriveBar.classList.toggle('ready', odReady);
+      overdriveBar.classList.toggle('active', Boolean(data.overdriveActive));
+      overdriveText.textContent = data.overdriveActive
+        ? `OVERDRIVE · ${(odR * 6.5).toFixed(1)}s`
+        : odReady
+          ? 'OVERDRIVE SẴN SÀNG [E]'
+          : `Nộ ${Math.floor(data.overdriveCharge || 0)}%`;
+      if (touchOverdrive) {
+        touchOverdrive.classList.toggle('hidden', !(isTouchDevice && isPlaying && odReady));
+      }
+      const showCombo = isPlaying && data.combo >= 5;
+      comboBadge.classList.toggle('hidden', !showCombo);
+      if (showCombo) {
+        comboVal.textContent = `×${data.combo}`;
+        comboLabelEl.textContent = data.comboLabel;
+        comboBadge.classList.toggle('hot', data.combo >= 30);
+      }
       if (dashKeyEl) {
         const compact = window.innerWidth <= 720;
         const cdrTag = data.dashCdrPct > 0 ? ` (-${data.dashCdrPct}%)` : '';
