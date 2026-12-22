@@ -30,11 +30,31 @@ export type MinimapSize = 'sm' | 'md' | 'lg';
 
 export type BannerPos = 'top-right' | 'bottom' | 'top-center';
 
+export type AgentClassId = 'assault' | 'assassin' | 'engineer';
+
+export interface AgentClassDef {
+  id: AgentClassId;
+  name: string;
+  short: string;
+  icon: string;
+  accent: string;
+  startGun: GunId;
+  maxHp: number;
+  moveSpeedMult: number;
+  dmgMult: number;
+  critBonus: number;
+  cooldownMult: number;
+  startVest: number;
+  startDrone: boolean;
+  desc: string;
+}
+
 export interface SaveData {
   bestTime: number;
   bestKills: number;
   quality: QualityId;
   difficulty: DifficultyId;
+  agentClass: AgentClassId;
   muted: boolean;
   voiceEnabled: boolean;
   screenShake: boolean;

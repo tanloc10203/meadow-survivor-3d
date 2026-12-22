@@ -1206,6 +1206,168 @@ body[data-minimap-pos='top-center'][data-banner-pos='top-center'] .banner {
   grid-template-columns: repeat(3, 1fr);
 }
 
+.menu-sub-row.four {
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.menu-sub-row.four .secondary-btn {
+  padding: 9px 4px;
+  font-size: 11.5px;
+}
+
+/* Online Top-10 Leaderboard Modal & Game-Over Submit */
+.lb-panel {
+  width: min(460px, 96vw);
+  max-height: 82vh;
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  padding: 20px 20px 18px;
+  gap: 10px;
+}
+
+.lb-status {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #94a3b8;
+}
+
+.lb-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow-y: auto;
+  max-height: 56vh;
+  padding-right: 4px;
+}
+
+.lb-empty {
+  text-align: center;
+  padding: 24px 12px;
+  font-size: 13px;
+  color: #94a3b8;
+}
+
+.lb-row {
+  display: grid;
+  grid-template-columns: 36px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.lb-row.top-1 {
+  background: rgba(251, 191, 36, 0.14);
+  border-color: rgba(251, 191, 36, 0.45);
+}
+
+.lb-row.top-2 {
+  background: rgba(148, 163, 184, 0.12);
+  border-color: rgba(203, 213, 225, 0.35);
+}
+
+.lb-row.top-3 {
+  background: rgba(249, 115, 22, 0.12);
+  border-color: rgba(251, 146, 60, 0.35);
+}
+
+.lb-rank {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 900;
+  text-align: center;
+  color: #fde047;
+}
+
+.lb-player {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.lb-player strong {
+  font-size: 13.5px;
+  color: #f8fafc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lb-player small {
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+.lb-stats {
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+  font-variant-numeric: tabular-nums;
+}
+
+.lb-time {
+  font-family: var(--font-display);
+  font-size: 14px;
+  color: #38bdf8;
+}
+
+.lb-stats small {
+  font-size: 11px;
+  color: #cbd5e1;
+}
+
+.lb-submit-row {
+  display: flex;
+  gap: 6px;
+  margin: 10px 0 6px;
+}
+
+.lb-input {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1.5px solid rgba(255, 255, 255, 0.18);
+  background: rgba(15, 23, 42, 0.8);
+  color: #f8fafc;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  outline: none;
+}
+
+.lb-input:focus {
+  border-color: #38bdf8;
+}
+
+.lb-submit-btn {
+  padding: 0 14px;
+  border: 0;
+  border-radius: 10px;
+  background: #38bdf8;
+  color: #0f172a;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.lb-submit-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.lb-submit-msg {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #4ade80;
+  margin-bottom: 8px;
+}
+
 .menu-sub-row .secondary-btn {
   padding: 10px 6px;
   font-size: 12.5px;

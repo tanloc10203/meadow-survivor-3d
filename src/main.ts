@@ -1,11 +1,12 @@
 import './style.css';
 import { GameEngine } from './game/engine';
-import type { DifficultyId, GameState, QualityId } from './types/game';
+import type { AgentClassId, DifficultyId, GameState, QualityId } from './types/game';
 import { $, formatTime } from './ui/components/dom';
 import { createHudController } from './ui/hud';
 import { createArmoryModal } from './ui/armoryModal';
 import { createChangelogModal } from './ui/changelogModal';
 import { createGuideModal } from './ui/guideModal';
+import { createLeaderboardModal } from './ui/leaderboardModal';
 import { createSettingsModal } from './ui/settingsModal';
 import { createUpdateService } from './ui/updateService';
 import { initOnlineCounter, initVisitCounter } from './ui/visitCounter';
@@ -29,7 +30,11 @@ const btnSettingsPause = $('btn-settings-pause');
 const btnSettingsHud = $('btn-settings-hud');
 const btnMenuPause = $('btn-menu-pause');
 const btnArmory = $('btn-armory');
+const btnLeaderboard = $('btn-leaderboard');
 const btnChangelog = $('btn-changelog');
+const lbNameInput = $<HTMLInputElement>('lb-name-input');
+const btnLbSubmit = $('btn-lb-submit');
+const lbSubmitMsg = $('lb-submit-msg');
 const btnResume = $('btn-resume');
 const btnRestartPause = $('btn-restart-pause');
 const btnRestart = $('btn-restart');
@@ -52,6 +57,7 @@ let engine!: GameEngine;
 let armoryModal: ReturnType<typeof createArmoryModal>;
 let changelogModal: ReturnType<typeof createChangelogModal>;
 let guideModal: ReturnType<typeof createGuideModal>;
+let leaderboardModal: ReturnType<typeof createLeaderboardModal>;
 let settingsModal: ReturnType<typeof createSettingsModal>;
 
 const overlayPause = $('overlay-pause');
@@ -59,7 +65,7 @@ const overlayPause = $('overlay-pause');
 const syncModalVisibility = () => {
   if (!engine) return;
   const anySubModal = Boolean(
-    armoryModal?.isOpen() || changelogModal?.isOpen() || guideModal?.isOpen() || settingsModal?.isOpen()
+    armoryModal?.isOpen() || changelogModal?.isOpen() || guideModal?.isOpen() || leaderboardModal?.isOpen() || settingsModal?.isOpen()
   );
   engine.subModalOpen = anySubModal;
   if (engine.state === 'menu') {
@@ -75,6 +81,18 @@ const hud = createHudController(
   (state: GameState) => {
     if (state !== 'menu' && armoryModal?.isOpen()) armoryModal.setOpen(false);
     if (state !== 'menu' && changelogModal?.isOpen()) changelogModal.setOpen(false);
+    if (state !== 'menu' && leaderboardModal?.isOpen()) leaderboardModal.setOpen(false);
+    if (state === 'gameover') {
+      lbSubmitMsg.classList.add('hidden');
+      btnLbSubmit.removeAttribute('disabled');
+      btnLbSubmit.textContent = 'Gửi';
+      try {
+        const savedName = localStorage.getItem('meadowfall_player_name');
+        if (savedName && !lbNameInput.value) lbNameInput.value = savedName;
+      } catch {
+        // Ignore
+      }
+    }
     if (state !== 'menu' && state !== 'paused' && guideModal?.isOpen()) guideModal.setOpen(false);
     if (state !== 'paused' && settingsModal?.isOpen()) settingsModal.setOpen(false);
     if (state === 'menu') {
@@ -96,9 +114,16 @@ const syncDifficultyButtons = (activeId: DifficultyId) => {
   });
 };
 
+const syncAgentButtons = (activeId: AgentClassId) => {
+  document.querySelectorAll<HTMLElement>('[data-agent]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.agent === activeId);
+  });
+};
+
 armoryModal = createArmoryModal(engine, syncModalVisibility);
 changelogModal = createChangelogModal(engine, syncModalVisibility);
 guideModal = createGuideModal(engine, syncModalVisibility);
+leaderboardModal = createLeaderboardModal(engine, syncModalVisibility);
 settingsModal = createSettingsModal({
   engine,
   hud,
@@ -110,6 +135,7 @@ hud.syncQualityButtons(engine.preset.id);
 hud.updateMuteIcon(engine.sound.muted);
 hud.applyHudLayout(engine.save.minimapPos, engine.save.minimapSize, engine.save.bannerPos);
 syncDifficultyButtons(engine.difficulty.id);
+syncAgentButtons(engine.save.agentClass);
 
 // Live version update detector & reload-with-save service
 const updateService = createUpdateService(
@@ -177,6 +203,36 @@ btnChangelog.addEventListener('click', () => {
   engine.sound.unlock(true);
   engine.sound.click();
   changelogModal.setOpen(true);
+});
+
+btnLeaderboard.addEventListener('click', () => {
+  engine.sound.unlock(true);
+  engine.sound.click();
+  leaderboardModal.setOpen(true);
+});
+
+btnLbSubmit.addEventListener('click', async () => {
+  const name = lbNameInput.value.trim();
+  if (name.length < 2) {
+    lbSubmitMsg.textContent = 'Nhập tên ít nhất 2 ký tự nhé!';
+    lbSubmitMsg.classList.remove('hidden');
+    return;
+  }
+  btnLbSubmit.setAttribute('disabled', 'true');
+  btnLbSubmit.textContent = '...';
+  await leaderboardModal.submitScore(name, engine.elapsed, engine.kills, engine.level);
+  engine.sound.levelUp();
+  lbSubmitMsg.textContent = '✅ Đã ghi danh lên Bảng Xếp Hạng Top 10!';
+  lbSubmitMsg.classList.remove('hidden');
+  btnLbSubmit.textContent = 'Đã gửi';
+});
+
+document.querySelectorAll<HTMLButtonElement>('[data-agent]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const a = btn.dataset.agent as AgentClassId;
+    engine.setAgentClass(a);
+    syncAgentButtons(a);
+  });
 });
 
 btnGuide.addEventListener('click', () => {
@@ -327,6 +383,7 @@ window.addEventListener('keydown', (e) => {
   }
 
   if (st === 'gameover' && (code === 'Enter' || code === 'Space' || code === 'KeyR')) {
+    if (document.activeElement === lbNameInput) return;
     e.preventDefault();
     engine.startGame();
   }

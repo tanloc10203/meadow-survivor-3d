@@ -1,5 +1,5 @@
-import { DIFFICULTIES, QUALITY_PRESETS, SESSION_KEY, STORAGE_KEY } from './config';
-import type { BannerPos, DifficultyId, MinimapPos, MinimapSize, QualityId, SaveData } from '../types/game';
+import { AGENT_CLASSES, DIFFICULTIES, QUALITY_PRESETS, SESSION_KEY, STORAGE_KEY } from './config';
+import type { AgentClassId, BannerPos, DifficultyId, MinimapPos, MinimapSize, QualityId, SaveData } from '../types/game';
 
 const VALID_MM_POS: MinimapPos[] = ['bottom-right', 'top-right', 'top-left', 'top-center', 'off'];
 const VALID_MM_SIZE: MinimapSize[] = ['sm', 'md', 'lg'];
@@ -10,6 +10,7 @@ const DEFAULT_SAVE: SaveData = {
   bestKills: 0,
   quality: 'medium',
   difficulty: 'hard',
+  agentClass: 'assault',
   muted: false,
   voiceEnabled: true,
   screenShake: true,
@@ -25,6 +26,7 @@ export function loadSave(): SaveData {
     const parsed = JSON.parse(raw);
     const q = parsed.quality as QualityId;
     const d = parsed.difficulty as DifficultyId;
+    const a = parsed.agentClass as AgentClassId;
     const mmPos = VALID_MM_POS.includes(parsed.minimapPos) ? (parsed.minimapPos as MinimapPos) : DEFAULT_SAVE.minimapPos;
     const mmSize = VALID_MM_SIZE.includes(parsed.minimapSize) ? (parsed.minimapSize as MinimapSize) : DEFAULT_SAVE.minimapSize;
     const banPos = VALID_BANNER_POS.includes(parsed.bannerPos) ? (parsed.bannerPos as BannerPos) : DEFAULT_SAVE.bannerPos;
@@ -33,6 +35,7 @@ export function loadSave(): SaveData {
       bestKills: Number(parsed.bestKills) || 0,
       quality: QUALITY_PRESETS[q] ? q : 'medium',
       difficulty: DIFFICULTIES[d] ? d : 'hard',
+      agentClass: AGENT_CLASSES[a] ? a : 'assault',
       muted: Boolean(parsed.muted),
       voiceEnabled: parsed.voiceEnabled !== undefined ? Boolean(parsed.voiceEnabled) : true,
       screenShake: parsed.screenShake !== undefined ? Boolean(parsed.screenShake) : true,

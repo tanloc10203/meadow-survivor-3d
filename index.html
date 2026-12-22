@@ -277,6 +277,15 @@
 
         <div class="menu-selectors">
           <div class="quality-block">
+            <div class="quality-label">Chọn Đặc Vụ</div>
+            <div class="quality-group" data-agent-group>
+              <button class="q-btn" data-agent="assault" data-tip-title="🪖 Lính Đột Kích" data-tip="Cân bằng toàn diện: khởi đầu M416, 100 HP, +6% sát thương nền.">🪖 Đột Kích</button>
+              <button class="q-btn" data-agent="assassin" data-tip-title="🥷 Sát Thủ Bóng Đêm" data-tip="Cơ động cực cao: UMP45, +14% tốc chạy, +12% Crit & -16% hồi chiêu Dash/vũ khí." data-tip-accent="#a855f7">🥷 Sát Thủ</button>
+              <button class="q-btn" data-agent="engineer" data-tip-title="🛠️ Kỹ Sư Hỏa Lực" data-tip="Cực trâu & hỏa lực sớm: DP-28, 130 HP, Giáp Lv.1 & Drone Hộ Tống ngay từ Lv.1!" data-tip-accent="#f97316">🛠️ Kỹ Sư</button>
+            </div>
+          </div>
+
+          <div class="quality-block">
             <div class="quality-label">Độ khó</div>
             <div class="quality-group" data-difficulty-group>
               <button class="q-btn" data-difficulty="normal" data-tip-title="Độ khó: Thường (0.85×)" data-tip="Nhịp độ dễ chịu, quái máu vừa phải — lý tưởng để giải trí & cày súng.">Thường</button>
@@ -299,10 +308,11 @@
         <div class="btn-stack">
           <button id="btn-continue" class="primary-btn continue-btn hidden"><i data-ico="play" data-size="16"></i> Tiếp tục ván trước</button>
           <button id="btn-play" class="primary-btn"><i data-ico="play" data-size="17"></i> Chơi ngay</button>
-          <div class="menu-sub-row three">
+          <div class="menu-sub-row four">
             <button id="btn-guide" class="secondary-btn" type="button"><i data-ico="guide" data-size="15"></i> Hướng dẫn</button>
             <button id="btn-armory" class="secondary-btn" type="button"><i data-ico="armory" data-size="15"></i> Kho súng</button>
-            <button id="btn-changelog" class="secondary-btn" type="button"><i data-ico="changelog" data-size="15"></i> Changelogs</button>
+            <button id="btn-leaderboard" class="secondary-btn" type="button"><i data-ico="crown" data-size="15"></i> Top 10</button>
+            <button id="btn-changelog" class="secondary-btn" type="button"><i data-ico="changelog" data-size="15"></i> Updates</button>
           </div>
         </div>
       </div>
@@ -513,6 +523,21 @@
       </div>
     </div>
 
+    <!-- Online Top-10 Leaderboard Modal -->
+    <div id="overlay-leaderboard" class="overlay hidden">
+      <div class="panel lb-panel">
+        <div class="armory-head">
+          <div>
+            <div class="eyebrow gold">LEADERBOARD</div>
+            <h2 class="modal-title title-ico" style="margin:0"><i data-ico="crown" data-size="22"></i> Bảng Xếp Hạng Top 10</h2>
+          </div>
+          <button id="btn-lb-close" class="icon-btn" type="button" data-tip="Đóng [Esc]" data-tip-pos="left"><i data-ico="close" data-size="16"></i></button>
+        </div>
+        <div id="lb-status" class="lb-status">Đang tải...</div>
+        <div id="lb-list" class="lb-list"></div>
+      </div>
+    </div>
+
     <!-- Game Over Overlay -->
     <div id="overlay-gameover" class="overlay hidden">
       <div class="panel compact-panel">
@@ -533,6 +558,11 @@
           </div>
         </div>
         <p class="best-line" id="go-best"></p>
+        <div class="lb-submit-row">
+          <input id="lb-name-input" class="lb-input" type="text" maxlength="16" placeholder="Nhập tên ghi danh Top 10..." />
+          <button id="btn-lb-submit" class="lb-submit-btn" type="button">Gửi</button>
+        </div>
+        <div id="lb-submit-msg" class="lb-submit-msg hidden"></div>
         <button id="btn-restart" class="primary-btn"><i data-ico="restart" data-size="16"></i> Chơi lại</button>
       </div>
     </div>

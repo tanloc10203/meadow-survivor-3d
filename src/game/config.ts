@@ -1,4 +1,4 @@
-import type { DifficultyDef, DifficultyId, EnemyStatDef, QualityId, QualityPreset, UpgradeDef } from '../types/game';
+import type { AgentClassDef, AgentClassId, DifficultyDef, DifficultyId, EnemyStatDef, QualityId, QualityPreset, UpgradeDef } from '../types/game';
 
 export const ARENA_RADIUS = 68;
 export const STORAGE_KEY = 'meadowfall_save_v1';
@@ -137,6 +137,57 @@ export const DIFFICULTIES: Record<DifficultyId, DifficultyDef> = {
 };
 
 export const DIFFICULTY_ORDER: DifficultyId[] = ['normal', 'hard', 'nightmare'];
+
+export const AGENT_CLASSES: Record<AgentClassId, AgentClassDef> = {
+  assault: {
+    id: 'assault',
+    name: 'Lính Đột Kích',
+    short: 'Đột Kích',
+    icon: '🪖',
+    accent: '#38bdf8',
+    startGun: 'm416',
+    maxHp: 100,
+    moveSpeedMult: 1.0,
+    dmgMult: 1.06,
+    critBonus: 0,
+    cooldownMult: 1.0,
+    startVest: -1,
+    startDrone: false,
+    desc: 'Cân bằng toàn diện: khởi đầu M416, +6% sát thương nền.',
+  },
+  assassin: {
+    id: 'assassin',
+    name: 'Sát Thủ Bóng Đêm',
+    short: 'Sát Thủ',
+    icon: '🥷',
+    accent: '#a855f7',
+    startGun: 'ump45',
+    maxHp: 85,
+    moveSpeedMult: 1.14,
+    dmgMult: 1.0,
+    critBonus: 0.12,
+    cooldownMult: 0.84,
+    startVest: -1,
+    startDrone: false,
+    desc: 'Cơ động cực cao: khởi đầu UMP45, +14% tốc chạy, +12% Crit & -16% hồi chiêu Dash/vũ khí.',
+  },
+  engineer: {
+    id: 'engineer',
+    name: 'Kỹ Sư Hỏa Lực',
+    short: 'Kỹ Sư',
+    icon: '🛠️',
+    accent: '#f97316',
+    startGun: 'dp28',
+    maxHp: 130,
+    moveSpeedMult: 0.96,
+    dmgMult: 1.0,
+    critBonus: 0,
+    cooldownMult: 1.0,
+    startVest: 0,
+    startDrone: true,
+    desc: 'Cực trâu & hỏa lực sớm: khởi đầu DP-28, 130 HP, có sẵn Giáp Lv.1 & Drone Hộ Tống ngay từ Lv.1!',
+  },
+};
 
 export const ENEMY_KIND = {
   SLIME: 0,

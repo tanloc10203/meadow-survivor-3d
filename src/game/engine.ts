@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {
+  AGENT_CLASSES,
   ARENA_RADIUS,
   DIFFICULTIES,
   ENEMY_KIND,
@@ -645,6 +646,17 @@ export class GameEngine {
         fireRateMult: 1.0,
       },
     };
+    const cls = AGENT_CLASSES[this.save?.agentClass] || AGENT_CLASSES.assault;
+    this.player.maxHp = cls.maxHp;
+    this.player.hp = cls.maxHp;
+    this.player.gun.id = cls.startGun;
+    this.player.gear.vest = cls.startVest;
+    this.player.stats.moveSpeed = Math.round(7.4 * cls.moveSpeedMult * 100) / 100;
+    this.player.stats.damageMult = cls.dmgMult;
+    this.player.stats.critChanceBonus = cls.critBonus;
+    this.player.stats.cooldownMult = cls.cooldownMult;
+    const initDash = computeDashCooldown(this.player, 1);
+    this.player.dashMaxCd = initDash.dashMaxCd;
     this.player.upgradeLevels.bow = 1;
     this.playerMesh.position.set(0, 0, 0);
     this.playerMesh.rotation.set(0, 0, 0);
@@ -674,7 +686,8 @@ export class GameEngine {
     this.overdriveTimer = 0;
     this.droneAngle = 0;
     this.droneFireCd = 0;
-    this.droneActive = false;
+    const startCls = AGENT_CLASSES[this.save?.agentClass] || AGENT_CLASSES.assault;
+    this.droneActive = Boolean(startCls.startDrone);
     this.grenadeCd = 0;
     this.grenade.active = false;
     this.nextShrineTime = 50;
@@ -838,6 +851,17 @@ export class GameEngine {
   setBannerPos(pos: SaveData['bannerPos']) {
     this.save.bannerPos = pos;
     writeSave(this.save);
+  }
+
+  setAgentClass(id: SaveData['agentClass']) {
+    const cls = AGENT_CLASSES[id] || AGENT_CLASSES.assault;
+    this.save.agentClass = cls.id;
+    writeSave(this.save);
+    if (this.state === 'menu') {
+      this._resetPlayer();
+      this._syncPlayerVisualGear?.();
+    }
+    this.sound.click();
   }
 
   setQuality(id, persist = true) {
@@ -2411,10 +2435,11 @@ export class GameEngine {
       const n = counts[idx];
       const r = radii[idx] + (orbEvo ? 0.65 : 0);
       const orbDmg = dmgs[idx] * (orbEvo ? 1.4 : 1) * dmgMult;
-      if (this.pools?.orbs?.material) {
-        (this.pools.orbs.material as THREE.MeshLambertMaterial).color.setHex(orbEvo ? 0xf43f5e : 0x38bdf8);
-        (this.pools.orbs.material as THREE.MeshLambertMaterial).emissive.setHex(orbEvo ? 0x881337 : 0x0369a1);
-      }
+      const orbMat = this.pools?.orbs?.material as any;
+      if (orbMat?.color) orbMat.color.setHex(orbEvo ? 0xf43f5e : 0x38bdf8);
+      if (orbMat?.emissive) orbMat.emissive.setHex(orbEvo ? 0x881337 : 0x0369a1);
+      const ringMat = this.pools?.orbitRing?.material as any;
+      if (ringMat?.color) ringMat.color.setHex(orbEvo ? 0xf43f5e : 0x38bdf8);
       const kb = knockbacks[idx];
       const orbHitR = 0.62 + idx * 0.06;
 

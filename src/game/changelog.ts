@@ -6,10 +6,20 @@ import type { ChangelogEntry } from '../types/game';
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.54',
+    date: '22/12/2026',
+    title: 'Chọn 3 Đặc Vụ (Đột Kích · Sát Thủ · Kỹ Sư) & Bảng Xếp Hạng Top 10 Online',
+    latest: true,
+    items: [
+      { type: 'fix', text: 'Sửa ngay lỗi đơ game khi chọn Tinh Thể Xoay ở v1.0.53 (orbMat dùng MeshBasicMaterial không có emissive).' },
+      { type: 'new', text: 'Chọn 1 trong 3 Đặc Vụ ngay trên Menu: 🪖 Lính Đột Kích (M416 +6% DMG), 🥷 Sát Thủ Bóng Đêm (UMP45, +14% tốc chạy, +12% Crit, -16% hồi chiêu Dash), 🛠️ Kỹ Sư Hỏa Lực (DP-28, 130 HP, Giáp Lv.1 & Drone Hộ Tống ngay từ Lv.1!).' },
+      { type: 'new', text: 'Bảng Xếp Hạng Top 10 Online (/api/leaderboard dùng Redis): bấm nút Top 10 trên Menu để xem bảng vàng và nhập tên ghi danh ngay khi kết thúc ván chơi!' },
+    ],
+  },
+  {
     version: '1.0.53',
     date: '22/12/2026',
     title: 'Tiến Hóa Vũ Khí (7 Dạng Tiến Hóa Độc Quyền chuẩn Vampire Survivors)',
-    latest: true,
     items: [
       { type: 'new', text: '6 Dạng Tiến Hóa Súng (tự kích hoạt khi ghép Súng với Phụ kiện Vàng/Thần tương ứng): M416 Hỏa Thần, AKM Phá Giáp, Plasma Minigun (Vector), UMP45 Sát Thủ, Long Hỏa Pháo (S12K) và Pháo Đài Đĩa Bay (DP-28) — đổi hẳn màu đạn, kích cỡ đạn & tăng mạnh chỉ số!' },
       { type: 'new', text: 'Tiến Hóa Tinh Thể Xoay Lv.6 + Hút Máu → 🩸 Vòng Huyết Kiếm (+40% DMG, bán kính rộng hơn, tinh thể chuyển đỏ hồng phát sáng).' },
