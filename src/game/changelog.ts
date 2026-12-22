@@ -6,10 +6,18 @@ import type { ChangelogEntry } from '../types/game';
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.55',
+    date: '22/12/2026',
+    title: 'Ném Lựu Đạn siêu mượt bằng Click chuột thẳng vào đàn quái + vòng báo vùng nổ',
+    latest: true,
+    items: [
+      { type: 'fix', text: 'Ném Lựu đạn không còn vướng tay WASD: chỉ cần Click chuột (trái hoặc phải) thẳng vào vị trí muốn ném trên sân đấu (vẫn hỗ trợ phím Q/G tự ngắm), hiện rõ vòng cam báo vùng nổ + tia lửa bay vòng cung và nổ ngay sau 0.52s khi chạm đất!' },
+    ],
+  },
+  {
     version: '1.0.54',
     date: '22/12/2026',
     title: 'Chọn 3 Đặc Vụ (Đột Kích · Sát Thủ · Kỹ Sư) & Bảng Xếp Hạng Top 10 Online',
-    latest: true,
     items: [
       { type: 'fix', text: 'Sửa ngay lỗi đơ game khi chọn Tinh Thể Xoay ở v1.0.53 (orbMat dùng MeshBasicMaterial không có emissive).' },
       { type: 'new', text: 'Chọn 1 trong 3 Đặc Vụ ngay trên Menu: 🪖 Lính Đột Kích (M416 +6% DMG), 🥷 Sát Thủ Bóng Đêm (UMP45, +14% tốc chạy, +12% Crit, -16% hồi chiêu Dash), 🛠️ Kỹ Sư Hỏa Lực (DP-28, 130 HP, Giáp Lv.1 & Drone Hộ Tống ngay từ Lv.1!).' },

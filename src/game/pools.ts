@@ -1253,8 +1253,23 @@ export function createRenderPools(scene, textures, gunModels) {
     flatShading: true,
   });
   const grenadeMesh = new THREE.Mesh(grenadeGeo, grenadeMat);
+  grenadeMesh.scale.setScalar(1.35);
   grenadeMesh.visible = false;
   scene.add(grenadeMesh);
+
+  // Crisp orange target blast ring showing exact grenade landing & explosion zone!
+  const grRingGeo = new THREE.RingGeometry(5.9, 6.4, 36);
+  grRingGeo.rotateX(-Math.PI / 2);
+  const grRingMat = new THREE.MeshBasicMaterial({
+    color: 0xf97316,
+    transparent: true,
+    opacity: 0.72,
+    depthWrite: false,
+  });
+  const grenadeRing = new THREE.Mesh(grRingGeo, grRingMat);
+  grenadeRing.position.y = 0.09;
+  grenadeRing.visible = false;
+  scene.add(grenadeRing);
 
   // Ancient Shrine Map Event (glowing crystal pedestal + 4m capture ring + progress fill)
   const shrineGroup = new THREE.Group();
@@ -1365,6 +1380,7 @@ export function createRenderPools(scene, textures, gunModels) {
     waterRipples,
     droneMesh,
     grenadeMesh,
+    grenadeRing,
     shrineFx: { group: shrineGroup, body: shrineBody, outer: shOuter, fill: shFill },
     blueZoneMesh,
     dispose() {
@@ -1437,6 +1453,8 @@ export function createRenderPools(scene, textures, gunModels) {
       droneMat.dispose();
       grenadeGeo.dispose();
       grenadeMat.dispose();
+      grRingGeo.dispose();
+      grRingMat.dispose();
       shrineGeo.dispose();
       shrineMat.dispose();
       shOuterGeo.dispose();

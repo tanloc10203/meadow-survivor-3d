@@ -451,8 +451,41 @@ export class GameEngine {
     this.droneZ = 0;
     this.droneActive = false;
     this.grenadeCd = 0;
-    this.grenadeMaxCd = 9.0;
-    this.grenade = { active: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, fuse: 0, bounced: false };
+    this.grenadeMaxCd = 7.5;
+    this.grenade = {
+      active: false,
+      x: 0,
+      y: 0,
+      z: 0,
+      startX: 0,
+      startZ: 0,
+      tx: 0,
+      tz: 0,
+      t: 0,
+      dur: 0.52,
+    };
+    this._raycaster = new THREE.Raycaster();
+    this._ndc = new THREE.Vector2();
+    this._groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+    this._hitPt = new THREE.Vector3();
+    this._onCanvasPointer = (ev: PointerEvent) => {
+      if (this.state !== 'playing') return;
+      if (ev.pointerType === 'touch') return;
+      if (ev.button !== 0 && ev.button !== 2) return;
+      const rect = this.canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      this._ndc.x = ((ev.clientX - rect.left) / rect.width) * 2 - 1;
+      this._ndc.y = -((ev.clientY - rect.top) / rect.height) * 2 + 1;
+      this._raycaster.setFromCamera(this._ndc, this.camera);
+      if (this._raycaster.ray.intersectPlane(this._groundPlane, this._hitPt)) {
+        this.throwGrenade(this._hitPt.x, this._hitPt.z);
+      }
+    };
+    this._onCanvasContextMenu = (ev: MouseEvent) => {
+      if (this.state === 'playing') ev.preventDefault();
+    };
+    this.canvas.addEventListener('pointerdown', this._onCanvasPointer);
+    this.canvas.addEventListener('contextmenu', this._onCanvasContextMenu);
     this.nextShrineTime = 50;
     this.shrine = { active: false, x: 0, z: 0, progress: 0, ttl: 0 };
     this.blueZone = { active: false, radius: ARENA_RADIUS, timer: 0, tick: 0, nextTime: 330 };
@@ -699,6 +732,7 @@ export class GameEngine {
     this.announcedEvos.clear();
     if (this.pools?.droneMesh) this.pools.droneMesh.visible = false;
     if (this.pools?.grenadeMesh) this.pools.grenadeMesh.visible = false;
+    if (this.pools?.grenadeRing) this.pools.grenadeRing.visible = false;
     if (this.pools?.shrineFx) this.pools.shrineFx.group.visible = false;
     if (this.pools?.blueZoneMesh) this.pools.blueZoneMesh.visible = false;
     this.enemyOrbCount = 0;
@@ -1091,7 +1125,7 @@ export class GameEngine {
         }
       } else if (code === 'KeyF') {
         this.interactLoot();
-      } else if (code === 'KeyQ') {
+      } else if (code === 'KeyQ' || code === 'KeyG') {
         this.throwGrenade();
       } else if (code === 'Escape' || code === 'KeyP') {
         this.togglePause();
@@ -1100,38 +1134,54 @@ export class GameEngine {
     this.keys[code] = down;
   }
 
-  throwGrenade() {
+  throwGrenade(targetX?: number, targetZ?: number) {
     if (this.state !== 'playing') return;
     if (this.grenadeCd > 0 || this.grenade.active) return;
     const p = this.player;
-    const cd = Math.max(3.8, Math.round(9.0 * Math.max(0.42, p.stats.cooldownMult) * 10) / 10);
+    const cd = Math.max(3.2, Math.round(7.5 * Math.max(0.42, p.stats.cooldownMult) * 10) / 10);
     this.grenadeMaxCd = cd;
     this.grenadeCd = cd;
 
-    // Aim toward nearest enemy within 17m (or facing direction)
-    let dirX = p.facingX;
-    let dirZ = p.facingZ;
-    let throwDist = 9.5;
-    const nearest = this._findNearestEnemy(p.x, p.z, 17.5);
-    if (nearest !== -1) {
-      const t = this.enemies[nearest];
-      const dx = t.x - p.x;
-      const dz = t.z - p.z;
+    let tx: number;
+    let tz: number;
+    if (typeof targetX === 'number' && typeof targetZ === 'number') {
+      const dx = targetX - p.x;
+      const dz = targetZ - p.z;
       const d = Math.hypot(dx, dz) || 1;
-      dirX = dx / d;
-      dirZ = dz / d;
-      throwDist = Math.min(13.5, Math.max(4.5, d));
+      const clamped = Math.min(15.5, Math.max(2.5, d));
+      tx = p.x + (dx / d) * clamped;
+      tz = p.z + (dz / d) * clamped;
+    } else {
+      // Smart auto-aim: lob straight into the nearest enemy cluster within 16m!
+      const nearest = this._findNearestEnemy(p.x, p.z, 16.5);
+      if (nearest !== -1) {
+        const t = this.enemies[nearest];
+        tx = t.x;
+        tz = t.z;
+      } else {
+        tx = p.x + p.facingX * 9.5;
+        tz = p.z + p.facingZ * 9.5;
+      }
     }
+
+    const maxR = ARENA_RADIUS - 1.5;
+    const dCenter = Math.hypot(tx, tz);
+    if (dCenter > maxR) {
+      tx = (tx / dCenter) * maxR;
+      tz = (tz / dCenter) * maxR;
+    }
+
     const gr = this.grenade;
     gr.active = true;
+    gr.startX = p.x;
+    gr.startZ = p.z;
+    gr.tx = tx;
+    gr.tz = tz;
     gr.x = p.x;
     gr.y = 1.3;
     gr.z = p.z;
-    gr.vx = dirX * (throwDist / 0.85);
-    gr.vz = dirZ * (throwDist / 0.85);
-    gr.vy = 7.6;
-    gr.fuse = 1.05;
-    gr.bounced = false;
+    gr.t = 0;
+    gr.dur = 0.52;
     this.sound.dash();
     this._emitHud(true);
   }
@@ -1202,47 +1252,51 @@ export class GameEngine {
       dMesh.visible = false;
     }
 
-    // 2. Tactical Frag Grenade [Q]
+    // 2. Tactical Frag Grenade (Click chuột vào điểm cần ném hoặc nhấn [Q] — bay vòng cung & nổ ngay khi chạm đất!)
     if (this.grenadeCd > 0) this.grenadeCd = Math.max(0, this.grenadeCd - dt);
     const gr = this.grenade;
     const gMesh = this.pools.grenadeMesh;
+    const gRing = this.pools.grenadeRing;
     if (gr.active) {
-      gr.fuse -= dt;
-      gr.vy -= 22.0 * dt;
-      gr.x += gr.vx * dt;
-      gr.y += gr.vy * dt;
-      gr.z += gr.vz * dt;
-      if (gr.y < 0.25) {
-        gr.y = 0.25;
-        gr.vy = Math.abs(gr.vy) * 0.45;
-        gr.vx *= 0.58;
-        gr.vz *= 0.58;
-        if (!gr.bounced) {
-          gr.bounced = true;
-          this._spawnBurst(gr.x, 0.35, gr.z, 0xf97316, 6, 4.2);
-          this.sound.click();
-        }
-      }
+      gr.t += dt;
+      const u = Math.min(1, gr.t / gr.dur);
+      gr.x = gr.startX + (gr.tx - gr.startX) * u;
+      gr.z = gr.startZ + (gr.tz - gr.startZ) * u;
+      gr.y = 1.3 * (1 - u) + 0.3 * u + Math.sin(u * Math.PI) * 4.4;
+
       gMesh.visible = true;
       gMesh.position.set(gr.x, gr.y, gr.z);
-      gMesh.rotation.x += dt * 11;
-      gMesh.rotation.z += dt * 8;
+      gMesh.rotation.x += dt * 14;
+      gMesh.rotation.z += dt * 10;
 
-      if (gr.fuse <= 0) {
+      if (gRing) {
+        gRing.visible = true;
+        gRing.position.set(gr.tx, 0.09, gr.tz);
+        const pulse = 0.86 + u * 0.16;
+        gRing.scale.set(pulse, 1, pulse);
+      }
+
+      // Fiery spark trail while arcing through the air
+      if (Math.random() < dt * 28) {
+        this._spawnParticle(gr.x, gr.y, gr.z, (Math.random() - 0.5) * 1.2, 0.8, (Math.random() - 0.5) * 1.2, 0.25, 0.55, 0xfde047);
+      }
+
+      if (u >= 1) {
         gr.active = false;
         gMesh.visible = false;
+        if (gRing) gRing.visible = false;
         const blastR = 6.4;
-        const blastDmg = Math.round((145 + this.level * 18) * p.stats.damageMult);
-        this._spawnNova(gr.x, gr.z, blastR * 1.15);
-        this._spawnBurst(gr.x, 1.0, gr.z, 0xf97316, 24, 11.0);
-        this._spawnBurst(gr.x, 1.4, gr.z, 0xfde047, 14, 8.5);
+        const blastDmg = Math.round((155 + this.level * 20) * p.stats.damageMult);
+        this._spawnNova(gr.tx, gr.tz, blastR * 1.15);
+        this._spawnBurst(gr.tx, 1.0, gr.tz, 0xf97316, 24, 11.0);
+        this._spawnBurst(gr.tx, 1.4, gr.tz, 0xfde047, 14, 8.5);
         this.sound.slam();
         this.camShake = Math.max(this.camShake, 0.9);
         for (let i = 0; i < this.enemyCount; i++) {
           const e = this.enemies[i];
           if (e.dead || e.dropDelay > 0 || e.dropY > 1.5) continue;
-          const dx = e.x - gr.x;
-          const dz = e.z - gr.z;
+          const dx = e.x - gr.tx;
+          const dz = e.z - gr.tz;
           const d = Math.hypot(dx, dz);
           if (d <= blastR + e.radius) {
             const nx = d > 0.01 ? dx / d : 1;
@@ -1256,6 +1310,7 @@ export class GameEngine {
       }
     } else {
       gMesh.visible = false;
+      if (gRing) gRing.visible = false;
     }
   }
 
@@ -4954,6 +5009,8 @@ export class GameEngine {
     window.removeEventListener('keyup', this._onKeyUp);
     window.removeEventListener('blur', this._onBlur);
     document.removeEventListener('visibilitychange', this._onVisibility);
+    this.canvas.removeEventListener('pointerdown', this._onCanvasPointer);
+    this.canvas.removeEventListener('contextmenu', this._onCanvasContextMenu);
     this.world.dispose();
     this.pools.dispose();
     this.playerMesh.userData.dispose?.();

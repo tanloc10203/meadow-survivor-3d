@@ -298,7 +298,7 @@ export function createHudController(
       const grReady = (data.grenadeCd || 0) <= 0.05;
       btnGrenade?.classList.toggle('ready', grReady);
       if (grenadeText) {
-        grenadeText.textContent = grReady ? 'Lựu đạn [Q]' : `Lựu đạn · ${data.grenadeCd.toFixed(1)}s`;
+        grenadeText.textContent = grReady ? 'Lựu đạn [Click/Q]' : `Lựu đạn · ${data.grenadeCd.toFixed(1)}s`;
       }
       if (touchGrenade) {
         touchGrenade.classList.toggle('hidden', !(isTouchDevice && isPlaying));
